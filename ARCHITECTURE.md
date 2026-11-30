@@ -78,7 +78,8 @@ A release goes out only from a tag:
 5. `git tag v<versionCode> && git push origin v<versionCode>`. GitHub Actions tests again, builds and
    signs both builds, publishes release `v<versionCode>` (APK + AAB) and writes `version.json`.
    A tag that doesn't match `versionCode`, or a version already released, fails instead.
-6. Google Play: upload `yawmi.aab` to the internal testing track first, then production with a
+6. Google Play: a new personal account needs a closed test (12+ testers, 14 days) before production;
+   after that, upload `yawmi.aab` to testing first, then production with a
    staged rollout (10% → 50% → 100%), watching crashes between steps.
 
 ## The signing key
