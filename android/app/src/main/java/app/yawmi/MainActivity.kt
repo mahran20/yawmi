@@ -128,6 +128,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (Scheduler.markOpened(this)) Thread { Scheduler.rescheduleAll(this) }.start()
         js("window.onNativeResume&&window.onNativeResume()")
     }
 

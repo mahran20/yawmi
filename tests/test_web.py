@@ -223,6 +223,7 @@ def test_bad_data_never_crashes(app):
       return inputs.map(i => { const o = n(i); return [Array.isArray(o.groups), o.v, o.settings.theme.mode, o.settings.theme.accent, o.settings.weekStart, o.settings.fajr.sleepHours] }) })()""")
     for groups_ok, v, mode, accent, ws, sleep in results:
         assert groups_ok and v == 5 and mode in ("system", "light", "dark") and ws in (0, 1, 6) and 5 <= sleep <= 9
+    assert a.js("window.__yawmi.normalize({settings:{nudges:'yes'}}).settings.nudges") is True
     fixed = a.js("""window.__yawmi.normalize({groups:[{id:"g", items:[{id:"i", target:"9999", sched:{type:"days", days:[9,-1,"2"]}}]}]}).groups[0].items[0]""")
     assert fixed["target"] == 99 and fixed["sched"] == {"type": "days", "days": [2]}
 
@@ -579,3 +580,23 @@ def test_brief_settings(app):
     assert a.S()["settings"]["brief"]["enabled"] is False
     a.click("[data-act=updates-notify]")
     assert a.S()["settings"]["updatesNotify"] is False
+    assert a.S()["settings"]["nudges"] is True
+    a.click("[data-act=nudges]")
+    assert a.S()["settings"]["nudges"] is False
+
+
+def test_fajr_strip_shows_14_days(app):
+    a = app()
+    a.onboard()
+    a.page.wait_for_timeout(700)  # let the debounced save land
+    a.js("""(() => { const o = JSON.parse(localStorage.getItem('yawmi'));
+      const pad = n => String(n).padStart(2, '0');
+      for(let i = 1; i <= 3; i++){ const x = new Date(); x.setHours(12,0,0,0); x.setDate(x.getDate()-i);
+        const k = x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate());
+        o.days[k] = {date:k, checks:{fajr:true}} }
+      localStorage.setItem('yawmi', JSON.stringify(o)) })()""")
+    a.reload()
+    assert a.page.is_visible(".fajr")
+    assert a.page.locator(".fdots span").count() == 14
+    assert a.page.locator(".fdots span.ok").count() >= 3
+    assert "من ١٤" in a.page.inner_text(".fstrip .cap")

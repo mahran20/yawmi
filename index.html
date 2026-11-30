@@ -214,11 +214,13 @@ details ul{margin-top:6px}
 .fajr .big{font-family:var(--display);font-size:1.75rem;font-weight:700;line-height:1.2}
 .fajr .left{font-size:.9rem;opacity:.9}
 .fajr .st{font-weight:600;color:#f4b266}
-.fdots{display:flex;gap:6px;align-items:center}
-.fdots span{width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.3);display:grid;place-items:center;font-size:.62rem;color:rgba(255,255,255,.75)}
-.fdots span.ok{background:#f4b266;border-color:#f4b266;color:#1b2547;font-weight:700}
-.fdots span.late{border-color:#f4b266;background:rgba(244,178,102,.22);color:#fff}
-.fdots span.now{box-shadow:0 0 0 2px #141c38,0 0 0 4px rgba(255,255,255,.7)}
+.fstrip{display:flex;flex-direction:column;gap:6px}
+.fdots{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px}
+.fdots span{height:9px;border-radius:4px;background:rgba(14,19,36,.5)}
+.fdots span.ok{background:#f4b266}
+.fdots span.late{background:rgba(244,178,102,.5)}
+.fdots span.now{box-shadow:0 0 0 1.5px rgba(255,255,255,.85)}
+.fstrip .cap{display:flex;justify-content:space-between;font-size:.78rem;opacity:.9}
 .fmeta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.85rem;opacity:.95}
 .fmeta b{color:#f4b266;font-weight:600}
 .fbtns{display:flex;gap:8px;flex-wrap:wrap}
@@ -291,8 +293,8 @@ const BG = {light:"#f3f5f9", dark:"#0e1324"};
 const TAGLINE = "يومك بيبدأ من الفجر";
 /* Keep APP_VERSION equal to versionCode in android/app/build.gradle.kts (a test checks it).
    WHATS_NEW stays on one line: the build copies it into version.json for the update message. */
-const APP_VERSION = 12, APP_VERSION_NAME = "4.4";
-const WHATS_NEW = {"12": ["آية أو حديث بعد كل صلاة تعلّم عليها", "ملخص الصبح بمواعيدك، ومراجعة آخر اليوم باللي فاضل بالاسم", "التاسكات بقت أنواع: ميتنج ومشوار ومكالمة وشغل ومذاكرة، والميتنج يفكّرك قبله بربع ساعة", "الأسئلة في الأول بقت تسيبك تكتب حاجاتك بكلامك"], "11": ["تقدر تسكّت منبه الفجر بإنك تصوّر حوض الحمام بدل الكود (تجريبي)", "لما ينزل تحديث جديد هيظهرلك رسالة في التطبيق بالجديد فيه", "حجم التطبيق رجع صغير"], "10": ["تقدر تسكّت منبه الفجر بإنك تصوّر حوض الحمام بدل الكود (تجريبي)", "لما ينزل تحديث جديد هيظهرلك إشعار في التطبيق بالجديد فيه"], "9": ["خطوة جديدة في البداية بتشرح منبه الفجر وتجهّزه", "اعمل QR خاص بيك واطبعه أو ابعته لنفسك، أو استخدم باركود أي حاجة في الحمام"]};
+const APP_VERSION = 13, APP_VERSION_NAME = "4.5";
+const WHATS_NEW = {"13": ["كارت الفجر بقى فيه شريط آخر ١٤ يوم: تشوف التزامك بنظرة", "كل جمعة ٦ المسا: ملخص أسبوعك في الفجر والعادات", "لو مافتحتش يومي يومين: رسالة قصيرة من غير لوم ترجّعك. وتقدر تقفلها من الإعدادات"], "12": ["آية أو حديث بعد كل صلاة تعلّم عليها", "ملخص الصبح بمواعيدك، ومراجعة آخر اليوم باللي فاضل بالاسم", "التاسكات بقت أنواع: ميتنج ومشوار ومكالمة وشغل ومذاكرة، والميتنج يفكّرك قبله بربع ساعة", "الأسئلة في الأول بقت تسيبك تكتب حاجاتك بكلامك"], "11": ["تقدر تسكّت منبه الفجر بإنك تصوّر حوض الحمام بدل الكود (تجريبي)", "لما ينزل تحديث جديد هيظهرلك رسالة في التطبيق بالجديد فيه", "حجم التطبيق رجع صغير"], "10": ["تقدر تسكّت منبه الفجر بإنك تصوّر حوض الحمام بدل الكود (تجريبي)", "لما ينزل تحديث جديد هيظهرلك إشعار في التطبيق بالجديد فيه"], "9": ["خطوة جديدة في البداية بتشرح منبه الفجر وتجهّزه", "اعمل QR خاص بيك واطبعه أو ابعته لنفسك، أو استخدم باركود أي حاجة في الحمام"]};
 /* Shown after a prayer is checked (here and, read by the Android side, in notifications). Only Quran
    verses and authentic hadith with their source; "p" limits an entry to those prayers. Keep on one line. */
 const WORDS = {"openers": ["تقبّل الله 🤍", "عاش، ربنا يتقبّل منك", "ربنا يتقبّل يا بطل", "تقبّل الله منّا ومنك"], "words": [{"t": "﴿إن الصلاة كانت على المؤمنين كتابا موقوتا﴾", "s": "النساء: ١٠٣"}, {"t": "﴿حافظوا على الصلوات والصلاة الوسطى وقوموا لله قانتين﴾", "s": "البقرة: ٢٣٨"}, {"t": "﴿إن الصلاة تنهى عن الفحشاء والمنكر ولذكر الله أكبر﴾", "s": "العنكبوت: ٤٥"}, {"t": "﴿قد أفلح المؤمنون﴾ ﴿الذين هم في صلاتهم خاشعون﴾", "s": "المؤمنون: ١-٢"}, {"t": "﴿واستعينوا بالصبر والصلاة﴾", "s": "البقرة: ٤٥"}, {"t": "﴿وأقم الصلاة طرفي النهار وزلفا من الليل إن الحسنات يذهبن السيئات﴾", "s": "هود: ١١٤"}, {"t": "﴿وقرآن الفجر إن قرآن الفجر كان مشهودا﴾", "s": "الإسراء: ٧٨", "p": ["fajr"]}, {"t": "سُئل النبي ﷺ: أي العمل أحب إلى الله؟ قال: «الصلاة على وقتها»", "s": "متفق عليه"}, {"t": "«من صلى البردين دخل الجنة» (البردين: الفجر والعصر)", "s": "متفق عليه", "p": ["fajr", "asr"]}, {"t": "«من صلى الصبح فهو في ذمة الله»", "s": "رواه مسلم", "p": ["fajr"]}, {"t": "«لن يلج النار أحد صلى قبل طلوع الشمس وقبل غروبها»", "s": "رواه مسلم", "p": ["fajr", "asr"]}, {"t": "«من صلى العشاء في جماعة فكأنما قام نصف الليل، ومن صلى الصبح في جماعة فكأنما صلى الليل كله»", "s": "رواه مسلم", "p": ["fajr", "isha"]}, {"t": "«ركعتا الفجر خير من الدنيا وما فيها»", "s": "رواه مسلم", "p": ["fajr"]}, {"t": "«الصلوات الخمس، والجمعة إلى الجمعة، كفارة لما بينهن ما لم تُغشَ الكبائر»", "s": "رواه مسلم"}, {"t": "«أقرب ما يكون العبد من ربه وهو ساجد، فأكثروا الدعاء»", "s": "رواه مسلم"}, {"t": "«مثل الصلوات الخمس كمثل نهر جارٍ غمرٍ على باب أحدكم يغتسل منه كل يوم خمس مرات»", "s": "رواه مسلم"}, {"t": "«إن أول ما يحاسب به العبد يوم القيامة من عمله صلاته»", "s": "رواه الترمذي والنسائي"}, {"t": "«والصلاة نور»", "s": "رواه مسلم"}]};
@@ -334,7 +336,7 @@ function defaults(){ return {
   settings:{ name:"", theme:{mode:"system", accent:"night"}, fajr:{sleepHours:7, bedtime:true, challenge:null}, loc:{name:"القاهرة",lat:30.0444,lng:31.2357},
     prayerNotify:{fajr:true,dhuhr:true,asr:true,maghrib:true,isha:true},
     alarm:{enabled:false,offset:15,code:null,qr:null,method:"code",photo:null},
-    nightly:{enabled:true,time:"22:50"}, brief:{enabled:true,time:"08:00"}, updatesNotify:true, prayerWords:true, analytics:true, weekStart:6,
+    nightly:{enabled:true,time:"22:50"}, brief:{enabled:true,time:"08:00"}, updatesNotify:true, nudges:true, prayerWords:true, analytics:true, weekStart:6,
     nag:{enabled:true, every:30, max:3} },
   groups:[], days:{}, tasks:{}, meta:{} }; }
 
@@ -358,6 +360,7 @@ function normalize(o){
   if(typeof o.settings.analytics !== "boolean") o.settings.analytics = true;
   if(typeof o.settings.prayerWords !== "boolean") o.settings.prayerWords = true;
   if(typeof o.settings.updatesNotify !== "boolean") o.settings.updatesNotify = true;
+  if(typeof o.settings.nudges !== "boolean") o.settings.nudges = true;
   if(![0,1,6].includes(+o.settings.weekStart)) o.settings.weekStart = 6; else o.settings.weekStart = +o.settings.weekStart;
   if(!Array.isArray(o.groups)) o.groups = [];
   o.groups.forEach((g, i) => {
@@ -549,7 +552,8 @@ function fajrHeroHTML(){
     const y = new Date(cal); y.setDate(y.getDate()-1); const yst = fajrState(keyOf(y));
     line = yst ? `<span>امبارح: <span class="st">${FAJR_S[yst][1]}</span></span>` : `<span>تصبح على خير. الفجر الجاي مستنيك</span>`;
   }
-  const dots = []; for(let i = 6; i >= 0; i--){ const x = new Date(cal); x.setDate(x.getDate()-i); const s2 = fajrState(keyOf(x)); const isNow = i === 0; dots.push(`<span class="${s2 === "late" ? "late" : s2 ? "ok" : ""}${isNow ? " now" : ""}" title="${dayWord(x.getTime())}">${DOW_S[x.getDay()]}</span>`) }
+  const dots = []; let prayed14 = 0;
+  for(let i = 13; i >= 0; i--){ const x = new Date(cal); x.setDate(x.getDate()-i); const s2 = fajrState(keyOf(x)); if(s2) prayed14++; dots.push(`<span class="${s2 === "late" ? "late" : s2 ? "ok" : ""}${i === 0 ? " now" : ""}" title="${DOW_S[x.getDay()]} ${dayWord(x.getTime())}"></span>`) }
   const al = S.settings.alarm;
   const bt = bedtimeFor(nf);
   const meta = [];
@@ -567,7 +571,7 @@ function fajrHeroHTML(){
   const npLine = np && np.p !== "fajr" ? `<div class="nextp">الصلاة الجاية: ${PN[np.p]} ${fmt12(np.hm)} · ${fmtLeft(np.at - Date.now())}</div>` : "";
   return `<section class="fajr" aria-label="الفجر"><div class="r1"><div><span class="lbl">${TAGLINE}</span><span class="big">الفجر ${fmt12(nf.hm)}</span></div><span class="left">${fmtLeft(nf.at - now)}</span></div>
     <div>${line}</div>
-    <div class="fdots" aria-label="الفجر آخر ٧ أيام">${dots.join("")}</div>
+    <div class="fstrip"><div class="fdots" role="img" aria-label="الفجر آخر ١٤ يوم: ${ar(prayed14)} من ١٤">${dots.join("")}</div><div class="cap" aria-hidden="true"><span>آخر ١٤ يوم</span><span>${ar(prayed14)} من ١٤</span></div></div>
     <div class="fmeta">${meta.map(m => `<span>${m}</span>`).join("")}<span>نام قبل <b>${fmt12(hmOf(bt))}</b> عشان تنام ${ar(S.settings.fajr.sleepHours)} ساعات</span></div>
     ${chal}${btns.length ? `<div class="fbtns">${btns.join("")}</div>` : ""}${npLine}</section>`;
 }
@@ -1157,6 +1161,8 @@ function settingsHTML(){
     <div class="row"><span>🌙 مراجعة آخر اليوم</span>${sw("nightly-enabled", s.nightly.enabled, "مراجعة آخر اليوم")}</div>
     ${s.nightly.enabled ? `<div class="field"><label for="nightly-time">الساعة</label><input id="nightly-time" class="inp" type="time" data-input="nightly-time" value="${esc(s.nightly.time)}"></div>` : ""}
     <p class="hint">اللي فاضل بالاسم، والتاسكات اللي لسه مفتوحة، ومواعيد بكرة.</p>
+    <div class="row"><span>📊 ملخص الأسبوع ورسالة الرجوع</span>${sw("nudges", s.nudges, "ملخص الأسبوع ورسالة الرجوع")}</div>
+    <p class="hint">كل جمعة ٦ المسا: أسبوعك في الفجر والعادات. ولو مافتحتش يومي يومين: ملخص قصير يرجّعك. إشعار واحد في اليوم بالكتير.</p>
     <div class="row"><span>🎉 التحديثات والنصايح</span>${sw("updates-notify", s.updatesNotify, "إشعارات التحديثات والنصايح")}</div>
     <p class="hint">إشعار لما ينزل تحديث جديد، ونصيحة نادرة عن ميزة ماجربتهاش.</p></section>
 
@@ -1487,6 +1493,7 @@ function onClick(e){
       break;
     case "praise-close": $("#praise").hidden = true; break;
     case "prayer-words": S.settings.prayerWords = !S.settings.prayerWords; save(true); render(); break;
+    case "nudges": S.settings.nudges = !S.settings.nudges; save(true); render(); break;
     case "pn": { const p = b.dataset.p; S.settings.prayerNotify[p] = !S.settings.prayerNotify[p]; save(true); render(); break }
     case "alarm-enabled": {
       const al = S.settings.alarm; al.enabled = !al.enabled; save(true); render();

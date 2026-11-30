@@ -20,7 +20,7 @@ import kotlin.math.abs
  *
  * Request code ranges:
  *   999 tick · 1000 Fajr alarm · 1001 test alarm · 2000+ adhan · 3000+ items · 4000 nightly · 4100 bedtime
- *   4200 morning brief · (notification ids only: 4300 update available · 4310 updated · 4400 tip · 4500 prayer word)
+ *   4200 morning brief · 4600 come-back note · 4700 weekly summary · (notification ids only: 4300 update available · 4310 updated · 4400 tip · 4500 prayer word)
  *   5000+ task reminders · 6000 Fajr follow-up · 8000+ task rings · 9000+ snoozed rings · 30000+ repeat reminders
  */
 object Scheduler {
@@ -34,12 +34,36 @@ object Scheduler {
     const val CODE_TEST = 1001
     const val CODE_NIGHTLY = 4000
     const val CODE_BRIEF = 4200
+    const val CODE_COMEBACK = 4600
+    const val CODE_WEEKLY = 4700
     const val CODE_FOLLOW = 6000
     private const val RING_FIRST = 8000
     private const val RING_LAST = 8899
     private const val NAG_BASE = 30000
 
     private const val PREF = "sched"
+
+    /** Come-back notes: 2 days after the app was last opened, then once more 6 days after. */
+    val COMEBACK_AFTER_DAYS = longArrayOf(2, 6)
+
+    fun prefs(ctx: Context) = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE)
+
+    /** Called when the app comes to the front. Returns true if the come-back plan should be redone. */
+    fun markOpened(ctx: Context): Boolean {
+        val p = prefs(ctx)
+        val now = System.currentTimeMillis()
+        val stale = now - p.getLong("lastOpen", 0L) > 3_600_000L || p.getInt("comebackCount", 0) > 0
+        p.edit().putLong("lastOpen", now).putInt("comebackCount", 0).apply()
+        return stale
+    }
+
+    /** At most one summary or come-back note per day. */
+    fun claimNudge(ctx: Context, day: LocalDate): Boolean {
+        val p = prefs(ctx)
+        if (p.getString("lastNudgeDay", "") == day.toString()) return false
+        p.edit().putString("lastNudgeDay", day.toString()).apply()
+        return true
+    }
 
     private fun alarmManager(ctx: Context): AlarmManager = ctx.getSystemService(AlarmManager::class.java)
 
@@ -212,6 +236,27 @@ object Scheduler {
             if (t <= soon) t = millis(tomorrow, lt, zone)
             remind(ctx, am, CODE_NIGHTLY, t, "nightly", "", logicalDateAt(t, zone).toString(), "", "")
             codes.add(CODE_NIGHTLY)
+        }
+
+        // Weekly summary (Friday 6 PM) and a come-back note when the app hasn't been opened for days
+        if (st.optBoolean("nudges", true)) {
+            var fri = today
+            while (fri.dayOfWeek != java.time.DayOfWeek.FRIDAY) fri = fri.plusDays(1)
+            var wt = millis(fri, LocalTime.of(18, 0), zone)
+            if (wt <= soon) wt = millis(fri.plusDays(7), LocalTime.of(18, 0), zone)
+            remind(ctx, am, CODE_WEEKLY, wt, "weekly", "", logicalDateAt(wt, zone).toString(), "", "")
+            codes.add(CODE_WEEKLY)
+
+            val lastOpen = prefs.getLong("lastOpen", 0L)
+            val sent = prefs.getInt("comebackCount", 0)
+            if (lastOpen > 0L && sent < COMEBACK_AFTER_DAYS.size) {
+                val due = maxOf(lastOpen + COMEBACK_AFTER_DAYS[sent] * 86_400_000L, soon)
+                val dz = Instant.ofEpochMilli(due).atZone(zone)
+                var ct = millis(dz.toLocalDate(), LocalTime.of(19, 30), zone)
+                if (ct < due) ct = millis(dz.toLocalDate().plusDays(1), LocalTime.of(19, 30), zone)
+                remind(ctx, am, CODE_COMEBACK, ct, "comeback", "", logicalDateAt(ct, zone).toString(), "", "")
+                codes.add(CODE_COMEBACK)
+            }
         }
 
         // Tasks: a time (remind or ring), or a deadline day (the evening before and 9 AM on the day)

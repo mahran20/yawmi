@@ -114,4 +114,112 @@ object Brief {
         if (lines.isEmpty()) lines.add("تصبح على خير.")
         return Note(title, lines.joinToString("\n"))
     }
+
+    // ---------- weekly summary and the "come back" note ----------
+
+    private fun checked(data: JSONObject, day: LocalDate, id: String): Boolean =
+        data.optJSONObject("days")?.optJSONObject(day.toString())?.optJSONObject("checks")?.optBoolean(id, false) == true
+
+    private fun isPrayers(g: JSONObject) = g.optString("kind") == "prayers" || g.optString("id") == "prayers"
+
+    fun tracksFajr(data: JSONObject): Boolean {
+        val groups = data.optJSONArray("groups") ?: return false
+        for (gi in 0 until groups.length()) {
+            val g = groups.optJSONObject(gi) ?: continue
+            if (!isPrayers(g)) continue
+            val items = g.optJSONArray("items") ?: continue
+            for (ii in 0 until items.length()) if (items.optJSONObject(ii)?.str("id") == "fajr") return true
+        }
+        return false
+    }
+
+    /** Fajr over the [n] days ending on [end]: 🟧 prayed, ⬜ not. Same idea as the strip on the Fajr card. */
+    fun fajrStrip(data: JSONObject, end: LocalDate, n: Int = 7): String =
+        (n - 1 downTo 0).joinToString("") { if (checked(data, end.minusDays(it.toLong()), "fajr")) "🟧" else "⬜" }
+
+    private fun fajrCount(data: JSONObject, end: LocalDate, n: Int = 7): Int =
+        (0 until n).count { checked(data, end.minusDays(it.toLong()), "fajr") }
+
+    /** Days in a row ending on [end] (or the day before, if [end] isn't checked yet). */
+    fun fajrStreak(data: JSONObject, end: LocalDate): Int {
+        var d = if (checked(data, end, "fajr")) end else end.minusDays(1)
+        var n = 0
+        while (n < 1000 && checked(data, d, "fajr")) { n++; d = d.minusDays(1) }
+        return n
+    }
+
+    private class HabitWeek(val done: Int, val total: Int, val best: String?, val weakest: String?)
+
+    /** Daily habits (not prayers, not "N times a week") over the 7 days ending on [end]. */
+    private fun habitWeek(data: JSONObject, end: LocalDate): HabitWeek {
+        val per = linkedMapOf<String, IntArray>()   // label -> [done, due]
+        val groups = data.optJSONArray("groups") ?: return HabitWeek(0, 0, null, null)
+        for (k in 0..6) {
+            val day = end.minusDays(k.toLong())
+            for (gi in 0 until groups.length()) {
+                val g = groups.optJSONObject(gi) ?: continue
+                if (isPrayers(g)) continue
+                val items = g.optJSONArray("items") ?: continue
+                for (ii in 0 until items.length()) {
+                    val item = items.optJSONObject(ii) ?: continue
+                    val id = item.str("id") ?: continue
+                    val s = Sched.of(g, item)
+                    if (Sched.isWeekly(s) || !Sched.scheduledOn(s, day)) continue
+                    val a = per.getOrPut(item.optString("label", id)) { IntArray(2) }
+                    a[1]++
+                    if (checked(data, day, id)) a[0]++
+                }
+            }
+        }
+        val done = per.values.sumOf { it[0] }
+        val total = per.values.sumOf { it[1] }
+        val rated = per.filter { it.value[1] >= 2 }.map { it.key to it.value[0].toDouble() / it.value[1] }
+        val best = rated.maxByOrNull { it.second }?.takeIf { it.second >= 0.5 }?.first
+        val weakest = rated.minByOrNull { it.second }?.takeIf { it.second < 0.6 && it.first != best }?.first
+        return HabitWeek(done, total, best, weakest)
+    }
+
+    private fun pct(done: Int, total: Int) = Notifs.ar(Math.round(done * 100.0 / total).toInt()) + "٪"
+
+    private fun days(n: Int) = when {
+        n == 1 -> "يوم"
+        n == 2 -> "يومين"
+        n in 3..10 -> "${Notifs.ar(n)} أيام"
+        else -> "${Notifs.ar(n)} يوم"
+    }
+
+    /** Friday evening: the week in Fajr and habits. Null when nothing is tracked. */
+    fun weekly(data: JSONObject, day: LocalDate): Note? {
+        val name = data.optJSONObject("settings")?.str("name")
+        val lines = mutableListOf<String>()
+        if (tracksFajr(data)) {
+            val n = fajrCount(data, day)
+            val streak = fajrStreak(data, day)
+            lines.add("الفجر: ${Notifs.ar(n)} من ٧" + (if (streak >= 2) " · ${days(streak)} ورا بعض" else ""))
+            lines.add(fajrStrip(data, day))
+        }
+        val h = habitWeek(data, day)
+        if (h.total > 0) {
+            lines.add("العادات: ${pct(h.done, h.total)}" + (h.best?.let { " · أحسن عادة: $it" } ?: ""))
+            h.weakest?.let { lines.add("محتاجة اهتمام: $it") }
+        }
+        if (lines.isEmpty()) return null
+        return Note(if (name != null) "أسبوعك في يومي يا $name" else "أسبوعك في يومي", lines.joinToString("\n"))
+    }
+
+    /** After a couple of days without opening the app: a short, blame-free look back. */
+    fun comeback(data: JSONObject, day: LocalDate): Note {
+        val name = data.optJSONObject("settings")?.str("name")
+        val lines = mutableListOf<String>()
+        val fajr = if (tracksFajr(data)) fajrCount(data, day) else 0
+        if (fajr > 0) {
+            lines.add("آخر ٧ أيام: الفجر ${Notifs.ar(fajr)} من ٧")
+            lines.add(fajrStrip(data, day))
+        } else {
+            val h = habitWeek(data, day)
+            if (h.done > 0) lines.add("آخر ٧ أيام: خلصت ${pct(h.done, h.total)} من عاداتك")
+        }
+        lines.add("النهارده بداية جديدة. افتح وعلّم على اللي عملته.")
+        return Note(if (name != null) "يومك مستنيك يا $name" else "يومك مستنيك", lines.joinToString("\n"))
+    }
 }

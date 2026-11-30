@@ -68,6 +68,30 @@ class ReminderReceiver : BroadcastReceiver() {
                 action = "خلصت ✓"
                 if (attempt > 0) title = "لسه ماخلصتش؟"
             }
+            "weekly", "comeback" -> {
+                val data = Store.obj(ctx)
+                if (data.optJSONObject("settings")?.optBoolean("nudges", true) == false) return
+                val day = try {
+                    LocalDate.parse(date)
+                } catch (e: Exception) {
+                    LocalDate.now()
+                }
+                val note = if (kind == "weekly") {
+                    Brief.weekly(data, day) ?: return
+                } else {
+                    val p = Scheduler.prefs(ctx)
+                    val sent = p.getInt("comebackCount", 0)
+                    val away = System.currentTimeMillis() - p.getLong("lastOpen", 0L)
+                    // opened since this was planned? then there is nothing to come back to
+                    if (sent >= Scheduler.COMEBACK_AFTER_DAYS.size || away < Scheduler.COMEBACK_AFTER_DAYS[sent] * 86_400_000L - 3_600_000L) return
+                    if (!Scheduler.claimNudge(ctx, LocalDate.now())) return
+                    p.edit().putInt("comebackCount", sent + 1).apply()
+                    Brief.comeback(data, day)
+                }
+                if (kind == "weekly" && !Scheduler.claimNudge(ctx, LocalDate.now())) return
+                title = note.title
+                text = note.text
+            }
             "nightly", "brief" -> {
                 val data = Store.obj(ctx)
                 val day = try {

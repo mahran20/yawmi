@@ -85,4 +85,60 @@ class BriefTest {
         assertTrue(w!!.second.contains("\n— "))
         assertNotNull(PageData.constant(html, "WHATS_NEW"))
     }
+
+    // ---------- weekly summary and come-back note ----------
+
+    private fun weekData(fajrDays: List<String>, quranDays: List<String>, withFajr: Boolean = true): JSONObject {
+        val days = JSONObject()
+        for (d in (fajrDays + quranDays).distinct()) {
+            val c = JSONObject()
+            if (d in fajrDays) c.put("fajr", true)
+            if (d in quranDays) c.put("quran", true)
+            days.put(d, JSONObject().put("checks", c))
+        }
+        val groups = JSONArray()
+        if (withFajr) groups.put(JSONObject().put("id", "prayers").put("kind", "prayers").put("items", JSONArray().put(JSONObject().put("id", "fajr").put("label", "الفجر"))))
+        groups.put(JSONObject().put("id", "g").put("items", JSONArray()
+            .put(JSONObject().put("id", "quran").put("label", "ورد القرآن"))
+            .put(JSONObject().put("id", "supps").put("label", "المكملات"))))
+        return JSONObject().put("settings", JSONObject().put("name", "مهران")).put("groups", groups).put("days", days)
+    }
+
+    private val fri = LocalDate.parse("2026-11-27")
+    private fun back(n: Int) = (0 until n).map { fri.minusDays(it.toLong()).toString() }
+
+    @Test fun weeklySummarisesFajrAndHabits() {
+        val fajr = back(7).filter { it != "2026-11-24" }          // 6 of 7, missed Tuesday
+        val n = Brief.weekly(weekData(fajr, back(7)), fri)!!
+        assertEquals("أسبوعك في يومي يا مهران", n.title)
+        assertTrue(n.text, n.text.contains("الفجر: ٦ من ٧ · ٣ أيام ورا بعض"))
+        assertTrue(n.text.contains("🟧🟧🟧⬜🟧🟧🟧"))
+        assertTrue(n.text, n.text.contains("العادات: ٥٠٪ · أحسن عادة: ورد القرآن"))
+        assertTrue(n.text.contains("محتاجة اهتمام: المكملات"))
+    }
+
+    @Test fun weeklyIsSkippedWhenNothingIsTracked() {
+        val empty = JSONObject().put("groups", JSONArray()).put("days", JSONObject())
+        assertNull(Brief.weekly(empty, fri))
+    }
+
+    @Test fun comebackShowsFajrWithoutBlame() {
+        val n = Brief.comeback(weekData(back(7).take(2), emptyList()), fri)
+        assertEquals("يومك مستنيك يا مهران", n.title)
+        assertTrue(n.text, n.text.contains("آخر ٧ أيام: الفجر ٢ من ٧"))
+        assertTrue(n.text.contains("النهارده بداية جديدة"))
+        assertFalse(n.text.contains("كسرت"))
+    }
+
+    @Test fun comebackFallsBackToHabitsThenToAFreshStart() {
+        val habitsOnly = Brief.comeback(weekData(emptyList(), back(7), withFajr = false), fri)
+        assertTrue(habitsOnly.text, habitsOnly.text.contains("خلصت ٥٠٪ من عاداتك"))
+        val nothing = Brief.comeback(weekData(emptyList(), emptyList()), fri)
+        assertEquals("النهارده بداية جديدة. افتح وعلّم على اللي عملته.", nothing.text)
+    }
+
+    @Test fun fajrStreakCountsFromYesterdayBeforeFajr() {
+        val d = weekData(back(4).drop(1), emptyList())               // Thu, Wed, Tue; Friday not yet
+        assertEquals(3, Brief.fajrStreak(d, fri))
+    }
 }
