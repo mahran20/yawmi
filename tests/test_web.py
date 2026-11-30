@@ -613,3 +613,14 @@ def test_play_build_leaves_updates_to_play(app):
     assert not a.page.is_visible("[data-act=check-update]")
     a.click("[data-act=update]")
     assert "open:https://play.google.com/store/apps/details?id=app.yawmi" in a.js("window.__calls")
+
+
+def test_fajr_look_is_default_and_migrates_once(app):
+    a = app()
+    assert a.js("window.__yawmi.normalize({}).settings.theme.mode") == "dark"
+    assert a.js("window.__yawmi.normalize({settings:{theme:{mode:'system'}}}).settings.theme.mode") == "dark"
+    assert a.js("window.__yawmi.normalize({settings:{theme:{mode:'light'}}}).settings.theme.mode") == "light"
+    # once moved, choosing "system" again sticks
+    assert a.js("window.__yawmi.normalize({settings:{fajrLook:true, theme:{mode:'system'}}}).settings.theme.mode") == "system"
+    a.onboard()
+    assert a.js("document.documentElement.dataset.theme") == "dark"

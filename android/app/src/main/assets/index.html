@@ -22,10 +22,11 @@
   color-scheme:light;
 }
 :root[data-theme="dark"]{
-  --bg:#0e1324; --surface:#171d33; --ink:#e8ecf6; --muted:#98a1bc; --line:#262e48;
-  --accent-ink:#0e1324; --warn:#f0bf6e; --warn-soft:#3a2c14; --danger:#ee8a76; --danger-soft:#3b211c;
-  --h-night:#a9bbf2; --h-green:#6cc2ab; --h-teal:#62c6d1; --h-blue:#86aef0; --h-purple:#b99be9; --h-rose:#ef8fae; --h-amber:#efb560; --h-orange:#f2995f; --h-gray:#a3aac0;
-  --dawn:#f4b266; --dawn-soft:#3a2a17;
+  /* the "Fajr" look: the night of the Fajr card carried over the whole page, peach for what's done */
+  --bg:#0e1330; --surface:#171d45; --ink:#f3eef8; --muted:#a9a6c8; --line:#2a3166;
+  --accent-ink:#0e1330; --warn:#f0bf6e; --warn-soft:#3a2c14; --danger:#ee8a76; --danger-soft:#3b211c;
+  --h-night:#ffb38a; --h-green:#6cc2ab; --h-teal:#62c6d1; --h-blue:#86aef0; --h-purple:#b99be9; --h-rose:#ef8fae; --h-amber:#efb560; --h-orange:#f2995f; --h-gray:#a3aac0;
+  --dawn:#ffb38a; --dawn-soft:#3b2a33;
   color-scheme:dark;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -199,6 +200,7 @@ details ul{margin-top:6px}
 .range label{display:flex;flex-direction:column;gap:4px;font-size:.82rem;color:var(--muted)}
 /* Fajr hero: the dawn sky, same in both themes on purpose */
 .fajr{border-radius:20px;padding:16px;color:#fff;background:linear-gradient(170deg,#141c38 0%,#24346b 55%,#6d4d63 85%,#c9783a 118%);display:flex;flex-direction:column;gap:12px;box-shadow:0 8px 24px rgba(20,28,56,.18)}
+:root[data-theme="dark"] .fajr{box-shadow:none;border:1px solid var(--line)}
 .fajr .r1{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
 .fajr .lbl{font-size:.84rem;opacity:.85;display:block}
 .fajr .big{font-family:var(--display);font-size:1.75rem;font-weight:700;line-height:1.2}
@@ -280,12 +282,12 @@ const CITIES = [["القاهرة",30.0444,31.2357],["الجيزة",30.0131,31.20
 const COLORS = ["night","green","teal","blue","purple","rose","amber","orange","gray"];
 const COLOR_NAMES = {night:"ليلي",green:"أخضر",teal:"فيروزي",blue:"أزرق",purple:"بنفسجي",rose:"وردي",amber:"عسلي",orange:"برتقالي",gray:"رمادي"};
 const ACCENTS = ["night","green","teal","blue","purple","rose"];
-const BG = {light:"#f3f5f9", dark:"#0e1324"};
+const BG = {light:"#f3f5f9", dark:"#0e1330"};
 const TAGLINE = "يومك بيبدأ من الفجر";
 /* Keep APP_VERSION equal to versionCode in android/app/build.gradle.kts (a test checks it).
    WHATS_NEW stays on one line: the build copies it into version.json for the update message. */
-const APP_VERSION = 13, APP_VERSION_NAME = "4.5";
-const WHATS_NEW = {"13": ["كارت الفجر بقى فيه شريط آخر ١٤ يوم: تشوف التزامك بنظرة", "كل جمعة ٦ المسا: ملخص أسبوعك في الفجر والعادات", "لو مافتحتش يومي يومين: رسالة قصيرة من غير لوم ترجّعك. وتقدر تقفلها من الإعدادات"], "12": ["آية أو حديث بعد كل صلاة تعلّم عليها", "ملخص الصبح بمواعيدك، ومراجعة آخر اليوم باللي فاضل بالاسم", "التاسكات بقت أنواع: ميتنج ومشوار ومكالمة وشغل ومذاكرة، والميتنج يفكّرك قبله بربع ساعة", "الأسئلة في الأول بقت تسيبك تكتب حاجاتك بكلامك"], "11": ["تقدر تسكّت منبه الفجر بإنك تصوّر حوض الحمام بدل الكود (تجريبي)", "لما ينزل تحديث جديد هيظهرلك رسالة في التطبيق بالجديد فيه", "حجم التطبيق رجع صغير"], "10": ["تقدر تسكّت منبه الفجر بإنك تصوّر حوض الحمام بدل الكود (تجريبي)", "لما ينزل تحديث جديد هيظهرلك إشعار في التطبيق بالجديد فيه"], "9": ["خطوة جديدة في البداية بتشرح منبه الفجر وتجهّزه", "اعمل QR خاص بيك واطبعه أو ابعته لنفسك، أو استخدم باركود أي حاجة في الحمام"]};
+const APP_VERSION = 14, APP_VERSION_NAME = "4.6";
+const WHATS_NEW = {"14": ["الشكل الجديد: الصفحة كلها بقت بلون ليل الفجر زي كارت الفجر، واللي بتخلّصه بيتلوّن خوخي", "عاوز الشكل الفاتح؟ الإعدادات ← الشكل ← فاتح"], "13": ["كارت الفجر بقى فيه شريط آخر ١٤ يوم: تشوف التزامك بنظرة", "كل جمعة ٦ المسا: ملخص أسبوعك في الفجر والعادات", "لو مافتحتش يومي يومين: رسالة قصيرة من غير لوم ترجّعك. وتقدر تقفلها من الإعدادات"], "12": ["آية أو حديث بعد كل صلاة تعلّم عليها", "ملخص الصبح بمواعيدك، ومراجعة آخر اليوم باللي فاضل بالاسم", "التاسكات بقت أنواع: ميتنج ومشوار ومكالمة وشغل ومذاكرة، والميتنج يفكّرك قبله بربع ساعة", "الأسئلة في الأول بقت تسيبك تكتب حاجاتك بكلامك"], "11": ["تقدر تسكّت منبه الفجر بإنك تصوّر حوض الحمام بدل الكود (تجريبي)", "لما ينزل تحديث جديد هيظهرلك رسالة في التطبيق بالجديد فيه", "حجم التطبيق رجع صغير"], "10": ["تقدر تسكّت منبه الفجر بإنك تصوّر حوض الحمام بدل الكود (تجريبي)", "لما ينزل تحديث جديد هيظهرلك إشعار في التطبيق بالجديد فيه"], "9": ["خطوة جديدة في البداية بتشرح منبه الفجر وتجهّزه", "اعمل QR خاص بيك واطبعه أو ابعته لنفسك، أو استخدم باركود أي حاجة في الحمام"]};
 /* Shown after a prayer is checked (here and, read by the Android side, in notifications). Only Quran
    verses and authentic hadith with their source; "p" limits an entry to those prayers. Keep on one line. */
 const WORDS = {"openers": ["تقبّل الله 🤍", "عاش، ربنا يتقبّل منك", "ربنا يتقبّل يا بطل", "تقبّل الله منّا ومنك"], "words": [{"t": "﴿إن الصلاة كانت على المؤمنين كتابا موقوتا﴾", "s": "النساء: ١٠٣"}, {"t": "﴿حافظوا على الصلوات والصلاة الوسطى وقوموا لله قانتين﴾", "s": "البقرة: ٢٣٨"}, {"t": "﴿إن الصلاة تنهى عن الفحشاء والمنكر ولذكر الله أكبر﴾", "s": "العنكبوت: ٤٥"}, {"t": "﴿قد أفلح المؤمنون﴾ ﴿الذين هم في صلاتهم خاشعون﴾", "s": "المؤمنون: ١-٢"}, {"t": "﴿واستعينوا بالصبر والصلاة﴾", "s": "البقرة: ٤٥"}, {"t": "﴿وأقم الصلاة طرفي النهار وزلفا من الليل إن الحسنات يذهبن السيئات﴾", "s": "هود: ١١٤"}, {"t": "﴿وقرآن الفجر إن قرآن الفجر كان مشهودا﴾", "s": "الإسراء: ٧٨", "p": ["fajr"]}, {"t": "سُئل النبي ﷺ: أي العمل أحب إلى الله؟ قال: «الصلاة على وقتها»", "s": "متفق عليه"}, {"t": "«من صلى البردين دخل الجنة» (البردين: الفجر والعصر)", "s": "متفق عليه", "p": ["fajr", "asr"]}, {"t": "«من صلى الصبح فهو في ذمة الله»", "s": "رواه مسلم", "p": ["fajr"]}, {"t": "«لن يلج النار أحد صلى قبل طلوع الشمس وقبل غروبها»", "s": "رواه مسلم", "p": ["fajr", "asr"]}, {"t": "«من صلى العشاء في جماعة فكأنما قام نصف الليل، ومن صلى الصبح في جماعة فكأنما صلى الليل كله»", "s": "رواه مسلم", "p": ["fajr", "isha"]}, {"t": "«ركعتا الفجر خير من الدنيا وما فيها»", "s": "رواه مسلم", "p": ["fajr"]}, {"t": "«الصلوات الخمس، والجمعة إلى الجمعة، كفارة لما بينهن ما لم تُغشَ الكبائر»", "s": "رواه مسلم"}, {"t": "«أقرب ما يكون العبد من ربه وهو ساجد، فأكثروا الدعاء»", "s": "رواه مسلم"}, {"t": "«مثل الصلوات الخمس كمثل نهر جارٍ غمرٍ على باب أحدكم يغتسل منه كل يوم خمس مرات»", "s": "رواه مسلم"}, {"t": "«إن أول ما يحاسب به العبد يوم القيامة من عمله صلاته»", "s": "رواه الترمذي والنسائي"}, {"t": "«والصلاة نور»", "s": "رواه مسلم"}]};
@@ -324,7 +326,7 @@ const LEGACY_STYLE = {prayers:["🕌","green"], dhikr:["📖","teal"], teeth:["�
 
 function defaults(){ return {
   v:5, onboarded:false,
-  settings:{ name:"", theme:{mode:"system", accent:"night"}, fajr:{sleepHours:7, bedtime:true, challenge:null}, loc:{name:"القاهرة",lat:30.0444,lng:31.2357},
+  settings:{ name:"", theme:{mode:"dark", accent:"night"}, fajr:{sleepHours:7, bedtime:true, challenge:null}, loc:{name:"القاهرة",lat:30.0444,lng:31.2357},
     prayerNotify:{fajr:true,dhuhr:true,asr:true,maghrib:true,isha:true},
     alarm:{enabled:false,offset:15,code:null,qr:null,method:"code",photo:null},
     nightly:{enabled:true,time:"22:50"}, brief:{enabled:true,time:"08:00"}, updatesNotify:true, nudges:true, prayerWords:true, analytics:true, weekStart:6,
@@ -347,7 +349,9 @@ function normalize(o){
   if((o.v || 0) < 5 && o.settings.theme.accent === "green") o.settings.theme.accent = "night";
   if(!COLORS.includes(o.settings.theme.accent)) o.settings.theme.accent = "night";
   o.settings.fajr.sleepHours = Math.max(5, Math.min(9, +o.settings.fajr.sleepHours || 7));
-  if(!["system","light","dark"].includes(o.settings.theme.mode)) o.settings.theme.mode = "system";
+  if(!["system","light","dark"].includes(o.settings.theme.mode)) o.settings.theme.mode = "dark";
+  // v14: the Fajr look became the default; anyone still on the old default moves to it once (one tap back in settings)
+  if(o.settings.fajrLook !== true){ if(o.settings.theme.mode === "system") o.settings.theme.mode = "dark"; o.settings.fajrLook = true }
   if(typeof o.settings.analytics !== "boolean") o.settings.analytics = true;
   if(typeof o.settings.prayerWords !== "boolean") o.settings.prayerWords = true;
   if(typeof o.settings.updatesNotify !== "boolean") o.settings.updatesNotify = true;
@@ -572,8 +576,10 @@ const cvar = c => "--c:var(--h-"+(COLORS.includes(c) ? c : "green")+")";
 function findG(id){ return S.groups.find(g => g.id === id) }
 function findI(gid, iid){ const g = findG(gid); return g ? g.items.find(i => i.id === iid) : null }
 function hasPrayers(){ return S.groups.some(g => g.kind === "prayers") }
-function firstDay(){ const m = S.meta && S.meta.installAt; const d = m ? new Date(m) : new Date(); d.setHours(12,0,0,0); const k = Object.keys(S.days).sort()[0]; if(k){ const f = fromKey(k); if(f < d) return f } return d }
+function firstDay(){ const m = S.meta && S.meta.installAt; const d = bornDay(m || Date.now()); const k = Object.keys(S.days).sort()[0]; if(k){ const f = fromKey(k); if(f < d) return f } return d }
 function dayOf(ms){ const d = new Date(ms); d.setHours(12,0,0,0); return d }
+// the app's day an item was added on: after midnight but before the day starts still counts as the day before
+function bornDay(ms){ const d = new Date(ms); if(d.getHours() < CUT) d.setDate(d.getDate()-1); d.setHours(12,0,0,0); return d }
 
 function permIssue(){
   if(!A) return null;
@@ -879,7 +885,7 @@ function histSheetHTML(){
   const end = new Date(today), start = weekStartOf(end); start.setDate(start.getDate() - 7*11);
   const cells = []; const x = new Date(start);
   while(cells.length < 84){ const fut = x > end; const done = !fut && chk(x); const off = !fut && !weekly && !scheduledOn(s, x); cells.push(`<i class="${fut ? "f" : done ? "d" : off ? "o" : ""}" title="${shortDate(x)}"></i>`); x.setDate(x.getDate()+1) }
-  const born = i.createdAt ? dayOf(i.createdAt) : firstDay(); const from = born < firstDay() ? firstDay() : born;
+  const born = i.createdAt ? bornDay(i.createdAt) : firstDay(); const from = born < firstDay() ? firstDay() : born;
   const all = daysBetween(from, end);
   let best = 0, cur = 0, total = 0;
   if(!weekly){ const sd = all.filter(d => scheduledOn(s, d)); sd.forEach((d, idx) => { if(chk(d)){ cur++; total++; best = Math.max(best, cur) } else if(!(idx === sd.length - 1 && keyOf(d) === keyOf(today))) cur = 0 }) }
@@ -957,7 +963,7 @@ function computeReport(from, to){
     let gr = 0, gd = 0;
     for(const i of g.items){
       const s = schedOf(g, i);
-      const born = i.createdAt ? dayOf(i.createdAt) : (g.createdAt ? dayOf(g.createdAt) : null);
+      const born = i.createdAt ? bornDay(i.createdAt) : (g.createdAt ? bornDay(g.createdAt) : null);
       const ds = born ? days.filter(d => d >= born) : days;
       if(!ds.length) continue;
       const chk = d => !!(((S.days[keyOf(d)] || {}).checks || {})[i.id]);
@@ -1106,7 +1112,7 @@ function codeCardHTML(inOnboarding){
 function settingsHTML(){
   const s = S.settings, st = status, t = s.theme;
   const offsets = [0,5,10,15,20,30,45,60].map(m => `<option value="${m}"${+s.alarm.offset === m ? " selected" : ""}>${m ? ar(m)+" دقيقة" : "مع الأذان"}</option>`).join("");
-  const modes = [["system","تلقائي"],["light","فاتح"],["dark","داكن"]].map(([v,l]) => `<button class="${t.mode === v ? "on" : ""}" data-act="theme-mode" data-v="${v}" aria-pressed="${t.mode === v}">${l}</button>`).join("");
+  const modes = [["dark","الفجر (داكن)"],["light","فاتح"],["system","زي الموبايل"]].map(([v,l]) => `<button class="${t.mode === v ? "on" : ""}" data-act="theme-mode" data-v="${v}" aria-pressed="${t.mode === v}">${l}</button>`).join("");
   const accents = ACCENTS.map(c => `<button class="sw${t.accent === c ? " on" : ""}" style="${cvar(c)}" data-act="theme-accent" data-v="${c}" aria-label="${COLOR_NAMES[c]}">${t.accent === c ? "✓" : ""}</button>`).join("");
   const ws = [[6,"السبت"],[0,"الأحد"],[1,"الاتنين"]].map(([v,l]) => `<button class="${s.weekStart === v ? "on" : ""}" data-act="week-start" data-v="${v}" aria-pressed="${s.weekStart === v}">${l}</button>`).join("");
   const prayersOn = hasPrayers();
