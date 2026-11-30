@@ -27,6 +27,22 @@ android {
         }
     }
 
+    // Two builds of the same app:
+    //   github: the APK on GitHub Releases; tells the user when a newer APK is out.
+    //   play:   the bundle for Google Play; Play does the updating, so the app never points to an APK.
+    flavorDimensions += "store"
+    productFlavors {
+        create("github") {
+            dimension = "store"
+            buildConfigField("boolean", "SELF_UPDATE", "true")
+        }
+        create("play") {
+            dimension = "store"
+            buildConfigField("boolean", "SELF_UPDATE", "false")
+        }
+    }
+    buildFeatures { buildConfig = true }
+
     buildTypes {
         release {
             isMinifyEnabled = false

@@ -1,11 +1,11 @@
 name: Build Android app
 
+# A release goes out only when you push a tag, never on an ordinary push:
+#   raise versionCode in android/app/build.gradle.kts, push to main, wait for the tests, then
+#   git tag v<versionCode> && git push origin v<versionCode>
 on:
   push:
-    branches: [main]
-    paths:
-      - "android/**"
-      - ".github/workflows/android.yml"
+    tags: ["v*"]
   workflow_dispatch:
 
 permissions:
@@ -61,6 +61,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           code=$(grep -oP 'versionCode\s*=\s*\K\d+' android/app/build.gradle.kts)
+          if [ "${{ github.ref_type }}" = "tag" ] && [ "${{ github.ref_name }}" != "v$code" ]; then
+            echo "Tag ${{ github.ref_name }} does not match versionCode $code. Tag the commit as v$code." | tee android/build.log
+            exit 1
+          fi
           if gh release view "v$code" -R "${{ github.repository }}" >/dev/null 2>&1; then
             echo "Release v$code already exists. Raise versionCode in android/app/build.gradle.kts, otherwise phones never see the update." | tee android/build.log
             exit 1
@@ -72,7 +76,7 @@ jobs:
           SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
         run: |
           set +e
-          gradle testDebugUnitTest assembleRelease bundleRelease --no-daemon --stacktrace --warning-mode=summary > build.log 2>&1
+          gradle testGithubDebugUnitTest assembleGithubRelease bundlePlayRelease --no-daemon --stacktrace --warning-mode=summary > build.log 2>&1
           code=$?
           tail -n 60 build.log
           exit $code
@@ -83,8 +87,9 @@ jobs:
 
       - name: Prepare APK
         run: |
-          cp android/app/build/outputs/apk/release/app-release.apk yawmi.apk
-          cp android/app/build/outputs/bundle/release/app-release.aab yawmi.aab
+          # yawmi.apk: GitHub build (tells users about new APKs) · yawmi.aab: Google Play build (Play updates it)
+          cp android/app/build/outputs/apk/github/release/app-github-release.apk yawmi.apk
+          cp android/app/build/outputs/bundle/playRelease/app-play-release.aab yawmi.aab
 
       - name: Publish release
         uses: softprops/action-gh-release@v2
@@ -108,11 +113,16 @@ jobs:
           out = {"versionCode": int(os.environ["CODE"]), "versionName": os.environ["NAME"], "notes": notes}
           open("version.json", "w", encoding="utf-8").write(json.dumps(out, ensure_ascii=False) + "\n")
           PY
+          # the build runs on the tag; version.json goes onto the newest main
+          cp version.json /tmp/version.json
           git config user.name "build-bot"
           git config user.email "build-bot@users.noreply.github.com"
+          git fetch -q --depth=1 origin main
+          git checkout -q -f -B main origin/main
+          cp /tmp/version.json version.json
           git add version.json
           git commit -qm "Version ${{ steps.v.outputs.code }} [skip ci]" || exit 0
-          git pull -q --rebase origin main && git push -q origin HEAD:main
+          git push -q origin main
 
       - name: Save build log
         if: always()

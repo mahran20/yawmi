@@ -260,6 +260,7 @@ class MainActivity : AppCompatActivity() {
             o.put("version", pi.versionName ?: "")
             o.put("versionCode", PackageInfoCompat.getLongVersionCode(pi))
             o.put("nextAlarm", Scheduler.nextAlarm(ctx))
+            o.put("selfUpdate", BuildConfig.SELF_UPDATE)
             return o.toString()
         }
 

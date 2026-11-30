@@ -273,6 +273,7 @@ const PN = {fajr:"الفجر",dhuhr:"الظهر",asr:"العصر",maghrib:"ال�
 const DOW = ["الأحد","الاتنين","التلات","الأربع","الخميس","الجمعة","السبت"];
 const DOW_S = ["ح","ن","ث","ر","خ","ج","س"];
 const APK = "https://github.com/mahran20/yawmi/releases/latest/download/yawmi.apk";
+const PLAY = "https://play.google.com/store/apps/details?id=app.yawmi";
 const SITE = "https://mahran20.github.io/yawmi/";
 const PRIVACY = SITE+"privacy.html";
 const CITIES = [["القاهرة",30.0444,31.2357],["الجيزة",30.0131,31.2089],["الإسكندرية",31.2001,29.9187],["المنصورة",31.0409,31.3785],["طنطا",30.7865,31.0004],["أسيوط",27.1810,31.1837],["الأقصر",25.6872,32.6396],["أسوان",24.0889,32.8998]];
@@ -1174,7 +1175,7 @@ function settingsHTML(){
     <button class="btn wide" data-act="import">استورد</button>
     <button class="btn danger wide" data-act="reset">${confirmDel === "__reset" ? "متأكد؟ دوس تاني وكل حاجة هتتمسح" : "امسح كل حاجة وابدأ من الأول"}</button></section>
 
-  <section class="card"><h2>عن التطبيق</h2><p class="hint">${A ? "النسخة "+esc(st.version || "") : "نسخة الويب · لابتوب وآيفون"}</p>${A ? `<button class="btn ghost wide" data-act="check-update">دوّر على تحديث</button>` : ""}<a class="btn link" href="${PRIVACY}" target="_blank" rel="noopener">سياسة الخصوصية</a></section>`;
+  <section class="card"><h2>عن التطبيق</h2><p class="hint">${A ? "النسخة "+esc(st.version || "") : "نسخة الويب · لابتوب وآيفون"}</p>${A ? (st.selfUpdate === false ? `<button class="btn ghost wide" data-act="update">يومي على Google Play</button>` : `<button class="btn ghost wide" data-act="check-update">دوّر على تحديث</button>`) : ""}<a class="btn link" href="${PRIVACY}" target="_blank" rel="noopener">سياسة الخصوصية</a></section>`;
 }
 
 /* ---------- anonymous counter ---------- */
@@ -1308,7 +1309,7 @@ function newsSheetHTML(){
     : `<button class="btn wide" data-act="sheet-close">تمام</button>`}</div>`;
 }
 function checkUpdate(manual){
-  if(!A) return;
+  if(!A || status.selfUpdate === false) return;  // the Google Play build is updated by Play
   let last = 0;
   try{ last = +localStorage.getItem("updChecked") || 0; upd = JSON.parse(localStorage.getItem("upd") || "null") }catch(e){}
   if(!manual && Date.now() - last < 3600e3) return;
@@ -1415,7 +1416,7 @@ function onClick(e){
     case "task-clear-due": { const t = S.tasks[sheet.id]; if(!t) break; t.due = null; t.dateOnly = false; t.ring = false; sheet = null; save(true); render(); toast("اتشال المعاد"); break }
     case "toggle-due": showDue = !showDue; render(); if(showDue) focusSel("#new-date"); break;
     case "fix": { const al = S.settings.alarm; go("settings", status.notifications && al.enabled && !al.code ? "sec-alarm" : "sec-perms"); break }
-    case "update": if(A) A.openUrl(APK); else window.open(APK); if(sheet && sheet.type === "update"){ sheet = null; render() } break;
+    case "update": if(A) A.openUrl(status.selfUpdate === false ? PLAY : APK); else window.open(APK); if(sheet && sheet.type === "update"){ sheet = null; render() } break;
     case "upd-open": sheet = {type:"update"}; render(); break;
     case "web-reload": location.reload(); break;
     case "install": if(installEvt){ installEvt.prompt(); installEvt.userChoice.finally(() => { installEvt = null; render() }) } break;

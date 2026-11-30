@@ -6,7 +6,9 @@
 - `screenshots/`: صور للموبايل (1080×1920)
 - `brand.md`: هوية التطبيق (الألوان، الخط، نبرة الكلام)
 - `launch-message.md`: رسايل الإطلاق لصحابك وللمختبِرين
-- ملف التطبيق: `yawmi.aab` من [آخر release](https://github.com/mahran20/yawmi/releases/latest)
+- ملف التطبيق: `yawmi.aab` من [آخر release](https://github.com/mahran20/yawmi/releases/latest). ده بيلد Google Play: من غير تحديث ذاتي، وPlay هو اللي بيحدّثه
+- **Play App Signing:** وإنت بتعمل التطبيق اختار إنك ترفع مفتاحك الحالي (yawmi.jks) كمفتاح التوقيع، مش إن Google تعمل مفتاح جديد. كده اللي منزّل الـ APK من GitHub يقدر يحدّث من Play من غير ما يمسح التطبيق ويخسر بياناته
+- **أول نزول:** Internal testing مع صحابك الأول، وبعدها Production بـ staged rollout (١٠٪ ← ٥٠٪ ← ١٠٠٪)
 - سياسة الخصوصية: https://mahran20.github.io/yawmi/privacy.html
 
 ---

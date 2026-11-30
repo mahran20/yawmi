@@ -56,11 +56,35 @@ without migrating it there.
 
 Any JavaScript error during a web test fails it.
 
+## Two builds
+
+| Build | File | Where | Updates |
+|---|---|---|---|
+| `github` | `yawmi.apk` | GitHub Releases | the app checks `version.json` and links to the new APK |
+| `play` | `yawmi.aab` | Google Play | Play updates it; the app never points to an APK (Play policy) |
+
+The only difference is `BuildConfig.SELF_UPDATE`, also passed to the page as `status.selfUpdate`.
+
 ## Releasing
 
+Pushing to `main` only runs the tests (web, Kotlin unit tests, debug builds of both stores).
+A release goes out only from a tag:
+
 1. Change `android/app/src/main/assets/index.html`, then run `python3 tools/sync-web.py`.
-2. For an Android change, raise `versionCode` (and `versionName`) in `android/app/build.gradle.kts`.
-3. Push to `main`. GitHub Actions runs the tests; if they pass it builds, signs, publishes
-   release `v<versionCode>` (APK + AAB) and writes `version.json`, which the app checks for updates.
-   A push that forgets step 2 fails instead of silently replacing the last release.
-4. If the web page changed, bump `CACHE` in `sw.js` so installed web apps pick it up.
+2. Raise `versionCode` (and `versionName`) in `android/app/build.gradle.kts` and `APP_VERSION` in the page,
+   and add the version's notes to `WHATS_NEW`.
+3. If the web page changed, bump `CACHE` in `sw.js` so installed web apps pick it up.
+4. Push to `main` and wait for the Tests run to pass.
+5. `git tag v<versionCode> && git push origin v<versionCode>`. GitHub Actions tests again, builds and
+   signs both builds, publishes release `v<versionCode>` (APK + AAB) and writes `version.json`.
+   A tag that doesn't match `versionCode`, or a version already released, fails instead.
+6. Google Play: upload `yawmi.aab` to the internal testing track first, then production with a
+   staged rollout (10% → 50% → 100%), watching crashes between steps.
+
+## The signing key
+
+`android/app/yawmi.jks.enc` is the key, encrypted with the `SIGNING_PASSWORD` repository secret.
+Losing either one means no update can ever reach existing installs, so keep an offline copy of
+both. On Google Play, enroll in Play App Signing and **upload this existing key** as the app
+signing key, so people who installed the GitHub APK can move to the Play version without
+uninstalling (and losing their data).

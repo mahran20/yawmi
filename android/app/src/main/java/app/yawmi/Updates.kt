@@ -63,6 +63,7 @@ object Updates {
     }
 
     private fun checkForUpdate(ctx: Context) {
+        if (!BuildConfig.SELF_UPDATE) return   // the Play build is updated by Google Play
         val conn = URL(SITE + "version.json").openConnection() as HttpURLConnection
         conn.connectTimeout = 10_000
         conn.readTimeout = 10_000

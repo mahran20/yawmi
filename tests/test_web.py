@@ -29,11 +29,11 @@ FAKE_ANDROID = """
     snapshots: () => JSON.stringify(Object.keys(snaps()).sort().reverse()),
     restore: d => { const s = snaps()[d]; if(!s) return false; ss.setItem("disk", s); return true },
     lastCrash: () => { const c = get("crash", ""); ss.removeItem("crash"); return c },
-    status: () => JSON.stringify({notifications:true, exact:true, fullScreen:true, battery:true, camera:true, version:"test", versionCode:7}),
+    status: () => JSON.stringify({notifications:true, exact:true, fullScreen:true, battery:true, camera:true, version:"test", versionCode:7, selfUpdate:get("selfUpdate", "1") === "1"}),
     prayerTimes: () => "",
     shareImage: d => window.__calls.push("shareImage:"+d.slice(0, 22)), printImage: d => window.__calls.push("printImage:"+d.slice(0, 22)),
     scanCode: () => window.__calls.push("scan"), photoSetup: () => window.__calls.push("photoSetup"), testAlarm: () => window.__calls.push("testAlarm"),
-    setBars(){}, share(){}, copy(){}, openUrl(){}, requestNotifications(){}, openExactAlarmSettings(){},
+    setBars(){}, share(){}, copy(){}, openUrl: u => window.__calls.push("open:"+u), requestNotifications(){}, openExactAlarmSettings(){},
     openFullScreenSettings(){}, requestBattery(){}, requestLocation(){}
   };
 })();
@@ -600,3 +600,16 @@ def test_fajr_strip_shows_14_days(app):
     assert a.page.locator(".fdots span").count() == 14
     assert a.page.locator(".fdots span.ok").count() >= 3
     assert "من ١٤" in a.page.inner_text(".fstrip .cap")
+
+
+def test_play_build_leaves_updates_to_play(app):
+    a = app(android=True, preset={"selfUpdate": "0"})
+    a.onboard()
+    a.js("localStorage.removeItem('updChecked'); localStorage.removeItem('updShown'); window.__yawmi.checkUpdate(true)")
+    a.page.wait_for_timeout(400)
+    assert not any("version.json" in r for r in a.requests)
+    assert not a.page.is_visible("[data-act=upd-open]")
+    a.click("header [data-act=settings]")
+    assert not a.page.is_visible("[data-act=check-update]")
+    a.click("[data-act=update]")
+    assert "open:https://play.google.com/store/apps/details?id=app.yawmi" in a.js("window.__calls")
