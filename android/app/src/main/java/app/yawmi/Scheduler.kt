@@ -20,7 +20,7 @@ import kotlin.math.abs
  *
  * Request code ranges:
  *   999 tick · 1000 Fajr alarm · 1001 test alarm · 2000+ adhan · 3000+ items · 4000 nightly · 4100 bedtime
- *   4200 morning brief · 4600 come-back note · 4700 weekly summary · (notification ids only: 4300 update available · 4310 updated · 4400 tip · 4500 prayer word)
+ *   4200 morning brief · 4600 come-back note · 4700 weekly summary · 4800 update check · (notification ids only: 4300 update available · 4310 updated · 4400 tip · 4500 prayer word)
  *   5000+ task reminders · 6000 Fajr follow-up · 8000+ task rings · 9000+ snoozed rings · 30000+ repeat reminders
  */
 object Scheduler {
@@ -36,6 +36,10 @@ object Scheduler {
     const val CODE_BRIEF = 4200
     const val CODE_COMEBACK = 4600
     const val CODE_WEEKLY = 4700
+    const val CODE_UPDATES = 4800
+
+    /** When the app looks for a new version (and, rarely, a tip): twice a day, not tied to the brief. */
+    val UPDATE_TIMES: List<LocalTime> = listOf(LocalTime.of(13, 0), LocalTime.of(20, 30))
     const val CODE_FOLLOW = 6000
     private const val RING_FIRST = 8000
     private const val RING_LAST = 8899
@@ -210,7 +214,14 @@ object Scheduler {
             }
         }
 
-        // Morning brief (also checks for updates and, rarely, suggests an unused feature)
+        // Update check and the rare feature tip: twice a day, whatever else is on or off
+        if (st.optBoolean("updatesNotify", true)) {
+            val ut = (0..1).flatMap { d -> UPDATE_TIMES.map { millis(today.plusDays(d.toLong()), it, zone) } }.first { it > soon }
+            remind(ctx, am, CODE_UPDATES, ut, "updates", "", logicalDateAt(ut, zone).toString(), "", "")
+            codes.add(CODE_UPDATES)
+        }
+
+        // Morning brief
         val brief = st.optJSONObject("brief")
         if (brief == null || brief.optBoolean("enabled", true)) {
             val bt = try {

@@ -12,7 +12,7 @@ import java.net.URL
 /**
  * Notifications that keep people up to date without a server:
  * - after the app updates: what's new in this version (read from WHATS_NEW in the page);
- * - once a day, with the morning brief: whether a newer version is out (version.json on GitHub Pages);
+ * - twice a day (Scheduler.UPDATE_TIMES): whether a newer version is out (version.json on GitHub Pages);
  * - rarely: a one-time tip about a key feature the user hasn't set up yet.
  * All of it can be turned off in Settings ("updatesNotify").
  */
@@ -46,7 +46,7 @@ object Updates {
         Notifs.post(ctx, 4310, Notifs.CH_REMIND, "✨ يومي اتحدّث، جرّب الجديد", bullets(notes), null, "news", "", "")
     }
 
-    /** Runs off the main thread with the morning brief; always finishes [pending]. */
+    /** Runs off the main thread from the "updates" alarm; always finishes [pending]. */
     fun daily(ctx: Context, pending: BroadcastReceiver.PendingResult?) {
         Thread {
             try {

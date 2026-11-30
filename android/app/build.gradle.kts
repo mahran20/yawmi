@@ -11,8 +11,8 @@ android {
         applicationId = "app.yawmi"
         minSdk = 26
         targetSdk = 36
-        versionCode = 15
-        versionName = "4.7"
+        versionCode = 16
+        versionName = "4.8"
     }
 
     signingConfigs {

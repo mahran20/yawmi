@@ -26,14 +26,13 @@ class ReminderReceiver : BroadcastReceiver() {
                 }
             }
             Scheduler.ACT_REMIND -> {
-                if (kind == "brief") goAsyncResult = goAsync()
-                show(ctx, intent, kind, item, date)
+                if (kind == "updates") Updates.daily(ctx, goAsync())   // posts only if there is news
+                else show(ctx, intent, kind, item, date)
             }
         }
         Scheduler.rescheduleAll(ctx)
     }
 
-    private var goAsyncResult: PendingResult? = null
 
     private fun show(ctx: Context, intent: Intent, kind: String, item: String, date: String) {
         val code = intent.getIntExtra("code", 0)
@@ -103,7 +102,6 @@ class ReminderReceiver : BroadcastReceiver() {
                 val note = if (kind == "brief") Brief.morning(data, day, zone) else Brief.evening(data, day, zone)
                 title = note.title
                 text = note.text
-                if (kind == "brief") Updates.daily(ctx, goAsyncResult)
             }
         }
         val channel = if (kind == "prayer") Notifs.CH_PRAYER else Notifs.CH_REMIND
