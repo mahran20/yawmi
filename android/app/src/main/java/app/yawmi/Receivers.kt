@@ -117,15 +117,20 @@ class AlarmReceiver : BroadcastReceiver() {
         val ctx = context.applicationContext
         if (intent.action == Scheduler.ACT_TASK_RING) {
             val id = intent.getStringExtra("task") ?: ""
-            if (id.isEmpty() || Store.isTaskDone(ctx, id)) return
+            val date = intent.getStringExtra("date") ?: ""
+            if (id.isEmpty() || Store.ringDone(ctx, id, date)) {
+                Scheduler.rescheduleAll(ctx)
+                return
+            }
             val text = intent.getStringExtra("text") ?: ""
             try {
                 ContextCompat.startForegroundService(
                     ctx,
-                    Intent(ctx, AlarmService::class.java).putExtra("mode", "task").putExtra("task", id).putExtra("text", text)
+                    Intent(ctx, AlarmService::class.java).putExtra("mode", "task").putExtra("task", id)
+                        .putExtra("text", text).putExtra("date", date)
                 )
             } catch (e: Exception) {
-                Notifs.post(ctx, 4500, Notifs.CH_PRAYER, "تذكير", text, "خلصت ✓", "task", id, "")
+                Notifs.ringFallback(ctx, id, text, date)
             }
             Scheduler.rescheduleAll(ctx)
             return

@@ -126,6 +126,16 @@ object Store {
         JSONObject().put("kind", "task").put("id", id).put("at", at)
     }
 
+    /** A ringing reminder is a task (no date) or an item on a day. Done, or gone, means don't ring. */
+    fun ringDone(ctx: Context, id: String, date: String): Boolean {
+        if (date.isEmpty()) return isTaskDone(ctx, id)
+        return findItem(obj(ctx), id) == null || isChecked(ctx, date, id)
+    }
+
+    fun markRing(ctx: Context, id: String, date: String) {
+        if (date.isEmpty()) markTask(ctx, id) else markItem(ctx, date, id)
+    }
+
     fun isChecked(ctx: Context, date: String, item: String): Boolean =
         obj(ctx).optJSONObject("days")?.optJSONObject(date)?.optJSONObject("checks")
             ?.optBoolean(item, false) ?: false

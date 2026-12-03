@@ -125,6 +125,7 @@ class AlarmActivity : AppCompatActivity() {
     private fun buildTaskUi() {
         val taskId = intent.getStringExtra("task") ?: ""
         val taskText = intent.getStringExtra("text") ?: ""
+        val taskDate = intent.getStringExtra("date") ?: ""
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
@@ -139,9 +140,9 @@ class AlarmActivity : AppCompatActivity() {
             text = taskText
             setPadding(0, dp(12), 0, dp(28))
         }, LinearLayout.LayoutParams(M, W))
-        val done = pill("خلصتها ✓", mint, bg).apply {
+        val done = pill(if (taskDate.isEmpty()) "خلصتها ✓" else "اتعمل ✓", mint, bg).apply {
             setOnClickListener {
-                if (taskId.isNotEmpty()) Store.markTask(this@AlarmActivity, taskId)
+                if (taskId.isNotEmpty()) Store.markRing(this@AlarmActivity, taskId, taskDate)
                 stopRing()
                 Thread { Scheduler.rescheduleAll(this@AlarmActivity) }.start()
                 finish()
@@ -150,7 +151,7 @@ class AlarmActivity : AppCompatActivity() {
         val snooze = pill("فكّرني بعد ١٠ دقايق", 0x22FFFFFF, white).apply {
             setOnClickListener {
                 stopRing()
-                if (taskId.isNotEmpty()) Scheduler.snoozeTask(this@AlarmActivity, taskId, taskText, 10)
+                if (taskId.isNotEmpty()) Scheduler.snoozeTask(this@AlarmActivity, taskId, taskText, 10, taskDate)
                 finish()
             }
         }

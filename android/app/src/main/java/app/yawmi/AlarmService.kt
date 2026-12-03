@@ -32,6 +32,7 @@ class AlarmService : Service() {
     private var mode = "fajr"
     private var taskId = ""
     private var taskText = ""
+    private var taskDate = ""   // set when an item (not a task) rings: its day
     private var timedOut = false
     private val handler = Handler(Looper.getMainLooper())
     private val timeout = Runnable {
@@ -47,11 +48,12 @@ class AlarmService : Service() {
             mode = intent?.getStringExtra("mode") ?: "fajr"
             taskId = intent?.getStringExtra("task") ?: ""
             taskText = intent?.getStringExtra("text") ?: ""
+            taskDate = intent?.getStringExtra("date") ?: ""
         }
         val test = intent?.getBooleanExtra("test", false) ?: false
         val isTask = mode == "task"
         Notifs.ensureChannels(this)
-        val full = Notifs.alarmActivityIntent(this, mode, test, taskId, taskText)
+        val full = Notifs.alarmActivityIntent(this, mode, test, taskId, taskText, taskDate)
         val n = NotificationCompat.Builder(this, Notifs.CH_ALARM)
             .setSmallIcon(R.drawable.ic_stat)
             .setContentTitle(if (isTask) "تذكير" else if (test) "تجربة منبه الفجر" else "الفجر")
@@ -70,7 +72,7 @@ class AlarmService : Service() {
                 startForeground(ID, n)
             }
         } catch (e: Exception) {
-            if (isTask) Notifs.post(this, 4500, Notifs.CH_PRAYER, "تذكير", taskText, "خلصت ✓", "task", taskId, "")
+            if (isTask) Notifs.ringFallback(this, taskId, taskText, taskDate)
             else Notifs.alarmFallback(this, test)
             stopSelf()
             return START_NOT_STICKY
@@ -154,9 +156,11 @@ class AlarmService : Service() {
             }
         }
         wake?.let { if (it.isHeld) it.release() }
-        if (timedOut && mode == "task" && taskId.isNotEmpty() && !Store.isTaskDone(this, taskId)) {
-            Notifs.post(this, 4500, Notifs.CH_REMIND, "فاتك تذكير", taskText, "خلصت ✓", "task", taskId, "")
-            Scheduler.scheduleNag(this, "task", taskId, "", "تذكير", taskText, 4500, 0)
+        if (timedOut && mode == "task" && taskId.isNotEmpty() && !Store.ringDone(this, taskId, taskDate)) {
+            val kind = if (taskDate.isEmpty()) "task" else "item"
+            val action = if (taskDate.isEmpty()) "خلصت ✓" else "اتعمل ✓"
+            Notifs.post(this, 4500, Notifs.CH_REMIND, "فاتك تذكير", taskText, action, kind, taskId, taskDate)
+            Scheduler.scheduleNag(this, kind, taskId, taskDate, "تذكير", taskText, 4500, 0)
         }
         running = false
         super.onDestroy()
