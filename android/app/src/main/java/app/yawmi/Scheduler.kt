@@ -21,7 +21,7 @@ import kotlin.math.abs
  * Request code ranges:
  *   999 tick · 1000 Fajr alarm · 1001 test alarm · 2000+ adhan · 3000+ items · 4000 nightly · 4100 bedtime
  *   4200 morning brief · 4600 come-back note · 4700 weekly summary · 4800 update check · (notification ids only: 4300 update available · 4310 updated · 4400 tip · 4500 prayer word)
- *   5000+ task reminders · 6000 Fajr follow-up · 8000+ task rings · 9000+ snoozed rings · 30000+ repeat reminders
+ *   5000+ task reminders · 6000 Fajr follow-up · 8000+ task and item rings · 9000+ snoozed rings · 30000+ repeat reminders
  */
 object Scheduler {
     const val ACT_REMIND = "app.yawmi.REMIND"
@@ -158,8 +158,9 @@ object Scheduler {
             codes.add(code)
         }
 
-        // Items with their own reminder time, only on the days they are due
+        // Items with their own reminder time, only on the days they are due (a notification, or a ring like tasks)
         var ic = 3000
+        var rc = RING_FIRST
         if (groups != null) {
             outer@ for (gi in 0 until groups.length()) {
                 val g = groups.optJSONObject(gi) ?: continue
@@ -186,7 +187,14 @@ object Scheduler {
                     }
                     if (next == 0L) continue
                     val label = item.str("label") ?: "بند"
-                    remind(ctx, am, ic, next, "item", id, logicalDateAt(next, zone).toString(), label, "متنساش: $label")
+                    val day = logicalDateAt(next, zone).toString()
+                    if (item.optBoolean("ring", false) && rc <= RING_LAST) {
+                        val icon = item.str("icon")
+                        ringTask(ctx, am, rc, next, id, if (icon != null) "$icon $label" else label, day)
+                        codes.add(rc); rc++
+                        continue
+                    }
+                    remind(ctx, am, ic, next, "item", id, day, label, "متنساش: $label")
                     codes.add(ic)
                     ic++
                 }
@@ -273,7 +281,6 @@ object Scheduler {
         // Tasks: a time (remind or ring), or a deadline day (the evening before and 9 AM on the day)
         val tasks = data.optJSONObject("tasks")
         var tc = 5000
-        var rc = RING_FIRST
         if (tasks != null) {
             val keys = tasks.keys()
             while (keys.hasNext()) {
@@ -352,9 +359,10 @@ object Scheduler {
         setExact(ctx, am, t, pi, exact)
     }
 
-    private fun ringTask(ctx: Context, am: AlarmManager, code: Int, t: Long, id: String, text: String) {
+    /** Ring like an alarm for a task, or for an item when [date] (its day) is given. */
+    private fun ringTask(ctx: Context, am: AlarmManager, code: Int, t: Long, id: String, text: String, date: String = "") {
         val i = Intent(ctx, AlarmReceiver::class.java).setAction(ACT_TASK_RING)
-            .putExtra("task", id).putExtra("text", text)
+            .putExtra("task", id).putExtra("text", text).putExtra("date", date)
         val pi = PendingIntent.getBroadcast(
             ctx, code, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
@@ -398,11 +406,11 @@ object Scheduler {
         setAlarmClock(ctx, alarmManager(ctx), System.currentTimeMillis() + seconds * 1000L, CODE_TEST, true)
     }
 
-    /** Ring this task again in a few minutes (from the ringing screen). */
-    fun snoozeTask(context: Context, id: String, text: String, minutes: Int) {
+    /** Ring this task (or item, with its day) again in a few minutes (from the ringing screen). */
+    fun snoozeTask(context: Context, id: String, text: String, minutes: Int, date: String = "") {
         val ctx = context.applicationContext
         val code = 9000 + abs(id.hashCode() % 900)
-        ringTask(ctx, alarmManager(ctx), code, System.currentTimeMillis() + minutes * 60_000L, id, text)
+        ringTask(ctx, alarmManager(ctx), code, System.currentTimeMillis() + minutes * 60_000L, id, text, date)
     }
 
     /**

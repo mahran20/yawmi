@@ -624,3 +624,33 @@ def test_fajr_look_is_default_and_migrates_once(app):
     assert a.js("window.__yawmi.normalize({settings:{fajrLook:true, theme:{mode:'system'}}}).settings.theme.mode") == "system"
     a.onboard()
     assert a.js("document.documentElement.dataset.theme") == "dark"
+
+
+def test_item_can_ring_like_an_alarm(app):
+    a = app(android=True)
+    a.onboard()
+    a.click("header [data-act=edit]")
+    iid = a.js("""(() => { const g = window.__yawmi.S.groups.find(g => g.kind !== 'prayers'); return g.items[0].id })()""")
+    a.click(f"[data-act=sheet-item][data-i='{iid}']")
+    assert not a.page.is_visible(".sheet [data-act=item-ring]"), "no ring choice before a time is set"
+    a.page.fill(f".sheet [data-input=item-time][data-i='{iid}']", "17:00")
+    a.page.dispatch_event(f".sheet [data-input=item-time][data-i='{iid}']", "change")
+    a.click(".sheet [data-act=item-ring][data-v=ring]")
+    it = next(i for g in a.S()["groups"] for i in g["items"] if i["id"] == iid)
+    assert it["time"] == "17:00" and it["ring"] is True
+    a.click(".sheet [data-act=item-ring][data-v='']")
+    it = next(i for g in a.S()["groups"] for i in g["items"] if i["id"] == iid)
+    assert "ring" not in it
+    a.click(".sheet [data-act=item-ring][data-v=ring]")
+    a.click(".sheet [data-act=item-time-clear]")
+    it = next(i for g in a.S()["groups"] for i in g["items"] if i["id"] == iid)
+    assert it["time"] is None and "ring" not in it
+    a.no_overflow()
+
+
+def test_ring_without_time_is_dropped_on_load(app):
+    a = app()
+    a.onboard()
+    a.js("""(() => { const S = window.__yawmi.S; const it = S.groups.find(g => g.kind !== 'prayers').items[0]; it.ring = true; it.time = null; localStorage.setItem('yawmi', JSON.stringify(S)) })()""")
+    a.reload()
+    assert not any(i.get("ring") for g in a.S()["groups"] for i in g["items"])
