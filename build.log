@@ -1,0 +1,164 @@
+status: success
+commit: d715e12de6cbd51973517dfd3dcb91ac41435070
+
+BUILD SUCCESSFUL in 1m 12s
+
+----- tail -----
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.13/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preGithubDebugBuild UP-TO-DATE
+> Task :app:generateGithubDebugBuildConfig
+> Task :app:generateGithubDebugResValues
+> Task :app:checkGithubDebugAarMetadata
+> Task :app:mapGithubDebugSourceSetPaths
+> Task :app:generateGithubDebugResources
+> Task :app:packageGithubDebugResources
+> Task :app:createGithubDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksGithubDebug
+> Task :app:mergeGithubDebugResources
+> Task :app:parseGithubDebugLocalResources
+> Task :app:processGithubDebugMainManifest
+> Task :app:processGithubDebugManifest
+> Task :app:preGithubDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileGithubDebug
+> Task :app:preGithubReleaseBuild UP-TO-DATE
+> Task :app:javaPreCompileGithubDebugUnitTest
+> Task :app:processGithubDebugManifestForPackage
+> Task :app:mergeGithubReleaseJniLibFolders
+> Task :app:mergeGithubReleaseNativeLibs
+> Task :app:checkGithubReleaseDuplicateClasses
+
+> Task :app:stripGithubReleaseDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libimage_processing_util_jni.so, libsurface_util_jni.so. Run with --info option to learn more.
+
+> Task :app:buildKotlinToolingMetadata
+> Task :app:generateGithubReleaseBuildConfig
+> Task :app:extractGithubReleaseNativeSymbolTables
+> Task :app:mergeGithubReleaseNativeDebugMetadata NO-SOURCE
+> Task :app:checkGithubReleaseAarMetadata
+> Task :app:generateGithubReleaseResValues
+> Task :app:mapGithubReleaseSourceSetPaths
+> Task :app:generateGithubReleaseResources
+> Task :app:processGithubDebugResources
+> Task :app:mergeGithubReleaseResources
+> Task :app:packageGithubReleaseResources
+> Task :app:createGithubReleaseCompatibleScreenManifests
+> Task :app:extractDeepLinksGithubRelease
+> Task :app:parseGithubReleaseLocalResources
+> Task :app:processGithubReleaseMainManifest
+> Task :app:processGithubReleaseManifest
+> Task :app:processGithubReleaseManifestForPackage
+> Task :app:javaPreCompileGithubRelease
+> Task :app:desugarGithubReleaseFileDependencies
+> Task :app:mergeGithubReleaseStartupProfile
+> Task :app:processGithubReleaseResources
+> Task :app:mergeGithubReleaseArtProfile
+> Task :app:mergeGithubReleaseShaders
+> Task :app:compileGithubReleaseShaders NO-SOURCE
+> Task :app:generateGithubReleaseAssets UP-TO-DATE
+> Task :app:mergeGithubReleaseAssets
+> Task :app:mergeExtDexGithubRelease
+> Task :app:compressGithubReleaseAssets
+> Task :app:extractGithubReleaseVersionControlInfo
+> Task :app:collectGithubReleaseDependencies
+> Task :app:sdkGithubReleaseDependencyData
+> Task :app:validateSigningGithubRelease
+> Task :app:writeGithubReleaseAppMetadata
+> Task :app:optimizeGithubReleaseResources
+> Task :app:writeGithubReleaseSigningConfigVersions
+> Task :app:prePlayReleaseBuild UP-TO-DATE
+> Task :app:generatePlayReleaseResValues
+> Task :app:mapPlayReleaseSourceSetPaths
+> Task :app:generatePlayReleaseResources
+> Task :app:createPlayReleaseCompatibleScreenManifests
+> Task :app:extractDeepLinksPlayRelease
+> Task :app:processPlayReleaseMainManifest
+> Task :app:processPlayReleaseManifest
+> Task :app:processApplicationManifestPlayReleaseForBundle
+> Task :app:checkPlayReleaseAarMetadata
+> Task :app:packagePlayReleaseResources
+> Task :app:parsePlayReleaseLocalResources
+> Task :app:processPlayReleaseManifestForPackage
+> Task :app:extractPlayReleaseVersionControlInfo
+> Task :app:checkPlayReleaseDuplicateClasses
+> Task :app:generatePlayReleaseBuildConfig
+> Task :app:javaPreCompilePlayRelease
+> Task :app:desugarPlayReleaseFileDependencies
+> Task :app:mergePlayReleaseResources
+> Task :app:mergePlayReleaseStartupProfile
+> Task :app:processPlayReleaseResources
+> Task :app:mergeExtDexPlayRelease
+> Task :app:bundlePlayReleaseResources
+> Task :app:mergePlayReleaseShaders
+> Task :app:compilePlayReleaseShaders NO-SOURCE
+> Task :app:generatePlayReleaseAssets UP-TO-DATE
+> Task :app:mergePlayReleaseAssets
+> Task :app:mergePlayReleaseJniLibFolders
+> Task :app:mergePlayReleaseNativeLibs
+
+> Task :app:stripPlayReleaseDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libimage_processing_util_jni.so, libsurface_util_jni.so. Run with --info option to learn more.
+
+> Task :app:writePlayReleaseAppMetadata
+> Task :app:mergePlayReleaseArtProfile
+> Task :app:collectPlayReleaseDependencies
+> Task :app:configurePlayReleaseDependencies
+> Task :app:extractPlayReleaseNativeSymbolTables
+> Task :app:parsePlayReleaseIntegrityConfig
+> Task :app:validateSigningPlayRelease
+> Task :app:compileGithubDebugKotlin
+> Task :app:compileGithubReleaseKotlin
+w: file:///home/runner/work/yawmi/yawmi/android/app/src/main/java/app/yawmi/AlarmActivity.kt:71:44 'static field FLAG_SHOW_WHEN_LOCKED: Int' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/yawmi/yawmi/android/app/src/main/java/app/yawmi/AlarmActivity.kt:71:96 'static field FLAG_TURN_SCREEN_ON: Int' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/yawmi/yawmi/android/app/src/main/java/app/yawmi/AlarmService.kt:127:38 'static field VIBRATOR_SERVICE: String' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/yawmi/yawmi/android/app/src/main/java/app/yawmi/AlarmService.kt:131:23 'fun vibrate(p0: VibrationEffect!, p1: AudioAttributes!): Unit' is deprecated. Deprecated in Java.
+
+> Task :app:compilePlayReleaseKotlin
+w: file:///home/runner/work/yawmi/yawmi/android/app/src/main/java/app/yawmi/AlarmActivity.kt:71:44 'static field FLAG_SHOW_WHEN_LOCKED: Int' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/yawmi/yawmi/android/app/src/main/java/app/yawmi/AlarmActivity.kt:71:96 'static field FLAG_TURN_SCREEN_ON: Int' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/yawmi/yawmi/android/app/src/main/java/app/yawmi/AlarmService.kt:127:38 'static field VIBRATOR_SERVICE: String' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/yawmi/yawmi/android/app/src/main/java/app/yawmi/AlarmService.kt:131:23 'fun vibrate(p0: VibrationEffect!, p1: AudioAttributes!): Unit' is deprecated. Deprecated in Java.
+
+> Task :app:compileGithubDebugKotlin
+w: file:///home/runner/work/yawmi/yawmi/android/app/src/main/java/app/yawmi/AlarmActivity.kt:71:44 'static field FLAG_SHOW_WHEN_LOCKED: Int' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/yawmi/yawmi/android/app/src/main/java/app/yawmi/AlarmActivity.kt:71:96 'static field FLAG_TURN_SCREEN_ON: Int' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/yawmi/yawmi/android/app/src/main/java/app/yawmi/AlarmService.kt:127:38 'static field VIBRATOR_SERVICE: String' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/yawmi/yawmi/android/app/src/main/java/app/yawmi/AlarmService.kt:131:23 'fun vibrate(p0: VibrationEffect!, p1: AudioAttributes!): Unit' is deprecated. Deprecated in Java.
+
+> Task :app:compilePlayReleaseJavaWithJavac
+> Task :app:compileGithubDebugJavaWithJavac
+> Task :app:bundleGithubDebugClassesToRuntimeJar
+> Task :app:bundleGithubDebugClassesToCompileJar
+> Task :app:processGithubDebugJavaRes
+> Task :app:compileGithubReleaseJavaWithJavac
+> Task :app:compileGithubDebugUnitTestKotlin
+> Task :app:dexBuilderGithubRelease
+> Task :app:compileGithubDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processGithubDebugUnitTestJavaRes
+> Task :app:testGithubDebugUnitTest
+> Task :app:mergeGithubReleaseGlobalSynthetics
+> Task :app:processGithubReleaseJavaRes
+> Task :app:mergeGithubReleaseJavaResource
+> Task :app:dexBuilderPlayRelease
+> Task :app:processPlayReleaseJavaRes
+> Task :app:mergePlayReleaseGlobalSynthetics
+> Task :app:mergeDexGithubRelease
+> Task :app:mergePlayReleaseJavaResource
+> Task :app:compileGithubReleaseArtProfile
+> Task :app:mergeDexPlayRelease
+> Task :app:buildPlayReleasePreBundle
+> Task :app:compilePlayReleaseArtProfile
+> Task :app:packageGithubRelease
+> Task :app:createGithubReleaseApkListingFileRedirect
+> Task :app:assembleGithubRelease
+> Task :app:packagePlayReleaseBundle
+> Task :app:signPlayReleaseBundle
+> Task :app:producePlayReleaseBundleIdeListingFile
+> Task :app:createPlayReleaseBundleListingFileRedirect
+> Task :app:bundlePlayRelease
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_3-1796296637011.json
+
+BUILD SUCCESSFUL in 1m 12s
+116 actionable tasks: 116 executed
