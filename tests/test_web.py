@@ -96,15 +96,41 @@ class App:
         self.page.reload()
         self.page.wait_for_timeout(150)
 
+    def pick(self, sel):
+        """A single-choice onboarding answer: the screen moves on by itself a moment later."""
+        self.click(sel)
+        self.page.wait_for_timeout(450)
+
+    def ob_step(self):
+        return self.js("document.querySelector('.ob') && document.querySelector('.ob').dataset.step")
+
+    def ob_to(self, step):
+        """Walk the onboarding forward with the default answers until the given screen."""
+        for _ in range(30):
+            if self.ob_step() == step:
+                return
+            if self.page.is_visible("[data-act=ob-next]"):
+                self.click("[data-act=ob-next]")
+            else:  # a single-choice screen: re-pick the selected answer to move on
+                self.pick(".ob .on[data-act]")
+        raise AssertionError(f"never reached {step}, stuck at {self.ob_step()}")
+
     def onboard(self, name="مهران"):
         p = self.page
+        self.click("[data-act=ob-next]")  # welcome
         p.fill("#ob-name", name); self.click("[data-act=ob-next]")
-        self.click("[data-act=ob-fajr][data-v=some]"); self.click("[data-act=ob-next]")
-        if p.is_visible(".how"):  # the alarm step, in the Android app only
-            self.click("[data-act=ob-next]")
+        self.pick("[data-act=ob-fajr][data-v=some]")
+        self.pick("[data-act=ob-sleep][data-v='7']")
+        self.click("[data-act=ob-next]")  # bedtime
+        if p.is_visible("[data-act=ob-alarm]"):  # the alarm steps, in the Android app only
+            self.pick("[data-act=ob-alarm][data-v='1']")
+            for _ in range(3):  # how it works, the code, the test
+                self.click("[data-act=ob-next]")
         self.click("[data-act=ob-area][data-v=work]"); self.click("[data-act=ob-next]")
-        self.click("[data-act=ob-next]")
-        self.click("[data-act=ob-train][data-v='4']"); self.click("[data-act=ob-supp][data-v=creatine]"); self.click("[data-act=ob-next]")
+        self.click("[data-act=ob-next]")  # the work area
+        self.click("[data-act=ob-next]")  # prayers
+        self.click("[data-act=ob-train][data-v='4']"); self.click("[data-act=ob-next]")
+        self.click("[data-act=ob-supp][data-v=creatine]"); self.click("[data-act=ob-next]")
         for g in ("water", "teeth", "read"):
             self.click(f"[data-act=ob-goal][data-v={g}]")
         self.click("[data-act=ob-next]")
@@ -232,7 +258,7 @@ def test_corrupt_saved_data_starts_cleanly(app):
     a = app()
     a.js("localStorage.setItem('yawmi', '{\"groups\": [')")
     a.reload()
-    assert a.page.is_visible("#ob-name")
+    assert a.page.is_visible(".obhello")
 
 
 def test_first_version_data_is_migrated(app):
@@ -377,20 +403,23 @@ def test_web_copy_is_in_sync():
 
 def test_web_onboarding_has_no_alarm_step(app):
     a = app()
-    a.click("[data-act=ob-next]"); a.click("[data-act=ob-next]")
-    assert not a.page.is_visible(".how") and a.page.locator(".dots span").count() == 7
+    a.ob_to("bedtime")
+    a.click("[data-act=ob-next]")
+    assert a.ob_step() == "life" and not a.page.is_visible("[data-act=ob-alarm]")
+    assert a.page.get_attribute(".obbar", "aria-valuemax") == "10"
 
 
 def test_alarm_step_explains_and_makes_a_qr(app):
     a = app(android=True)
     assert "تمسح كود" in a.page.text_content(".lead")
-    a.click("[data-act=ob-next]"); a.click("[data-act=ob-next]")
-    assert a.page.is_visible(".how") and a.page.locator(".dots span").count() == 8
-    assert "مفيش كود متسجل" in a.page.text_content("#sec-code")
+    a.ob_to("how")
+    assert a.page.is_visible(".how") and a.page.get_attribute(".obbar", "aria-valuemax") == "14"
+    a.ob_to("code")
+    assert "مفيش كود متسجل" in a.page.text_content(".obbody")
     a.click("[data-act=qr-make]")
     al = a.S()["settings"]["alarm"]
     assert al["qr"].startswith("YAWMI-") and al["code"] == al["qr"]
-    assert a.page.is_visible(".qrbox svg") and "الـ QR بتاعك متسجل" in a.page.text_content("#sec-code")
+    assert a.page.is_visible(".qrbox svg") and "الـ QR بتاعك متسجل" in a.page.text_content(".obbody")
     a.click("[data-act=qr-share]"); a.click("[data-act=qr-print]")
     calls = a.js("window.__calls")
     assert "shareImage:data:image/png;base64," in calls and "printImage:data:image/png;base64," in calls
@@ -401,7 +430,7 @@ def test_alarm_step_explains_and_makes_a_qr(app):
 
 def test_verify_scan_does_not_change_the_code(app):
     a = app(android=True)
-    a.click("[data-act=ob-next]"); a.click("[data-act=ob-next]")
+    a.ob_to("code")
     a.click("[data-act=qr-make]")
     qr = a.S()["settings"]["alarm"]["qr"]
     a.click("[data-act=scan][data-v=verify]")
@@ -414,12 +443,12 @@ def test_verify_scan_does_not_change_the_code(app):
 
 def test_bathroom_barcode_replaces_the_qr(app):
     a = app(android=True)
-    a.click("[data-act=ob-next]"); a.click("[data-act=ob-next]")
+    a.ob_to("code")
     a.click("[data-act=qr-make]")
     a.click("[data-act=scan] >> nth=0")
     a.js("window.onNativeScan('6221024240102')")
     assert a.S()["settings"]["alarm"]["code"] == "6221024240102"
-    assert "الباركود متسجل" in a.page.text_content("#sec-code") and not a.page.is_visible(".qrbox")
+    assert "الباركود متسجل" in a.page.text_content(".obbody") and not a.page.is_visible(".qrbox")
 
 
 def test_fajr_card_asks_for_the_code(app):
@@ -440,13 +469,13 @@ def test_qr_image_is_a_png(app):
 
 def test_sink_photo_option(app):
     a = app(android=True)
-    a.click("[data-act=ob-next]"); a.click("[data-act=ob-next]")
+    a.ob_to("code")
     a.click("[data-act=photo-setup]")
     assert "photoSetup" in a.js("window.__calls")
     a.js("window.onNativeChange({kind:'photo', labels:['Sink','Tap','Tile'], at:1})")
     al = a.S()["settings"]["alarm"]
     assert al["method"] == "photo" and al["photo"]["labels"] == ["Sink", "Tap", "Tile"]
-    assert "صورة الحوض متسجلة" in a.page.text_content("#sec-code")
+    assert "صورة الحوض متسجلة" in a.page.text_content(".obbody")
     # scanning a code switches back to the code method
     a.click("[data-act=scan] >> nth=0")
     a.js("window.onNativeScan('6221024240102')")
@@ -497,18 +526,26 @@ def test_version_matches_the_android_build():
 def test_onboarding_uses_your_own_words(app):
     a = app()
     p = a.page
+    a.click("[data-act=ob-next]")
     p.fill("#ob-name", "سارة"); a.click("[data-act=ob-next]")
-    a.click("[data-act=ob-next]")  # Fajr step
+    assert a.page.is_visible(".ob.dark")  # the night sky at the start
+    a.ob_to("life")
     a.click("[data-act=ob-area][data-v=study]")
+    a.click("[data-act=ob-area][data-v=other]")
+    a.click("[data-act=ob-area][data-v=project]")  # left empty: gets the suggestion
+    a.click("[data-act=ob-next]")
+    assert a.ob_step() == "area:study"  # one screen per picked area, in the list's order
     p.fill("#ob-t-study", "ساعة أحياء\nحل مسائل كيميا")
     a.click("[data-act=ob-day][data-k=study][data-v='4']")  # drop Thursday
-    a.click("[data-act=ob-area][data-v=other]")
+    a.click("[data-act=ob-next]")
+    assert a.ob_step() == "area:project"
+    a.click("[data-act=ob-next]")
     p.fill("[data-input=ob-other-name]", "الجيم")
     p.fill("#ob-t-other", "سكوات، بنش")
-    a.click("[data-act=ob-area][data-v=project]")  # left empty: gets the suggestion
-    a.click("[data-act=ob-next]"); a.click("[data-act=ob-next]"); a.click("[data-act=ob-next]")
+    a.ob_to("goals")
     p.fill("#ob-extra", "أقرا ١٠ صفحات")
     a.click("[data-act=ob-next]")
+    assert a.ob_step() == "review" and a.page.is_visible(".ob.light")  # sunrise at the end
     a.click("[data-act=ob-finish]")
     groups = {g["title"]: g for g in a.S()["groups"]}
     assert [i["label"] for i in groups["المذاكرة"]["items"]] == ["ساعة أحياء", "حل مسائل كيميا"]
@@ -520,11 +557,26 @@ def test_onboarding_uses_your_own_words(app):
 
 def test_text_survives_rerender_in_onboarding(app):
     a = app()
-    a.click("[data-act=ob-next]"); a.click("[data-act=ob-next]")
-    a.click("[data-act=ob-area][data-v=work]")
+    a.ob_to("life")
+    a.click("[data-act=ob-area][data-v=work]"); a.click("[data-act=ob-next]")
     a.page.fill("#ob-t-work", "مكالمات العملاء")
-    a.click("[data-act=ob-area][data-v=home]")  # re-renders the step
+    a.click("[data-act=ob-day][data-k=work][data-v='5']")  # re-renders the step
     assert a.page.input_value("#ob-t-work") == "مكالمات العملاء"
+    a.click("[data-act=ob-back]"); a.click("[data-act=ob-next]")  # and leaving the screen
+    assert a.page.input_value("#ob-t-work") == "مكالمات العملاء"
+
+
+def test_single_choice_screens_move_on_by_themselves(app):
+    a = app()
+    a.ob_to("fajr")
+    a.pick("[data-act=ob-fajr][data-v=often]")
+    assert a.ob_step() == "sleep" and a.S()["onboarded"] is False
+    a.pick("[data-act=ob-sleep][data-v='8']")
+    assert a.ob_step() == "bedtime" and "مش لوحدك" in a.page.text_content(".obbody")
+    # going back cancels a pending move
+    a.click("[data-act=ob-back]"); a.click("[data-act=ob-sleep][data-v='6']"); a.click("[data-act=ob-back]")
+    a.page.wait_for_timeout(450)
+    assert a.ob_step() == "fajr"
 
 
 def test_prayer_shows_a_verse_or_hadith(app):
