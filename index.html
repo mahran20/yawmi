@@ -147,6 +147,48 @@ details ul{margin-top:6px}
 .dots{display:flex;gap:6px;justify-content:center}
 .dots span{width:8px;height:8px;border-radius:50%;background:var(--line)}
 .dots span.on{background:var(--accent);width:20px;border-radius:4px}
+/* onboarding: one question per screen on a dawn sky (dark at the start, sunrise at the end) */
+.ob{position:relative;min-height:calc(100dvh - 56px);display:flex;flex-direction:column;gap:22px;color:var(--ink)}
+.ob::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,var(--sky1),var(--sky2))}
+.ob::after{content:"";position:fixed;z-index:-1;left:-30%;right:-30%;bottom:-300px;height:460px;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,rgba(242,154,123,.38),rgba(90,63,140,.2) 60%,transparent)}
+.ob.light::after{top:-130px;bottom:auto;left:50%;right:auto;width:300px;height:300px;margin-left:-150px;background:radial-gradient(closest-side,rgba(255,236,214,.85),rgba(255,179,138,.35) 55%,transparent)}
+.ob.dark{--ink:#f3eef8;--muted:#cfc8e6;--line:rgba(255,255,255,.14);--surface:rgba(255,255,255,.07);--bg:rgba(255,255,255,.07);--accent:#ffb38a;--accent-ink:#1f1a52;--accent-soft:rgba(255,179,138,.16);--h-green:#8fe0b9;--h-amber:#f0bf6e}
+.ob.light{--ink:#2a1f3d;--muted:#5e4b5e;--line:rgba(184,82,28,.18);--surface:rgba(255,255,255,.75);--bg:rgba(255,255,255,.75);--accent:#1f1a52;--accent-ink:#ffe3c4;--accent-soft:#fff;--h-green:#17734a;--h-amber:#93590c}
+.ob ::placeholder{color:var(--muted);opacity:.8}
+.obtop{display:flex;align-items:center;gap:12px;padding-top:8px}
+.obbar{flex:1;height:6px;border-radius:3px;background:var(--line);overflow:hidden}.obbar i{display:block;height:100%;border-radius:3px;background:var(--accent);transition:width .4s}
+.obbody{display:flex;flex-direction:column;gap:14px}
+.ob h1{font-size:1.6rem;line-height:1.4}.ob h2{margin-top:6px}
+.ob .eyebrow{margin:0;font-size:.88rem;font-weight:600;color:var(--accent)}
+.ob .hint.center{text-align:center}
+.ob .opts{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.ob .opts.one{grid-template-columns:1fr}
+.ob .opt{min-height:56px;border-radius:16px;padding:12px 14px;background:var(--surface)}.ob .opt.on{border-width:2px;padding:11px 13px;background:var(--accent-soft);border-color:var(--accent)}.ob .opt .t{flex:1}
+.ob .chips.big{flex-wrap:nowrap}.ob .chips.big .chip{flex:1;padding:14px 0;font-size:1.05rem}
+.ob .chip{min-height:44px;padding:9px 15px;background:var(--surface)}
+.ob .chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.ob .inp.big{min-height:56px;font-size:1.1rem;border-radius:14px}
+.ob textarea{border-radius:14px}
+.obnav{margin-top:auto;display:flex;flex-direction:column;gap:10px;padding-bottom:8px}
+.ob .obnav .btn:not(.link){min-height:52px;border-radius:14px;font-size:1.05rem}
+.ob.hello .obbody{flex:1;justify-content:center}
+.obhello{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px}
+.obhello .obicon{width:104px;height:104px;border-radius:26px;margin-bottom:10px}
+.obhello h1{font-size:1.85rem}.obhello .tag-line{margin:0;font-family:var(--display);font-weight:600;font-size:1.1rem;color:var(--accent)}
+.ob .how.steps li>span{display:grid;place-items:center;width:48px;height:48px;border-radius:16px;background:var(--surface);border:1px solid var(--line);flex:none}
+.arc{position:relative;height:170px;color:var(--muted)}.arc svg{position:absolute;inset:0;width:100%;height:150px}
+.arc .pill{position:absolute;top:0;left:50%;transform:translateX(-50%);padding:4px 14px;border-radius:99px;background:var(--surface);border:1px solid var(--line);color:var(--ink);font-weight:600;font-size:.9rem}
+.arc .moon,.arc .sun{position:absolute;bottom:26px;width:42px;height:42px;border-radius:50%}
+.arc .moon{right:6%;background:#e9e3ff;box-shadow:inset -12px -6px 0 0 #5a3f8c}.arc .sun{left:6%;background:#ffb38a;box-shadow:0 0 24px 6px rgba(255,179,138,.55)}
+.arc b{position:absolute;bottom:0;font-size:.9rem;color:var(--ink)}.arc .l1{right:calc(6% + 6px)}.arc .l2{left:calc(6% + 2px)}
+.ring{display:grid;place-items:center;margin:6px auto;width:160px;height:160px;border-radius:50%;border:1px solid var(--line);background:radial-gradient(closest-side,rgba(255,179,138,.22),transparent)}
+.ring span{display:grid;place-items:center;width:104px;height:104px;border-radius:50%;background:var(--surface);border:1px solid var(--line);font-family:var(--display);font-size:2.1rem;font-weight:700;color:#ffb38a}
+.permlist{display:flex;flex-direction:column;gap:10px}.permlist .row{padding:8px 16px;min-height:58px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}
+.obfajr{display:flex;align-items:center;gap:12px;padding:16px;border-radius:18px;background:linear-gradient(135deg,#1f1a52,#3b2c6b);color:#f3eef8;box-shadow:0 10px 24px rgba(59,44,107,.25);animation:obdrop .5s ease-out both}
+.obfajr strong{color:#f4b266;font-family:var(--display)}.obfajr p{margin:2px 0 0;font-size:.85rem;color:#c9c6e0}.obfajr .gicon{background:rgba(224,137,47,.22)}
+.ob .review .rg{animation:obdrop .5s ease-out both}
+.ob .review .rg:nth-child(1){animation-delay:.2s}.ob .review .rg:nth-child(2){animation-delay:.4s}.ob .review .rg:nth-child(3){animation-delay:.6s}.ob .review .rg:nth-child(4){animation-delay:.8s}.ob .review .rg:nth-child(5){animation-delay:1s}.ob .review .rg:nth-child(n+6){animation-delay:1.2s}
+@keyframes obdrop{from{opacity:0;transform:translateY(-8px)}}
+@media (prefers-reduced-motion:reduce){.ob .review .rg,.obfajr{animation:none}.obbar i{transition:none}}
 .navrow{display:flex;gap:8px}
 .navrow .btn{flex:1}
 .review{display:flex;flex-direction:column;gap:6px}
@@ -296,8 +338,8 @@ const BG = {light:"#f3f5f9", dark:"#0e1330"};
 const TAGLINE = "يومك بيبدأ من الفجر";
 /* Keep APP_VERSION equal to versionCode in android/app/build.gradle.kts (a test checks it).
    WHATS_NEW stays on one line: the build copies it into version.json for the update message. */
-const APP_VERSION = 17, APP_VERSION_NAME = "4.9";
-const WHATS_NEW = {"17": ["أي بند (الكرياتين، المذاكرة، الشغل…) تقدر تخليه يرن زي المنبه في معاده بدل الإشعار", "دوس على أيقونة البند ← التذكير ← اختار الساعة و«يرن زي المنبه»، ومن شاشة المنبه: اتعمل أو فكّرني بعد ١٠ دقايق"], "16": ["إشعار التحديث بقى يوصلك مرتين في اليوم (الضهر وبالليل)، حتى لو مقفّل رسالة الصبح", "ولما تفتح التطبيق بيدوّر على تحديث كل ربع ساعة بدل كل ساعة"], "15": ["أيقونة جديدة: شباك الفجر، والشمس طالعة جواه", "وأيقونة الإشعارات كمان اتغيّرت معاها"], "14": ["الشكل الجديد: الصفحة كلها بقت بلون ليل الفجر زي كارت الفجر، واللي بتخلّصه بيتلوّن خوخي", "عاوز الشكل الفاتح؟ الإعدادات ← الشكل ← فاتح"], "13": ["كارت الفجر بقى فيه شريط آخر ١٤ يوم: تشوف التزامك بنظرة", "كل جمعة ٦ المسا: ملخص أسبوعك في الفجر والعادات", "لو مافتحتش يومي يومين: رسالة قصيرة من غير لوم ترجّعك. وتقدر تقفلها من الإعدادات"], "12": ["آية أو حديث بعد كل صلاة تعلّم عليها", "ملخص الصبح بمواعيدك، ومراجعة آخر اليوم باللي فاضل بالاسم", "التاسكات بقت أنواع: ميتنج ومشوار ومكالمة وشغل ومذاكرة، والميتنج يفكّرك قبله بربع ساعة", "الأسئلة في الأول بقت تسيبك تكتب حاجاتك بكلامك"], "11": ["تقدر تسكّت منبه الفجر بإنك تصوّر حوض الحمام بدل الكود (تجريبي)", "لما ينزل تحديث جديد هيظهرلك رسالة في التطبيق بالجديد فيه", "حجم التطبيق رجع صغير"], "10": ["تقدر تسكّت منبه الفجر بإنك تصوّر حوض الحمام بدل الكود (تجريبي)", "لما ينزل تحديث جديد هيظهرلك إشعار في التطبيق بالجديد فيه"], "9": ["خطوة جديدة في البداية بتشرح منبه الفجر وتجهّزه", "اعمل QR خاص بيك واطبعه أو ابعته لنفسك، أو استخدم باركود أي حاجة في الحمام"]};
+const APP_VERSION = 18, APP_VERSION_NAME = "5.0";
+const WHATS_NEW = {"18": ["أسئلة البداية بقت بشكل جديد: سؤال واحد في كل شاشة، والخلفية بتنوّر زي السما من الليل لحد الفجر", "عاوز تشوفها؟ دوس زرار القلم ✏️ ← «ابنيهالي بالأسئلة»، ومش هتغيّر حاجة في مساحتك غير لو اخترت كده في الآخر"], "17": ["أي بند (الكرياتين، المذاكرة، الشغل…) تقدر تخليه يرن زي المنبه في معاده بدل الإشعار", "دوس على أيقونة البند ← التذكير ← اختار الساعة و«يرن زي المنبه»، ومن شاشة المنبه: اتعمل أو فكّرني بعد ١٠ دقايق"], "16": ["إشعار التحديث بقى يوصلك مرتين في اليوم (الضهر وبالليل)، حتى لو مقفّل رسالة الصبح", "ولما تفتح التطبيق بيدوّر على تحديث كل ربع ساعة بدل كل ساعة"], "15": ["أيقونة جديدة: شباك الفجر، والشمس طالعة جواه", "وأيقونة الإشعارات كمان اتغيّرت معاها"], "14": ["الشكل الجديد: الصفحة كلها بقت بلون ليل الفجر زي كارت الفجر، واللي بتخلّصه بيتلوّن خوخي", "عاوز الشكل الفاتح؟ الإعدادات ← الشكل ← فاتح"], "13": ["كارت الفجر بقى فيه شريط آخر ١٤ يوم: تشوف التزامك بنظرة", "كل جمعة ٦ المسا: ملخص أسبوعك في الفجر والعادات", "لو مافتحتش يومي يومين: رسالة قصيرة من غير لوم ترجّعك. وتقدر تقفلها من الإعدادات"], "12": ["آية أو حديث بعد كل صلاة تعلّم عليها", "ملخص الصبح بمواعيدك، ومراجعة آخر اليوم باللي فاضل بالاسم", "التاسكات بقت أنواع: ميتنج ومشوار ومكالمة وشغل ومذاكرة، والميتنج يفكّرك قبله بربع ساعة", "الأسئلة في الأول بقت تسيبك تكتب حاجاتك بكلامك"], "11": ["تقدر تسكّت منبه الفجر بإنك تصوّر حوض الحمام بدل الكود (تجريبي)", "لما ينزل تحديث جديد هيظهرلك رسالة في التطبيق بالجديد فيه", "حجم التطبيق رجع صغير"], "10": ["تقدر تسكّت منبه الفجر بإنك تصوّر حوض الحمام بدل الكود (تجريبي)", "لما ينزل تحديث جديد هيظهرلك إشعار في التطبيق بالجديد فيه"], "9": ["خطوة جديدة في البداية بتشرح منبه الفجر وتجهّزه", "اعمل QR خاص بيك واطبعه أو ابعته لنفسك، أو استخدم باركود أي حاجة في الحمام"]};
 /* Shown after a prayer is checked (here and, read by the Android side, in notifications). Only Quran
    verses and authentic hadith with their source; "p" limits an entry to those prayers. Keep on one line. */
 const WORDS = {"openers": ["تقبّل الله 🤍", "عاش، ربنا يتقبّل منك", "ربنا يتقبّل يا بطل", "تقبّل الله منّا ومنك"], "words": [{"t": "﴿إن الصلاة كانت على المؤمنين كتابا موقوتا﴾", "s": "النساء: ١٠٣"}, {"t": "﴿حافظوا على الصلوات والصلاة الوسطى وقوموا لله قانتين﴾", "s": "البقرة: ٢٣٨"}, {"t": "﴿إن الصلاة تنهى عن الفحشاء والمنكر ولذكر الله أكبر﴾", "s": "العنكبوت: ٤٥"}, {"t": "﴿قد أفلح المؤمنون﴾ ﴿الذين هم في صلاتهم خاشعون﴾", "s": "المؤمنون: ١-٢"}, {"t": "﴿واستعينوا بالصبر والصلاة﴾", "s": "البقرة: ٤٥"}, {"t": "﴿وأقم الصلاة طرفي النهار وزلفا من الليل إن الحسنات يذهبن السيئات﴾", "s": "هود: ١١٤"}, {"t": "﴿وقرآن الفجر إن قرآن الفجر كان مشهودا﴾", "s": "الإسراء: ٧٨", "p": ["fajr"]}, {"t": "سُئل النبي ﷺ: أي العمل أحب إلى الله؟ قال: «الصلاة على وقتها»", "s": "متفق عليه"}, {"t": "«من صلى البردين دخل الجنة» (البردين: الفجر والعصر)", "s": "متفق عليه", "p": ["fajr", "asr"]}, {"t": "«من صلى الصبح فهو في ذمة الله»", "s": "رواه مسلم", "p": ["fajr"]}, {"t": "«لن يلج النار أحد صلى قبل طلوع الشمس وقبل غروبها»", "s": "رواه مسلم", "p": ["fajr", "asr"]}, {"t": "«من صلى العشاء في جماعة فكأنما قام نصف الليل، ومن صلى الصبح في جماعة فكأنما صلى الليل كله»", "s": "رواه مسلم", "p": ["fajr", "isha"]}, {"t": "«ركعتا الفجر خير من الدنيا وما فيها»", "s": "رواه مسلم", "p": ["fajr"]}, {"t": "«الصلوات الخمس، والجمعة إلى الجمعة، كفارة لما بينهن ما لم تُغشَ الكبائر»", "s": "رواه مسلم"}, {"t": "«أقرب ما يكون العبد من ربه وهو ساجد، فأكثروا الدعاء»", "s": "رواه مسلم"}, {"t": "«مثل الصلوات الخمس كمثل نهر جارٍ غمرٍ على باب أحدكم يغتسل منه كل يوم خمس مرات»", "s": "رواه مسلم"}, {"t": "«إن أول ما يحاسب به العبد يوم القيامة من عمله صلاته»", "s": "رواه الترمذي والنسائي"}, {"t": "«والصلاة نور»", "s": "رواه مسلم"}]};
@@ -621,7 +663,7 @@ const GOALS = {
   teeth:{label:"غسيل السنان", icon:"🪥", g:"me"}, read:{label:"قراية", icon:"📚", g:"me"}, learn:{label:"تعلّم حاجة جديدة", icon:"🧠", g:"me"},
   social:{label:"سوشيال ميديا أقل", icon:"📵", g:"me"}, family:{label:"أكلّم أهلي", icon:"👨‍👩‍👧", g:"me", sched:{type:"weekly", times:2}}, sadaqa:{label:"صدقة", icon:"🤲", g:"me", sched:{type:"weekly", times:1}}
 };
-function newOb(mode){ return {mode, step:0, name:S.settings.name || "", fajr:"some", fajrAlarm:true, sleep:S.settings.fajr.sleepHours || 7, areas:{}, areaText:{}, areaDays:{work:[0,1,2,3,4], study:[0,1,2,3,4]}, otherName:"", extra:"", prayers:true, faith:{quran:true, am:true, pm:true}, train:0, supps:{}, goals:{water:true, sleep:true}} }
+function newOb(mode){ return {mode, step:0, name:S.settings.name || "", fajr:"some", fajrAlarm:true, sleep:S.settings.fajr.sleepHours || 7, areas:{}, areaText:{}, areaDays:{work:[0,1,2,3,4], study:[0,1,2,3,4]}, otherName:"", extra:"", prayers:true, faith:{quran:true, am:true, pm:true}, train:0, supps:{}, goals:{water:true, sleep:true}, needPerms:!!A && !(status.notifications && status.exact && status.fullScreen && status.battery)} }
 function obGroups(o){
   const out = [];
   if(o.prayers) out.push(groupFromPack("prayers"));
@@ -651,65 +693,106 @@ function obGroups(o){
   if(me.length) out.push(mkGroup({title:"عاداتي", icon:"🌱", color:"rose", items:me}));
   return out;
 }
-function obSteps(o){ return ["name", "fajr"].concat(A && o.fajrAlarm ? ["alarm"] : [], ["life", "prayers", "health", "goals", "review"]) }
+/* The questionnaire is one question per screen. Its background is the sky at dawn: night on the
+   first screen, getting lighter with every answer, and sunrise on the last one. */
+const OB_SKY = [[0, "#10153A", "#1F1A52"], [.5, "#2A2260", "#6E407D"], [.75, "#4E3784", "#C96E86"], [.85, "#E79C97", "#F8D0BD"], [1, "#F6B48E", "#FFF6EE"]];
+function obSky(p){
+  const mix = (a, b, t) => "#" + [1, 3, 5].map(i => Math.round(parseInt(a.substr(i, 2), 16) * (1 - t) + parseInt(b.substr(i, 2), 16) * t).toString(16).padStart(2, "0")).join("");
+  for(let i = 1; i < OB_SKY.length; i++){
+    const [p0, a0, b0] = OB_SKY[i - 1], [p1, a1, b1] = OB_SKY[i];
+    if(p <= p1){ const t = (p - p0) / (p1 - p0); return [mix(a0, a1, t), mix(b0, b1, t)] }
+  }
+  return [OB_SKY.at(-1)[1], OB_SKY.at(-1)[2]];
+}
+const OB_ICON = `<svg class="obicon" viewBox="17 17 74 74" aria-hidden="true"><defs><linearGradient id="obsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1F1A52"/><stop offset=".55" stop-color="#5A3F8C"/><stop offset="1" stop-color="#F29A7B"/></linearGradient></defs><rect x="-10" y="-10" width="128" height="128" fill="#0E1330"/><path d="M38,80 V50 C38,38.5 45.5,30.5 54,25 C62.5,30.5 70,38.5 70,50 V80 Z" fill="url(#obsky)"/><path d="M39,80 A15,15 0 0,1 69,80 Z" fill="#FFB38A" opacity=".3"/><path d="M43,80 A11,11 0 0,1 65,80 Z" fill="#FFB38A"/><path d="M54,38.5 L55.2,41.8 L58.5,43 L55.2,44.2 L54,47.5 L52.8,44.2 L49.5,43 L52.8,41.8 Z" fill="#FFE3C4"/><path d="M38,80 V50 C38,38.5 45.5,30.5 54,25 C62.5,30.5 70,38.5 70,50 V80 Z" fill="none" stroke="#FFD2A8" stroke-width="3" stroke-linejoin="round"/><path d="M34,80 H74" stroke="#FFD2A8" stroke-width="3.5" stroke-linecap="round"/></svg>`;
+function obSteps(o){
+  const alarm = A && o.fajrAlarm ? ["how", "code", "test"].concat(o.needPerms ? ["perms"] : []) : [];
+  const areas = Object.keys(AREAS).filter(x => o.areas[x]).map(x => "area:" + x);
+  return ["welcome", "name", "fajr", "sleep", "bedtime"].concat(A ? ["alarm"] : [], alarm, ["life"], areas, ["prayers", "train", "supps", "goals", "review"]);
+}
+/* Single-choice screens move on by themselves a moment after a pick, so the ✓ is seen first. */
+let obT = null;
+function obAuto(){ const s = ob.step; clearTimeout(obT); obT = setTimeout(() => { if(ob && ob.step === s){ ob.step = Math.min(obSteps(ob).length - 1, s + 1); render(); window.scrollTo(0,0) } }, 320) }
 function obHTML(){
-  const o = ob, steps = obSteps(o), N = steps.length, k = steps[Math.min(o.step, N - 1)];
-  const dots = `<div class="dots" aria-hidden="true">${steps.map((_,i) => `<span class="${i === o.step ? "on" : ""}"></span>`).join("")}</div>`;
-  const opt = (act, v, on, e, label) => `<button class="opt${on ? " on" : ""}" data-act="${act}" data-v="${v}" aria-pressed="${!!on}"><span class="e" aria-hidden="true">${e}</span>${label}</button>`;
-  let body = "";
-  if(k === "name"){
-    body = `<h1>${o.mode === "rebuild" ? "نبني مساحتك من جديد" : "أهلاً بيك في يومي"}</h1>
-      ${o.mode === "rebuild" ? "" : `<p class="lead">${TAGLINE}. ${A ? "يومي بيصحّيك للفجر بمنبه مش بيسكت غير لما تقوم من السرير وتمسح كود متعلّق في الحمام، ويتابع معاك باقي يومك." : "يومي بيساعدك تصحى للفجر وتحافظ عليه، ويتابع معاك باقي يومك."}</p>`}
-      <p class="hint">هسألك كام سؤال سريع، وبعدها أبنيلك مساحة على مقاسك. كل حاجة تقدر تغيّرها بعدين.</p>
-      <section class="card"><h2>اسمك إيه؟</h2><input id="ob-name" class="inp" data-input="ob-name" value="${esc(o.name)}" placeholder="اسمك (اختياري)" maxlength="30" autocomplete="off" aria-label="اسمك"></section>`;
+  const o = ob, steps = obSteps(o), N = steps.length, step = Math.min(o.step, N - 1), k = steps[step];
+  const p = step / (N - 1), [sky1, sky2] = obSky(p), light = p >= .8;
+  const opt = (act, v, on, e, label, small) => `<button class="opt${on ? " on" : ""}" data-act="${act}" data-v="${v}" aria-pressed="${!!on}">${e ? `<span class="e" aria-hidden="true">${e}</span>` : ""}<span class="t">${label}${small ? `<small>${small}</small>` : ""}</span></button>`;
+  const head = (eyebrow, title) => `${eyebrow ? `<p class="eyebrow">${eyebrow}</p>` : ""}<h1>${title}</h1>`;
+  const hint = t => `<p class="hint">${t}</p>`;
+  const auto = `<p class="hint center">اختار، وهننقلك للسؤال اللي بعده على طول</p>`;
+  const next = `<button class="btn wide" data-act="ob-next">التالي</button>`;
+  const FAJR = "نبدأ بالأهم: الفجر", HEALTH = "الرياضة والصحة";
+  let body = "", nav = next;
+  if(k === "welcome"){
+    body = `<div class="obhello">${OB_ICON}<h1>${o.mode === "rebuild" ? "نبني مساحتك من جديد" : "أهلاً بيك في يومي"}</h1><p class="tag-line">${TAGLINE}</p>
+      ${o.mode === "rebuild" ? "" : `<p class="lead">${A ? "يومي بيصحّيك للفجر بمنبه مش بيسكت غير لما تقوم من السرير وتمسح كود متعلّق في الحمام، ويتابع معاك باقي يومك." : "يومي بيساعدك تصحى للفجر وتحافظ عليه، ويتابع معاك باقي يومك."}</p>`}
+      ${hint("هسألك كام سؤال سريع، وبعدها أبنيلك مساحة على مقاسك. كل حاجة تقدر تغيّرها بعدين.")}</div>`;
+    nav = next + (o.mode === "rebuild" ? `<button class="btn link" data-act="ob-cancel">إلغاء</button>` : `<button class="btn link" data-act="ob-empty">ابدأ بصفحة فاضية</button>`)
+      + (GC && o.mode !== "rebuild" ? hint("بياناتك بتفضل على جهازك. التطبيق بيعدّ بس عدد المستخدمين من غير أي معلومة عنك، وتقدر تقفل ده من الإعدادات.") : "");
+  } else if(k === "name"){
+    body = head("", "اسمك إيه؟") + `<input id="ob-name" class="inp big" data-input="ob-name" value="${esc(o.name)}" placeholder="اسمك (اختياري)" maxlength="30" autocomplete="off" aria-label="اسمك">`;
   } else if(k === "fajr"){
-    body = `<h1>نبدأ بالأهم: الفجر</h1><p class="hint">${TAGLINE}. يومي معمول عشان يساعدك تصحى له وتحافظ عليه.</p>
-      <section class="card"><h2>الفجر عامل معاك إيه؟</h2><div class="opts">${[["good","🌅","بصليه في وقته غالباً"],["some","🌗","ساعات بيفوتني"],["often","😴","بيفوتني كتير"]].map(([k,e,l]) => opt("ob-fajr", k, o.fajr === k, e, l)).join("")}</div>
-      ${A ? opt("ob-fajr-alarm", "1", o.fajrAlarm, "⏰", "عاوز منبه يصحّيني ومايسكتش غير لما أقوم") : `<p class="hint">منبه الفجر متاح في تطبيق الأندرويد.</p>`}
-      <h2>محتاج تنام كام ساعة عشان تصحى مرتاح؟</h2><div class="chips">${[6,7,8].map(n => `<button class="chip${o.sleep === n ? " on" : ""}" data-act="ob-sleep" data-v="${n}">${ar(n)} ساعات</button>`).join("")}</div>
-      <p class="hint">${o.fajr === "often" ? "مش لوحدك. أغلب الناس الفجر بيفوتهم عشان النوم المتأخر، مش الإرادة. هنحسبلك تنام إمتى ونفكّرك." : "هنحسبلك تنام إمتى على حسب الفجر، ونفكّرك قبلها."}</p></section>`;
+    body = head(FAJR, "الفجر عامل معاك إيه؟") + `<div class="opts one">${[["good","🌅","بصليه في وقته غالباً"],["some","🌗","ساعات بيفوتني"],["often","😴","بيفوتني كتير"]].map(([x,e,l]) => opt("ob-fajr", x, o.fajr === x, e, l)).join("")}</div>`;
+    nav = auto;
+  } else if(k === "sleep"){
+    body = head(FAJR, "محتاج تنام كام ساعة عشان تصحى مرتاح؟") + `<div class="chips big">${[6,7,8].map(n => `<button class="chip${o.sleep === n ? " on" : ""}" data-act="ob-sleep" data-v="${n}" aria-pressed="${o.sleep === n}">${ar(n)} ساعات</button>`).join("")}</div>`;
+    nav = auto;
+  } else if(k === "bedtime"){
+    const often = o.fajr === "often";
+    body = head(FAJR, often ? "مش لوحدك." : "هنحسبلك تنام إمتى على حسب الفجر، ونفكّرك قبلها.")
+      + (often ? `<p class="lead">أغلب الناس الفجر بيفوتهم عشان النوم المتأخر، مش الإرادة. هنحسبلك تنام إمتى ونفكّرك.</p>` : "")
+      + `<div class="arc" aria-hidden="true"><svg viewBox="0 0 320 150"><path d="M36 130 C 100 16, 220 16, 284 130" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 8" stroke-linecap="round"/></svg><span class="pill">${ar(o.sleep)} ساعات</span><span class="moon"></span><span class="sun"></span><b class="l1">تنام</b><b class="l2">الفجر</b></div>`
+      + (A ? "" : hint("منبه الفجر متاح في تطبيق الأندرويد."));
   } else if(k === "alarm"){
-    body = `<h1>منبه الفجر: إزاي بيصحّيك</h1><p class="hint">دي أهم حاجة في يومي، فخليني أوريك بيشتغل إزاي وتجهّزه دلوقتي.</p>
-      <section class="card"><ol class="how">
+    body = head(FAJR, "عاوز منبه يصحّيني ومايسكتش غير لما أقوم؟") + `<div class="opts one">${opt("ob-alarm", "1", o.fajrAlarm, "⏰", "أيوه")}${opt("ob-alarm", "0", !o.fajrAlarm, "", "مش دلوقتي")}</div>`;
+    nav = auto;
+  } else if(k === "how"){
+    body = head("", "منبه الفجر: إزاي بيصحّيك") + hint("دي أهم حاجة في يومي، فخليني أوريك بيشتغل إزاي وتجهّزه دلوقتي.") + `<ol class="how steps">
         <li><span aria-hidden="true">⏰</span><div><strong>بيرن قبل الفجر بأعلى صوت</strong><p>ومفيهوش snooze، ومش بيتقفل من زرار الصوت.</p></div></li>
         <li><span aria-hidden="true">🚿</span><div><strong>مش بيسكت غير لما تمسح كود</strong><p>الكود بيكون في الحمام، بعيد عن سريرك.</p></div></li>
-        <li><span aria-hidden="true">🌅</span><div><strong>فلازم تقوم</strong><p>ولما توصل الحمام وتغسل وشك، بتكون صحيت خلاص.</p></div></li></ol></section>
-      ${codeCardHTML(true)}`;
+        <li><span aria-hidden="true">🌅</span><div><strong>فلازم تقوم</strong><p>ولما توصل الحمام وتغسل وشك، بتكون صحيت خلاص.</p></div></li></ol>`;
+  } else if(k === "code"){
+    body = head("منبه الفجر", "الكود اللي هيسكّت المنبه") + codeCardHTML("ob");
+  } else if(k === "test"){
+    body = head("منبه الفجر", "جرّبه دلوقتي") + `<div class="ring" aria-hidden="true"><span>${ar(20)}</span></div><button class="btn ghost wide" data-act="test-alarm">جرّب المنبه بعد ٢٠ ثانية</button>`
+      + hint("دوس، واقفل الشاشة، واستنى لحد ما يرن، وسكّته بالكود. كده تنام وانت متطمّن.") + hint("مش جاهز دلوقتي؟ كمّل، وسجّل الكود بعدين من الإعدادات ← منبه الفجر.");
+  } else if(k === "perms"){
+    const st = status;
+    body = head("منبه الفجر", "الأذونات") + `<div class="permlist">${permRow("الإشعارات", st.notifications, "perm-notif")}${permRow("المنبهات والتذكيرات في معادها بالظبط", st.exact, "perm-exact")}${permRow("المنبه يظهر والشاشة مقفولة", st.fullScreen, "perm-full")}${permRow("مايتوقفش عشان توفير البطارية", st.battery, "perm-battery")}</div>`
+      + hint("لو موبايلك شاومي أو ريلمي أو أوبو: من إعدادات التطبيق فعّل «التشغيل التلقائي» (Autostart) كمان.");
   } else if(k === "life"){
-    const picked = Object.keys(AREAS).filter(x => o.areas[x]);
-    body = `<h1>يومك فيه إيه كمان؟</h1><p class="hint">اختار اللي ينطبق عليك واكتب حاجاتك بكلامك. مفيش قالب لازم تمشي عليه، ولو مش عاوز حاجة من دول عدّي.</p>
-      <section class="card"><div class="opts">${Object.entries(AREAS).map(([x, a]) => opt("ob-area", x, o.areas[x], a.e, a.label)).join("")}</div></section>
-      ${picked.map(x => { const a = AREAS[x], days = o.areaDays[x] || [];
-        return `<section class="card area"><h2>${a.e} ${a.named ? "حاجة تانية" : a.label}</h2>
-          ${a.named ? `<input class="inp" data-input="ob-other-name" value="${esc(o.otherName)}" placeholder="اسمها، مثلاً: الجيم، الكورس، السوشيال" maxlength="30" aria-label="اسم القسم">` : ""}
-          <label class="lbl" for="ob-t-${x}">${a.ask}</label><textarea id="ob-t-${x}" class="own" rows="3" data-input="ob-area-text" data-k="${x}" placeholder="${a.ph}">${esc(o.areaText[x] || "")}</textarea>
-          <p class="hint">كل بند في سطر.${a.def.length ? " لو سبتها فاضية هحطلك: "+a.def.map(d => d[0]).join("، ")+"." : ""}</p>
-          ${a.days ? `<h3>أيامه</h3><div class="days">${[6,0,1,2,3,4,5].map(d => `<button class="chip${days.includes(d) ? " on" : ""}" data-act="ob-day" data-k="${x}" data-v="${d}" aria-pressed="${days.includes(d)}" aria-label="${DOW[d]}">${DOW[d]}</button>`).join("")}</div><p class="hint">هيظهر في الأيام دي بس، ومش هيتحسب عليك في الإجازة.</p>` : ""}</section>` }).join("")}`;
+    body = head("", "يومك فيه إيه كمان؟") + hint("اختار اللي ينطبق عليك واكتب حاجاتك بكلامك. مفيش قالب لازم تمشي عليه، ولو مش عاوز حاجة من دول عدّي.")
+      + `<div class="opts">${Object.entries(AREAS).map(([x, a]) => opt("ob-area", x, o.areas[x], a.e, a.label)).join("")}</div>`;
+  } else if(k.startsWith("area:")){
+    const x = k.slice(5), a = AREAS[x], days = o.areaDays[x] || [];
+    body = head(`${a.e} ${a.named ? "حاجة تانية" : a.label}`, a.ask)
+      + (a.named ? `<input class="inp" data-input="ob-other-name" value="${esc(o.otherName)}" placeholder="اسمها، مثلاً: الجيم، الكورس، السوشيال" maxlength="30" aria-label="اسم القسم">` : "")
+      + `<textarea id="ob-t-${x}" class="own" rows="3" data-input="ob-area-text" data-k="${x}" placeholder="${a.ph}" aria-label="${a.ask}">${esc(o.areaText[x] || "")}</textarea>`
+      + hint(`كل بند في سطر.${a.def.length ? " لو سبتها فاضية هحطلك: "+a.def.map(d => d[0]).join("، ")+"." : ""}`)
+      + (a.days ? `<h2>أيامه</h2><div class="days">${[6,0,1,2,3,4,5].map(d => `<button class="chip${days.includes(d) ? " on" : ""}" data-act="ob-day" data-k="${x}" data-v="${d}" aria-pressed="${days.includes(d)}" aria-label="${DOW[d]}">${DOW[d]}</button>`).join("")}</div>${hint("هيظهر في الأيام دي بس، ومش هيتحسب عليك في الإجازة.")}` : "");
   } else if(k === "prayers"){
-    body = `<h1>الصلاة والأذكار</h1><section class="card">${opt("ob-prayers", "1", o.prayers, "🕌", "أتابع الصلوات الخمس كلها، مش الفجر بس")}
-      <h3>وكمان</h3><div class="opts">${opt("ob-faith","quran",o.faith.quran,"📖","ورد القرآن")}${opt("ob-faith","am",o.faith.am,"☀️","أذكار الصباح")}${opt("ob-faith","pm",o.faith.pm,"🌙","أذكار المساء")}</div></section>`;
-  } else if(k === "health"){
-    body = `<h1>الرياضة والصحة</h1><section class="card"><h2>بتتمرن كام يوم في الأسبوع؟</h2>
-      <div class="chips">${[0,1,2,3,4,5,6].map(n => `<button class="chip${o.train === n ? " on" : ""}" data-act="ob-train" data-v="${n}">${n ? ar(n) : "مش بتمرن"}</button>`).join("")}</div>
-      ${o.train ? `<p class="hint">التمرين هيتحسب «${ar(o.train)} مرات في الأسبوع»، في أي أيام تختارها. مش هيقولك إنك قصّرت في يوم الراحة.</p>` : ""}
-      <h2>بتاخد مكملات أو أدوية بانتظام؟</h2><div class="opts">${Object.entries(SUPPS).map(([k,v]) => opt("ob-supp", k, o.supps[k], v[1], v[0])).join("")}</div></section>`;
+    body = head("", "الصلاة والأذكار") + `<div class="opts one">${opt("ob-prayers", "1", o.prayers, "🕌", "أتابع الصلوات الخمس كلها، مش الفجر بس")}</div>
+      <h2>وكمان</h2><div class="opts one">${opt("ob-faith","quran",o.faith.quran,"📖","ورد القرآن")}${opt("ob-faith","am",o.faith.am,"☀️","أذكار الصباح")}${opt("ob-faith","pm",o.faith.pm,"🌙","أذكار المساء")}</div>`;
+  } else if(k === "train"){
+    body = head(HEALTH, "بتتمرن كام يوم في الأسبوع؟") + `<div class="chips">${[0,1,2,3,4,5,6].map(n => `<button class="chip${o.train === n ? " on" : ""}" data-act="ob-train" data-v="${n}" aria-pressed="${o.train === n}">${n ? ar(n) : "مش بتمرن"}</button>`).join("")}</div>`
+      + (o.train ? hint(`التمرين هيتحسب «${ar(o.train)} مرات في الأسبوع»، في أي أيام تختارها. مش هيقولك إنك قصّرت في يوم الراحة.`) : "");
+  } else if(k === "supps"){
+    body = head(HEALTH, "بتاخد مكملات أو أدوية بانتظام؟") + `<div class="opts one">${Object.entries(SUPPS).map(([x,v]) => opt("ob-supp", x, o.supps[x], v[1], v[0])).join("")}</div>`;
   } else if(k === "goals"){
-    body = `<h1>عاوز تبني إيه كمان؟</h1><section class="card"><p class="hint">اختار اللي يهمك بس. الأقل أحسن من الكتير في الأول.</p><div class="opts">${Object.entries(GOALS).map(([k,v]) => opt("ob-goal", k, o.goals[k], v.icon, v.label)).join("")}</div>
-      <label class="lbl" for="ob-extra">عادات تانية بكلامك</label><textarea id="ob-extra" class="own" rows="2" data-input="ob-extra" placeholder="مثلاً:\nأقرا ١٠ صفحات\nمن غير سكر">${esc(o.extra)}</textarea>
-      <p class="hint">كل عادة في سطر.</p></section>`;
+    body = head("", "عاوز تبني إيه كمان؟") + hint("اختار اللي يهمك بس. الأقل أحسن من الكتير في الأول.")
+      + `<div class="opts">${Object.entries(GOALS).map(([x,v]) => opt("ob-goal", x, o.goals[x], v.icon, v.label)).join("")}</div>
+      <label class="lbl" for="ob-extra">عادات تانية بكلامك</label><textarea id="ob-extra" class="own" rows="3" data-input="ob-extra" placeholder="مثلاً:\nأقرا ١٠ صفحات\nمن غير سكر">${esc(o.extra)}</textarea>${hint("كل عادة في سطر.")}`;
   } else {
     const gs = obGroups(o);
-    const fajrLine = `<div class="rg" style="${cvar("amber")}"><span class="gicon" aria-hidden="true">🌅</span><div><strong>الفجر</strong><p>${A && o.fajrAlarm ? (S.settings.alarm.code || S.settings.alarm.photo ? "منبه بيصحّيك · " : "منبه بيصحّيك (سجّل الكود من الإعدادات) · ") : ""}تذكير تنام ${ar(o.sleep)} ساعات · سلسلة وتحدّي ٤٠ يوم</p></div></div>`;
-    body = `<h1>مساحتك جاهزة${o.name ? " يا "+esc(o.name) : ""}</h1><section class="card"><div class="review">${fajrLine}${gs.length ? gs.map(g => `<div class="rg" style="${cvar(g.color)}"><span class="gicon" aria-hidden="true">${g.icon || ""}</span><div><strong>${esc(g.title)}</strong><p>${g.items.map(i => esc(i.label)+(i.sched && i.sched.type === "weekly" ? " ("+schedText(i.sched)+")" : "")).join("، ")}${g.sched ? " · "+schedText(g.sched) : ""}</p></div></div>`).join("") : `<p class="empty">ماختارتش حاجة. هتبدأ بصفحة فاضية وتبني بنفسك.</p>`}</div>
-      <p class="hint">تقدر تعدّل أي حاجة من زرار القلم ✏️.</p></section>`;
+    const fajrLine = `<div class="obfajr"><span class="gicon" aria-hidden="true">🌅</span><div><strong>الفجر</strong><p>${A && o.fajrAlarm ? (S.settings.alarm.code || S.settings.alarm.photo ? "منبه بيصحّيك · " : "منبه بيصحّيك (سجّل الكود من الإعدادات) · ") : ""}تذكير تنام ${ar(o.sleep)} ساعات · سلسلة وتحدّي ٤٠ يوم</p></div></div>`;
+    body = head("", `مساحتك جاهزة${o.name ? " يا "+esc(o.name) : ""}`) + fajrLine + `<section class="card"><div class="review">${gs.length ? gs.map(g => `<div class="rg" style="${cvar(g.color)}"><span class="gicon" aria-hidden="true">${g.icon || ""}</span><div><strong>${esc(g.title)}</strong><p>${g.items.map(i => esc(i.label)+(i.sched && i.sched.type === "weekly" ? " ("+schedText(i.sched)+")" : "")).join("، ")}${g.sched ? " · "+schedText(g.sched) : ""}</p></div></div>`).join("") : `<p class="empty">ماختارتش حاجة. هتبدأ بصفحة فاضية وتبني بنفسك.</p>`}</div></section>`
+      + hint("تقدر تعدّل أي حاجة من زرار القلم ✏️.");
+    nav = o.mode === "rebuild"
+      ? `<div class="navrow"><button class="btn ghost" data-act="ob-back">رجوع</button><button class="btn" data-act="ob-finish" data-v="add">ضيفهم لمساحتي</button></div><button class="btn danger wide" data-act="ob-finish" data-v="replace">استبدل مساحتي بيهم</button><button class="btn link" data-act="ob-cancel">إلغاء</button>`
+      : `<div class="navrow"><button class="btn ghost" data-act="ob-back">رجوع</button><button class="btn" data-act="ob-finish" data-v="add">يلا نبدأ</button></div>`;
   }
-  const last = o.step === N - 1;
-  const nav = last
-    ? (o.mode === "rebuild" ? `<div class="navrow"><button class="btn ghost" data-act="ob-back">رجوع</button><button class="btn" data-act="ob-finish" data-v="add">ضيفهم لمساحتي</button></div><button class="btn danger wide" data-act="ob-finish" data-v="replace">استبدل مساحتي بيهم</button><button class="btn link" data-act="ob-cancel">إلغاء</button>`
-       : `<div class="navrow"><button class="btn ghost" data-act="ob-back">رجوع</button><button class="btn" data-act="ob-finish" data-v="add">يلا نبدأ</button></div>`)
-    : `<div class="navrow">${o.step ? `<button class="btn ghost" data-act="ob-back">رجوع</button>` : ""}<button class="btn" data-act="ob-next">التالي</button></div>${k === "name" ? (o.mode === "rebuild" ? `<button class="btn link" data-act="ob-cancel">إلغاء</button>` : `<button class="btn link" data-act="ob-empty">ابدأ بصفحة فاضية</button>`) : ""}`;
-  const note = k === "name" && GC && o.mode !== "rebuild" ? `<p class="hint">بياناتك بتفضل على جهازك. التطبيق بيعدّ بس عدد المستخدمين من غير أي معلومة عنك، وتقدر تقفل ده من الإعدادات.</p>` : "";
-  return dots + body + nav + note;
+  const top = step ? `<div class="obtop"><button class="iconbtn" data-act="ob-back" aria-label="رجوع">${ICON.back}</button><div class="obbar" role="progressbar" aria-label="التقدّم" aria-valuemin="0" aria-valuemax="${N - 1}" aria-valuenow="${step}"><i style="width:${Math.round(p * 100)}%"></i></div></div>` : "";
+  return `<div class="ob ${light ? "light" : "dark"}${k === "welcome" ? " hello" : ""}" data-step="${k}" style="--sky1:${sky1};--sky2:${sky2}">${top}<div class="obbody">${body}</div><div class="obnav">${nav}</div></div>`;
 }
 
 /* ---------- today ---------- */
@@ -1110,7 +1193,7 @@ function qrImage(text){
   g.fillStyle = "#e0892f"; g.font = "700 56px 'Readex Pro', sans-serif"; g.fillText("🌅 يومي · يومك بيبدأ من الفجر", W / 2, y0 + size + 140);
   return c.toDataURL("image/png");
 }
-function codeCardHTML(inOnboarding){
+function codeCardHTML(mode){
   if(!A) return "";
   const al = S.settings.alarm, mine = al.qr && al.code === al.qr, byPhoto = al.method === "photo" && al.photo;
   const state = byPhoto ? `<p class="code-ok">✓ صورة الحوض متسجلة (تجريبي). المنبه هيسكت لما تصوّر نفس المكان.</p>` : al.code ? `<p class="code-ok">✓ ${mine ? "الـ QR بتاعك متسجل" : "الباركود متسجل"}. المنبه مش هيسكت غير بيه.</p>` : `<p class="code-warn">مفيش كود متسجل لسه. من غيره المنبه هيطلب منك تحل مسائل حساب بس.</p>`;
@@ -1118,14 +1201,13 @@ function codeCardHTML(inOnboarding){
       <div class="navrow"><button class="btn ghost" data-act="qr-print">اطبعه</button><button class="btn ghost" data-act="qr-share">ابعته لنفسك</button></div>
       <button class="btn wide" data-act="scan" data-v="verify">علّقته؟ امسحه عشان تتأكد إنه بيتقري</button>
       <p class="hint">مفيش طابعة؟ ابعته على واتساب واطبعه في أي مكتبة، أو استخدم باركود حاجة في الحمام بدله.</p>` : "";
-  return `<section class="card" id="sec-code"><h2>الكود اللي هيسكّت المنبه</h2>${state}
+  const inner = `${state}
     <div class="opts one">
       <button class="opt" data-act="scan"><span class="e" aria-hidden="true">🧴</span><span><strong>امسح باركود حاجة في الحمام</strong><small>معجون السنان أو الشامبو أو الصابون. أسهل حاجة ومش محتاج تطبع.</small></span></button>
       <button class="opt${byPhoto ? " on" : ""}" data-act="photo-setup"><span class="e" aria-hidden="true">📷</span><span><strong>${al.photo ? "صوّر الحوض من جديد" : "صوّر حوض الحمام"} <span class="tag">تجريبي</span></strong><small>من غير طباعة ولا باركود. التطبيق بيتعرّف على المكان على موبايلك، والصورة مابتتحفظش ولا بتطلع منه.</small></span></button>
       <button class="opt${qrOpen ? " on" : ""}" data-act="qr-make"><span class="e" aria-hidden="true">🔳</span><span><strong>${al.qr ? "الـ QR بتاعي" : "اعمل QR خاص بيك"}</strong><small>اطبعه وعلّقه على باب الحمام أو جنب الحوض.</small></span></button>
-    </div>${qr}
-    ${inOnboarding ? `<h3>جرّبه دلوقتي</h3><button class="btn ghost wide" data-act="test-alarm">جرّب المنبه بعد ٢٠ ثانية</button><p class="hint">دوس، واقفل الشاشة، واستنى لحد ما يرن، وسكّته بالكود. كده تنام وانت متطمّن.</p>
-      <p class="hint">مش جاهز دلوقتي؟ كمّل، وسجّل الكود بعدين من الإعدادات ← منبه الفجر.</p>` : ""}</section>`;
+    </div>${qr}`;
+  return mode === "ob" ? inner : `<section class="card" id="sec-code"><h2>الكود اللي هيسكّت المنبه</h2>${inner}</section>`;
 }
 function settingsHTML(){
   const s = S.settings, st = status, t = s.theme;
@@ -1363,12 +1445,12 @@ function onClick(e){
     /* onboarding */
     case "ob-start": flush(); sheet = null; ob = newOb(S.onboarded ? "rebuild" : "first"); render(); window.scrollTo(0,0); break;
     case "ob-next": { const n = $("#ob-name"); if(n) ob.name = n.value.trim().slice(0,30); ob.step = Math.min(obSteps(ob).length - 1, ob.step + 1); render(); window.scrollTo(0,0); break }
-    case "ob-fajr": ob.fajr = v; render(); break;
-    case "ob-fajr-alarm": ob.fajrAlarm = !ob.fajrAlarm; render(); break;
-    case "ob-sleep": ob.sleep = +v; render(); break;
-    case "ob-back": ob.step = Math.max(0, ob.step - 1); render(); window.scrollTo(0,0); break;
+    case "ob-fajr": ob.fajr = v; render(); obAuto(); break;
+    case "ob-alarm": ob.fajrAlarm = v === "1"; render(); obAuto(); break;
+    case "ob-sleep": ob.sleep = +v; render(); obAuto(); break;
+    case "ob-back": clearTimeout(obT); ob.step = Math.max(0, ob.step - 1); render(); window.scrollTo(0,0); break;
     case "ob-cancel": ob = null; render(); break;
-    case "ob-area": ob.areas[v] = !ob.areas[v]; if(ob.areas[v] && !ob.areaDays[v]) ob.areaDays[v] = [0,1,2,3,4]; render(); if(ob.areas[v]) focusSel("#ob-t-"+v); break;
+    case "ob-area": ob.areas[v] = !ob.areas[v]; if(ob.areas[v] && !ob.areaDays[v]) ob.areaDays[v] = [0,1,2,3,4]; render(); break;
     case "ob-day": { const d = +v, x = b.dataset.k, cur = ob.areaDays[x] || []; ob.areaDays[x] = cur.includes(d) ? cur.filter(y => y !== d) : cur.concat(d); render(); break }
     case "ob-prayers": ob.prayers = !ob.prayers; render(); break;
     case "ob-faith": ob.faith[v] = !ob.faith[v]; render(); break;
