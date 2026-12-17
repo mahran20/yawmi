@@ -18,9 +18,11 @@ class YawmiWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         Widget.updateAll(context)
     }
+}
 
+/** Taps on the widget's rows. Not exported, so no other app can check items off. */
+class WidgetTapReceiver : android.content.BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        super.onReceive(context, intent)
         if (intent.action != Widget.ACT_TAP) return
         val ctx = context.applicationContext
         val id = intent.getStringExtra("item") ?: return
@@ -134,7 +136,7 @@ object Widget {
             val label = if (r.target > 1) "○  ${r.label}  ${Notifs.ar(r.count)}/${Notifs.ar(r.target)}" else "○  ${r.label}"
             v.setTextViewText(rid, label)
             v.setViewVisibility(rid, View.VISIBLE)
-            val tap = Intent(ctx, YawmiWidget::class.java).setAction(ACT_TAP)
+            val tap = Intent(ctx, WidgetTapReceiver::class.java).setAction(ACT_TAP)
                 .putExtra("item", r.id).putExtra("date", key).putExtra("target", r.target)
             v.setOnClickPendingIntent(
                 rid,

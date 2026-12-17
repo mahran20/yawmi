@@ -52,6 +52,7 @@ without migrating it there.
 | Where | What | Run |
 |---|---|---|
 | `tests/test_web.py` | the page in headless Chromium, as the web app and with a fake Android bridge: onboarding, every screen in both themes, bad and old data, import, count habits, native changes, failed saves, snapshot recovery, crash and error counts, update check, web copy in sync | `pip install pytest playwright && python -m playwright install chromium && pytest tests` |
+| `tests/test_security.py` | hostile saved data, backups and scan results never run code; only GoatCounter is contacted (Play build); pings carry nothing personal and stop when stats are off; only system entry points are exported | same as above |
 | `android/app/src/test` | prayer times, schedules, day boundary, storage recovery and snapshots | `cd android && gradle testDebugUnitTest` |
 
 Any JavaScript error during a web test fails it.
