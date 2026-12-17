@@ -91,6 +91,8 @@ class MainActivity : AppCompatActivity() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val u = request.url
                 if (u.host == HOST) return false
+                // only web links leave the app; intent:, file: and other schemes are ignored
+                if (u.scheme != "https" && u.scheme != "http") return true
                 try {
                     startActivity(Intent(Intent.ACTION_VIEW, u))
                 } catch (e: Exception) {
@@ -330,7 +332,9 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun openUrl(url: String) {
-            open(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+            val u = Uri.parse(url)
+            if (u.scheme != "https") return // the page only ever opens Play, GitHub and the web app
+            open(Intent(Intent.ACTION_VIEW, u))
         }
 
         /** Status bar follows the in-app theme (which can differ from the system theme). */

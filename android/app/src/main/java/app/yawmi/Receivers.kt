@@ -148,7 +148,13 @@ class AlarmReceiver : BroadcastReceiver() {
 }
 
 class BootReceiver : BroadcastReceiver() {
+    private val actions = setOf(
+        Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED, Intent.ACTION_TIME_CHANGED,
+        Intent.ACTION_TIMEZONE_CHANGED, Intent.ACTION_DATE_CHANGED
+    )
+
     override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action !in actions) return // exported for system broadcasts only
         val ctx = context.applicationContext
         Scheduler.rescheduleAll(ctx)
         if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) Updates.justUpdated(ctx)
