@@ -44,11 +44,27 @@ def pwned(a):
         || [...document.querySelectorAll('*')].some(el => [...el.attributes].some(at => /^on/i.test(at.name) && /__pwned/.test(at.value))))()""")
 
 
+def home(a):
+    """Back to today's screen, whatever a click opened."""
+    a.page.keyboard.press("Escape")
+    for _ in range(3):
+        if a.page.locator("header [data-act=settings]").count():
+            return
+        back = a.page.locator("[data-act=back]")
+        if not back.count():
+            break
+        back.first.click(timeout=800)
+        a.page.wait_for_timeout(60)
+    if not a.page.locator("header [data-act=settings]").count():
+        raise AssertionError("could not get back to today's screen: " + a.js("document.body.innerText.slice(0, 120)"))
+
+
 def tour(a):
     """Every screen and the sheets that show names, labels and task text."""
     seen = []
     for view in ("today", "settings", "edit", "reports"):
         if view != "today":
+            home(a)
             a.js("window.scrollTo(0,0)")
             a.click(f"header [data-act={view}]")
             a.page.wait_for_timeout(60)
@@ -59,11 +75,13 @@ def tour(a):
                     a.page.locator(sel).first.click(timeout=800)
                     a.page.wait_for_timeout(60)
                     seen.append(pwned(a))
-                    a.page.keyboard.press("Escape")
                 except Exception:
                     pass
-        if view != "today":
-            a.click("[data-act=back]")
+                if view == "today":
+                    home(a)
+                else:
+                    a.page.keyboard.press("Escape")
+        home(a)
     a.page.mouse.move(100, 200)
     a.page.mouse.move(200, 400)
     seen.append(pwned(a))
@@ -75,11 +93,13 @@ def test_hostile_saved_data_never_runs_code(app):
         a = app(android=android)
         a.onboard()
         bad = a.page.evaluate(POISON, P)
-        if android:
-            a.js(f"sessionStorage.setItem('disk', {json.dumps(bad)})")
-        else:
-            a.js(f"localStorage.setItem('yawmi', {json.dumps(bad)})")
-        a.reload()
+        store = "sessionStorage.setItem('disk', %s)" if android else "localStorage.setItem('yawmi', %s)"
+        for _ in range(4):  # a reload right after a storage write can read stale data; write again until it lands
+            a.js(store % json.dumps(bad))
+            a.reload()
+            if a.js("JSON.stringify(window.__yawmi.S).includes('__pwned')"):
+                break
+        assert a.js("JSON.stringify(window.__yawmi.S).includes('__pwned')"), "the hostile data never loaded"
         assert not any(tour(a)), "a payload in saved data ran"
         a.errors.clear()  # odd values may log a warning; running code is what matters here
 
@@ -130,10 +150,12 @@ def test_pings_carry_nothing_personal(app):
 def test_pings_stop_when_stats_are_off(app):
     a = app(android=True)
     a.onboard()
-    a.page.wait_for_timeout(700)  # let the debounced save land
-    a.js("const d = JSON.parse(sessionStorage.getItem('disk')); d.settings.analytics = false; sessionStorage.setItem('disk', JSON.stringify(d))")
+    a.click("header [data-act=settings]")
+    a.click("[data-act=analytics]")  # the switch saves at once
+    assert a.js("window.__yawmi.S.settings.analytics") is False
+    a.page.wait_for_timeout(200)
     n = len(a.pings)
-    a.reload()
+    a.click("[data-act=back]")
     tour(a)
     assert len(a.pings) == n
 

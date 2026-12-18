@@ -516,7 +516,7 @@ def test_play_build_leaves_updates_to_play(app):
     a.click("header [data-act=settings]")
     assert not a.page.is_visible("[data-act=check-update]")
     a.click("[data-act=update]")
-    assert "open:https://play.google.com/store/apps/details?id=app.yawmi" in a.js("window.__calls")
+    assert "open:https://play.google.com/store/apps/details?id=com.yawmiapp" in a.js("window.__calls")
 
 
 def test_fajr_look_is_default_and_migrates_once(app):
