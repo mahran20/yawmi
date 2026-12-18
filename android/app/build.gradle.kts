@@ -8,10 +8,10 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "app.yawmi"
+        applicationId = "com.yawmiapp"
         minSdk = 26
         targetSdk = 36
-        versionCode = 19
+        versionCode = 20
         versionName = "5.1"
     }
 
