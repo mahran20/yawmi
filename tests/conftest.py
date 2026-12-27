@@ -21,6 +21,7 @@ FAKE_ANDROID = """
     save: json => { window.__calls.push("save"); if(get("saveOk", "1") !== "1") return false; JSON.parse(json); ss.setItem("disk", json); return true },
     snapshots: () => JSON.stringify(Object.keys(snaps()).sort().reverse()),
     restore: d => { const s = snaps()[d]; if(!s) return false; ss.setItem("disk", s); return true },
+    startAt: () => { const w = get("startAt", ""); ss.removeItem("startAt"); return w },
     lastCrash: () => { const c = get("crash", ""); ss.removeItem("crash"); return c },
     status: () => JSON.stringify({notifications:true, exact:true, fullScreen:true, battery:true, camera:true, version:"test", versionCode:7, selfUpdate:get("selfUpdate", "1") === "1"}),
     prayerTimes: () => "",
@@ -97,8 +98,31 @@ class App:
     def ob_step(self):
         return self.js("document.querySelector('.ob') && document.querySelector('.ob').dataset.step")
 
+    def detailed(self, name=""):
+        """The full questionnaire: opened from inside the app, after an empty start."""
+        if name:
+            self.page.fill("#ob-name", name)
+        self.click("[data-act=ob-empty]")
+        self.click("[data-act=ob-start]")
+
+    def start(self, name="", picks=(), alarm="0"):
+        """The short first run: name, one list, (Android) the alarm now or later, ready."""
+        self.page.fill("#ob-name", name)
+        self.click("[data-act=ob-next]")
+        for x in picks:
+            self.click(f"[data-act=ob-pick][data-v={x}]")
+        self.click("[data-act=ob-next]")
+        if self.page.is_visible("[data-act=ob-alarm]"):
+            self.pick(f"[data-act=ob-alarm][data-v='{alarm}']")
+            while self.ob_step() != "ready":  # the code, the test, the permissions
+                self.click("[data-act=ob-next]")
+        self.click("[data-act=ob-finish]")
+        self.page.wait_for_timeout(100)
+
     def ob_to(self, step):
         """Walk the onboarding forward with the default answers until the given screen."""
+        if self.ob_step() == "start" and step not in ("pick", "alarm:first", "ready"):
+            self.detailed()
         for _ in range(30):
             if self.ob_step() == step:
                 return
@@ -109,9 +133,11 @@ class App:
         raise AssertionError(f"never reached {step}, stuck at {self.ob_step()}")
 
     def onboard(self, name="مهران"):
+        """A full space, built with the detailed questionnaire."""
         p = self.page
+        self.detailed(name)
         self.click("[data-act=ob-next]")  # welcome
-        p.fill("#ob-name", name); self.click("[data-act=ob-next]")
+        self.click("[data-act=ob-next]")  # name
         self.pick("[data-act=ob-fajr][data-v=some]")
         self.pick("[data-act=ob-sleep][data-v='7']")
         self.click("[data-act=ob-next]")  # bedtime
@@ -127,7 +153,7 @@ class App:
         for g in ("water", "teeth", "read"):
             self.click(f"[data-act=ob-goal][data-v={g}]")
         self.click("[data-act=ob-next]")
-        self.click("[data-act=ob-finish]")
+        self.click("[data-act=ob-finish][data-v=add]")
         p.wait_for_timeout(100)
 
     def toast(self):

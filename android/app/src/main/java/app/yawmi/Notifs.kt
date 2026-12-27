@@ -54,6 +54,13 @@ object Notifs {
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
 
+    /** Opens the app on the morning ("am") or evening ("pm") adhkar. */
+    private fun openAdhkar(ctx: Context, code: Int, which: String): PendingIntent = PendingIntent.getActivity(
+        ctx, 40000 + code,   // apart from openApp: extras alone don't make a PendingIntent different
+        Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra(MainActivity.EXTRA_ADHKAR, which),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
+
     /** When a ring can't start: a high-priority notification instead, for a task or an item. */
     fun ringFallback(ctx: Context, id: String, text: String, date: String) {
         if (date.isEmpty()) post(ctx, 4500, CH_PRAYER, "تذكير", text, "خلصت ✓", "task", id, "")
@@ -72,7 +79,8 @@ object Notifs {
     @SuppressLint("MissingPermission")
     fun post(
         ctx: Context, code: Int, channel: String, title: String, text: String,
-        action: String?, kind: String, item: String, date: String
+        action: String?, kind: String, item: String, date: String,
+        read: String? = null, silent: Boolean = false
     ) {
         if (!canPost(ctx)) return
         ensureChannels(ctx)
@@ -82,12 +90,14 @@ object Notifs {
             .setContentTitle(title)
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
-            .setContentIntent(openApp(ctx, code))
+            .setContentIntent(if (read != null && kind == "adhkar") openAdhkar(ctx, code, read) else openApp(ctx, code))
             .setAutoCancel(true)
+            .setSilent(silent)
             .setPriority(
                 if (channel == CH_PRAYER) NotificationCompat.PRIORITY_HIGH
                 else NotificationCompat.PRIORITY_DEFAULT
             )
+        if (read != null) b.addAction(0, if (kind == "adhkar") "اقراها" else "اقرا ${Adhkar.NAMES[read]}", openAdhkar(ctx, code, read))
         if (action != null) {
             val mark = Intent(ctx, ReminderReceiver::class.java).setAction(Scheduler.ACT_MARK)
                 .putExtra("kind", kind).putExtra("item", item).putExtra("date", date)

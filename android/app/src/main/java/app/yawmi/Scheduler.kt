@@ -19,7 +19,7 @@ import kotlin.math.abs
  * so the next occurrences are always queued.
  *
  * Request code ranges:
- *   999 tick · 1000 Fajr alarm · 1001 test alarm · 2000+ adhan · 3000+ items · 4000 nightly · 4100 bedtime
+ *   999 tick · 1000 Fajr alarm · 1001 test alarm · 2000+ adhan · 2100 morning adhkar · 2101 evening adhkar · 3000+ items · 4000 nightly · 4100 bedtime
  *   4200 morning brief · 4600 come-back note · 4700 weekly summary · 4800 update check · (notification ids only: 4300 update available · 4310 updated · 4400 tip · 4500 prayer word)
  *   5000+ task reminders · 6000 Fajr follow-up · 8000+ task and item rings · 9000+ snoozed rings · 30000+ repeat reminders
  */
@@ -32,6 +32,7 @@ object Scheduler {
     const val CODE_TICK = 999
     const val CODE_ALARM = 1000
     const val CODE_TEST = 1001
+    const val CODE_ADHKAR = 2100
     const val CODE_NIGHTLY = 4000
     const val CODE_BRIEF = 4200
     const val CODE_COMEBACK = 4600
@@ -156,6 +157,28 @@ object Scheduler {
                 "حان وقت صلاة ${PrayerTimes.NAMES[p]}", "لو صليت دوس «صليت»"
             )
             codes.add(code)
+        }
+
+        // Morning adhkar after Fajr and evening adhkar after Asr, unless the item has a time of its own
+        listOf("am" to "fajr", "pm" to "asr").forEachIndexed { i, (which, prayer) ->
+            if (!Adhkar.enabled(st, which)) return@forEachIndexed
+            val (g, item) = Adhkar.find(data, which) ?: return@forEachIndexed
+            if (item.str("time") != null) return@forEachIndexed
+            val id = item.str("id") ?: return@forEachIndexed
+            for (off in 0..7) {
+                val day = today.plusDays(off.toLong())
+                val pt = PrayerTimes.compute(day, lat, lng, zone)
+                val t = millis(day, pt.getValue(prayer) + Adhkar.AFTER_MINUTES, zone)
+                if (t <= soon || !Sched.dueOn(data, g, item, day, ws)) continue
+                val code = CODE_ADHKAR + i
+                remind(
+                    ctx, am, code, t, "adhkar", id, day.toString(), Adhkar.NAMES.getValue(which),
+                    if (which == "am") "دقايق تبدأ بيها يومك. اقراها من هنا، ولو قلتها علّم عليها."
+                    else "قبل ما اليوم يخلص. اقراها من هنا، ولو قلتها علّم عليها."
+                )
+                codes.add(code)
+                break
+            }
         }
 
         // Items with their own reminder time, only on the days they are due (a notification, or a ring like tasks)

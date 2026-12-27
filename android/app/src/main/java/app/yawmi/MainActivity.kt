@@ -25,6 +25,7 @@ import android.widget.FrameLayout
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.content.pm.PackageInfoCompat
@@ -39,11 +40,30 @@ import org.json.JSONObject
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicReference
 
 class MainActivity : AppCompatActivity() {
     private lateinit var web: WebView
     private lateinit var root: FrameLayout
     private var changeListener: ((String) -> Unit)? = null
+
+    /** Adhkar asked for by a notification, until the page picks it up (startAt). */
+    private val openAdhkar = AtomicReference("")
+
+    private fun takeAdhkar(i: Intent?) {
+        val which = i?.getStringExtra(EXTRA_ADHKAR) ?: return
+        i.removeExtra(EXTRA_ADHKAR)
+        // reopened from the recent apps list: the old notification's request is over
+        if (which !in Adhkar.NAMES || i.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        openAdhkar.set(which)
+        NotificationManagerCompat.from(this).cancel(Scheduler.CODE_ADHKAR + if (which == "am") 0 else 1)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        takeAdhkar(intent)      // onResume follows, and the page asks for it there
+    }
 
     private val scanLauncher = registerForActivityResult(ScanContract()) { r ->
         val c = r.contents
@@ -62,6 +82,7 @@ class MainActivity : AppCompatActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) takeAdhkar(intent)
         Notifs.ensureChannels(this)
         web = WebView(this)
         web.setBackgroundColor(ContextCompat.getColor(this, R.color.bg))
@@ -225,6 +246,9 @@ class MainActivity : AppCompatActivity() {
         }
 
         /** The last crash ("Type at File.kt:line"), once; "" if none. */
+        @JavascriptInterface
+        fun startAt(): String = openAdhkar.getAndSet("")
+
         @JavascriptInterface
         fun lastCrash(): String = Crash.take(ctx)
 

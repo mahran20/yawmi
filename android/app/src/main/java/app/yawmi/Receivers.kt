@@ -42,15 +42,27 @@ class ReminderReceiver : BroadcastReceiver() {
         var title = baseTitle
         var text = baseText
         var action: String? = null
+        var read: String? = null       // offers "اقراها": opens these adhkar in the app
+        var silent = false
         when (kind) {
             "tick" -> return
             "prayer" -> {
                 if (Store.isChecked(ctx, date, item)) return
                 action = "صليت ✓"
             }
+            "adhkar" -> {
+                val data = Store.obj(ctx)
+                val found = Store.findItem(data, item) ?: return
+                read = Adhkar.of(found.second) ?: return
+                if (!Adhkar.enabled(data.optJSONObject("settings") ?: org.json.JSONObject(), read)) return
+                if (Store.isChecked(ctx, date, item)) return
+                silent = read == "am"      // it waits quietly for whoever went back to sleep
+                action = "قلتها ✓"
+            }
             "item" -> {
                 val data = Store.obj(ctx)
                 val found = Store.findItem(data, item) ?: return
+                read = Adhkar.of(found.second)
                 if (Store.isChecked(ctx, date, item)) return
                 val day = try {
                     LocalDate.parse(date)
@@ -102,10 +114,13 @@ class ReminderReceiver : BroadcastReceiver() {
                 val note = if (kind == "brief") Brief.morning(data, day, zone) else Brief.evening(data, day, zone)
                 title = note.title
                 text = note.text
+                // still not said? the brief and the review name them and open them, instead of one more notification
+                val which = if (kind == "brief") "am" else "pm"
+                if (Brief.adhkarLeft(data, day, which)) read = which
             }
         }
         val channel = if (kind == "prayer") Notifs.CH_PRAYER else Notifs.CH_REMIND
-        Notifs.post(ctx, code % 10000, channel, title, text, action, kind, item, date)
+        Notifs.post(ctx, code % 10000, channel, title, text, action, kind, item, date, read, silent)
         if (kind == "item" || kind == "task") {
             Scheduler.scheduleNag(ctx, kind, item, date, baseTitle, baseText, code, attempt)
         }

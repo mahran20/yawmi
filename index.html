@@ -247,6 +247,15 @@ details ul{margin-top:6px}
 .ie{display:grid;grid-template-columns:40px minmax(0,1fr) 108px 40px;gap:6px;align-items:center}
 .ie .time{padding:8px 6px;font-size:.88rem}
 .ie .sched{grid-column:2 / 5;margin-top:-4px;font-size:.8rem;color:var(--muted);background:none;border:0;padding:0;text-align:start}
+.ob .picks .opt{min-height:52px;padding:10px 12px}.ob .picks .opt.on{padding:9px 11px}
+.remlist{gap:8px;font-size:.95rem}.remlist li{display:flex;gap:8px}.remlist li::before{content:"";flex:none;width:7px;height:7px;margin-top:.6em;border-radius:50%;background:var(--accent)}
+.readrow{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:10px 14px;border:0;border-radius:14px;text-align:start;font-weight:600;background:color-mix(in srgb,var(--c,var(--accent)) 12%,var(--surface));color:var(--c,var(--accent))}
+.readrow .t{flex:1}.readrow small{display:block;font-weight:400;font-size:.82rem;color:var(--muted)}.readrow svg{width:22px;height:22px;flex:none}
+.step{gap:10px}.step p{margin:0;font-weight:500}.step .chip{min-width:48px;min-height:44px}
+.sheet.adk{gap:12px;height:min(85vh,640px)}.adkbar{display:flex;gap:4px}.adkbar i{flex:1;height:4px;border-radius:2px;background:var(--line)}.adkbar i.d{background:var(--accent)}.adkbar i.n{background:color-mix(in srgb,var(--accent) 50%,var(--line))}
+.adkbody{flex:1;display:flex;flex-direction:column;justify-content:center;gap:10px;text-align:center;padding:8px 2px}.adkbody .eyebrow{margin:0;font-weight:600;font-size:.88rem;color:var(--accent)}
+.dk{margin:0;font-size:1.3rem;line-height:2.05}.dk.q{font-size:1.18rem;line-height:2.1}.adkbody small{color:var(--muted);font-size:.85rem}
+.adktap{min-height:64px;font-size:1.1rem}.adktap b{font-size:1.35rem;font-variant-numeric:tabular-nums}.adknav{display:flex;justify-content:space-between;gap:4px}.adknav .btn{padding:8px 6px;font-size:.88rem}.adknav .btn:disabled{opacity:.35}
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:8}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:9;background:var(--surface);border-radius:20px 20px 0 0;padding:16px max(16px,env(safe-area-inset-left,0px)) calc(16px + env(safe-area-inset-bottom,0px));max-height:85vh;overflow-y:auto;display:flex;flex-direction:column;gap:14px;max-width:600px;margin:0 auto}
 .emojis{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px}
@@ -424,6 +433,7 @@ const ICON = {
   chevronRight:TI('<path d="M9 6l6 6l-6 6"/>'),
   apple:TI('<path d="M4 11.319c0 3.102 .444 5.319 2.222 7.978c1.351 1.797 3.156 2.247 5.08 .988c.426 -.268 .97 -.268 1.397 0c1.923 1.26 3.728 .809 5.079 -.988c1.778 -2.66 2.222 -4.876 2.222 -7.977c0 -2.661 -1.99 -5.32 -4.444 -5.32c-1.267 0 -2.41 .693 -3.22 1.44a.5 .5 0 0 1 -.672 0c-.809 -.746 -1.953 -1.44 -3.22 -1.44c-2.454 0 -4.444 2.66 -4.444 5.319"/><path d="M7 12c0 -1.47 .454 -2.34 1.5 -3"/><path d="M12 7c0 -1.2 .867 -4 3 -4"/>'),
   cup:TI('<path d="M3 14c.83 .642 2.077 1.017 3.5 1c1.423 .017 2.67 -.358 3.5 -1c.83 -.642 2.077 -1.017 3.5 -1c1.423 -.017 2.67 .358 3.5 1"/><path d="M8 3a2.4 2.4 0 0 0 -1 2a2.4 2.4 0 0 0 1 2"/><path d="M12 3a2.4 2.4 0 0 0 -1 2a2.4 2.4 0 0 0 1 2"/><path d="M3 10h14v5a6 6 0 0 1 -6 6h-2a6 6 0 0 1 -6 -6v-5"/><path d="M16.746 16.726a3 3 0 1 0 .252 -5.555"/>'),
+  glass:TI('<path d="M5 11h14v-3h-14l0 3"/><path d="M17.5 11l-1.5 10h-8l-1.5 -10"/><path d="M6 8v-1a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v1"/><path d="M15 5v-2"/>'),
   pray:TI('<path d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"/><path d="M12 6l-3.293 3.293a1 1 0 0 0 0 1.414l.543 .543c.69 .69 1.81 .69 2.5 0l1 -1a3.182 3.182 0 0 1 4.5 0l2.25 2.25"/><path d="M12.5 15.5l2 2"/><path d="M15 13l2 2"/>'),
   star:TI('<path d="M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873l-6.158 -3.245"/>'),
   milk:TI('<path d="M8 6h8v-2a1 1 0 0 0 -1 -1h-6a1 1 0 0 0 -1 1v2"/><path d="M16 6l1.094 1.759a6 6 0 0 1 .906 3.17v8.071a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2v-8.071a6 6 0 0 1 .906 -3.17l1.094 -1.759"/><path d="M10 16a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M10 10h4"/>'),
@@ -459,8 +469,30 @@ const ICON = {
   openBook:TI('<path d="M10 19h-6a1 1 0 0 1 -1 -1v-14a1 1 0 0 1 1 -1h6a2 2 0 0 1 2 2a2 2 0 0 1 2 -2h6a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-6a2 2 0 0 0 -2 2a2 2 0 0 0 -2 -2"/><path d="M12 5v16"/><path d="M7 7h1"/><path d="M7 11h1"/><path d="M16 7h1"/><path d="M16 11h1"/><path d="M16 15h1"/>')
 };
 /* Display only: saved icons stay emoji. Anything not listed is shown as it was saved, escaped because it can come from a backup. */
-const EMOJI_ICON = {"🕌":"mosque","📿":"beads","📖":"quran","🤲":"pray","☀️":"sun","🌙":"moon","🌅":"sunrise","⭐":"star","🪥":"dental","🦷":"dental","💧":"droplet","🥛":"milk","🥤":"pill","🥗":"salad","🍎":"apple","☕":"cup","💊":"pills","🏋️":"dumbbell","💪":"dumbbell","🏃":"run","🚶":"walk","🧘":"yoga","⚽":"ball","🚴":"bike","🧠":"brain","😴":"bed","🛏️":"bed","📚":"openBook","✍️":"pencil","🎧":"headphones","💻":"laptop","💼":"briefcase","📞":"phone","💰":"coins","🛒":"cart","🧹":"brush","🧺":"laundry","👨‍👩‍👧":"users","❤️":"heart","🎯":"target","✅":"circleCheck","🔥":"flame","🌱":"plant","🚭":"noSmoking","📵":"stopwatch","🧴":"bottle","🪴":"plantPot","🗓️":"calendar","📅":"calendar","🎨":"palette","⏰":"alarm","🚗":"car","🎓":"school","🚀":"rocket","🏠":"home","✨":"sparkles","🌗":"moonStars","🔔":"bell","📷":"camera","🔳":"qrcode","🚿":"bath"};
+const EMOJI_ICON = {"🕌":"mosque","📿":"beads","📖":"quran","🤲":"pray","☀️":"sun","🌙":"moon","🌅":"sunrise","⭐":"star","🪥":"dental","🦷":"dental","💧":"droplet","🥛":"milk","🥤":"glass","🥗":"salad","🍎":"apple","☕":"cup","💊":"pills","🏋️":"dumbbell","💪":"dumbbell","🏃":"run","🚶":"walk","🧘":"yoga","⚽":"ball","🚴":"bike","🧠":"brain","😴":"bed","🛏️":"bed","📚":"openBook","✍️":"pencil","🎧":"headphones","💻":"laptop","💼":"briefcase","📞":"phone","💰":"coins","🛒":"cart","🧹":"brush","🧺":"laundry","👨‍👩‍👧":"users","❤️":"heart","🎯":"target","✅":"circleCheck","🔥":"flame","🌱":"plant","🚭":"noSmoking","📵":"stopwatch","🧴":"bottle","🪴":"plantPot","🗓️":"calendar","📅":"calendar","🎨":"palette","⏰":"alarm","🚗":"car","🎓":"school","🚀":"rocket","🏠":"home","✨":"sparkles","🌗":"moonStars","🔔":"bell","📷":"camera","🔳":"qrcode","🚿":"bath"};
 function ico(e){ const k = Object.hasOwn(EMOJI_ICON, e) ? EMOJI_ICON[e] : null; return k ? ICON[k] : esc(e || "") }
+/* Creatine is saved with the cup emoji: on that item only it shows a capsule. Saved data stays as it is. */
+function icoOf(i){ return i.icon === "🥤" && /كرياتين/.test(i.label || "") ? ICON.pill : ico(i.icon) }
+
+/* Morning and evening adhkar: a short set, one per screen. "n" is how many times, "s" the source.
+   Only Quran and hadith that scholars graded sahih or hasan; don't add or reword without checking the source. */
+const ADHKAR_BOTH = {
+  kursi:{t:"اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ لَهُ مَا فِي السَّمَاوَاتِ وَمَا فِي الْأَرْضِ مَنْ ذَا الَّذِي يَشْفَعُ عِنْدَهُ إِلَّا بِإِذْنِهِ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ وَلَا يُحِيطُونَ بِشَيْءٍ مِنْ عِلْمِهِ إِلَّا بِمَا شَاءَ وَسِعَ كُرْسِيُّهُ السَّمَاوَاتِ وَالْأَرْضَ وَلَا يَئُودُهُ حِفْظُهُمَا وَهُوَ الْعَلِيُّ الْعَظِيمُ", h:"آية الكرسي", s:"البقرة: ٢٥٥", n:1, q:true},
+  quls:{t:"قُلْ هُوَ اللَّهُ أَحَدٌ • اللَّهُ الصَّمَدُ • لَمْ يَلِدْ وَلَمْ يُولَدْ • وَلَمْ يَكُنْ لَهُ كُفُوًا أَحَدٌ\nقُلْ أَعُوذُ بِرَبِّ الْفَلَقِ • مِنْ شَرِّ مَا خَلَقَ • وَمِنْ شَرِّ غَاسِقٍ إِذَا وَقَبَ • وَمِنْ شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِ • وَمِنْ شَرِّ حَاسِدٍ إِذَا حَسَدَ\nقُلْ أَعُوذُ بِرَبِّ النَّاسِ • مَلِكِ النَّاسِ • إِلَٰهِ النَّاسِ • مِنْ شَرِّ الْوَسْوَاسِ الْخَنَّاسِ • الَّذِي يُوَسْوِسُ فِي صُدُورِ النَّاسِ • مِنَ الْجِنَّةِ وَالنَّاسِ", h:"الإخلاص والمعوذتين", s:"رواه أبو داود والترمذي", n:3, q:true},
+  sayyid:{t:"اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَٰهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ لَكَ بِذَنْبِي، فَاغْفِرْ لِي، فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ", h:"سيد الاستغفار", s:"رواه البخاري", n:1},
+  bismillah:{t:"بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ، وَهُوَ السَّمِيعُ الْعَلِيمُ", s:"رواه أبو داود والترمذي", n:3},
+  raditu:{t:"رَضِيتُ بِاللَّهِ رَبًّا، وَبِالْإِسْلَامِ دِينًا، وَبِمُحَمَّدٍ ﷺ نَبِيًّا", s:"رواه أحمد", n:3},
+  subhan:{t:"سُبْحَانَ اللَّهِ وَبِحَمْدِهِ", s:"رواه مسلم", n:100}
+};
+const ADHKAR = {
+  am:[ADHKAR_BOTH.kursi, ADHKAR_BOTH.quls, {t:"اللَّهُمَّ بِكَ أَصْبَحْنَا، وَبِكَ أَمْسَيْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ، وَإِلَيْكَ النُّشُورُ", s:"رواه أبو داود والترمذي", n:1},
+    ADHKAR_BOTH.sayyid, ADHKAR_BOTH.bismillah, ADHKAR_BOTH.raditu, ADHKAR_BOTH.subhan],
+  pm:[ADHKAR_BOTH.kursi, ADHKAR_BOTH.quls, {t:"اللَّهُمَّ بِكَ أَمْسَيْنَا، وَبِكَ أَصْبَحْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ، وَإِلَيْكَ الْمَصِيرُ", s:"رواه أبو داود والترمذي", n:1},
+    ADHKAR_BOTH.sayyid, ADHKAR_BOTH.bismillah, ADHKAR_BOTH.raditu, {t:"أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ", s:"رواه مسلم", n:1}, ADHKAR_BOTH.subhan]
+};
+const ADHKAR_NAME = {am:"أذكار الصباح", pm:"أذكار المساء"};
+/** Which adhkar an item stands for, from its name ("am", "pm" or null). The Android side has the same rule (Adhkar.kt). */
+function adhkarOf(label){ const m = /^[أا]ذكار (الصباح|المساء)$/.exec(String(label || "").trim()); return m ? (m[1] === "الصباح" ? "am" : "pm") : null }
 
 /* ---------- templates ---------- */
 const PACKS = {
@@ -471,7 +503,7 @@ const PACKS = {
   growth:{title:"تطوير نفسي", desc:"قراية وتعلّم", icon:"📚", color:"purple", items:[{label:"قراية", icon:"📚", target:10, unit:"صفحة"},{label:"تعلّم حاجة جديدة", icon:"🧠"}]},
   ramadan:{title:"رمضان", desc:"صيام، تراويح، ختمة", icon:"🌙", color:"amber", items:[{label:"صيام", icon:"🌙"},{label:"سحور", icon:"🥛"},{label:"تراويح", icon:"🕌"},{label:"ورد الختمة", icon:"📖", target:20, unit:"صفحة"},{label:"صدقة", icon:"🤲"}]}
 };
-function mkItem(i){ const o = {id:i.id || uid("i"), label:i.label, icon:i.icon || null, sched:i.sched || null, createdAt:Date.now()}; if(i.target > 1){ o.target = i.target; o.unit = i.unit || "" } return o }
+function mkItem(i){ const o = {id:i.id || uid("i"), label:i.label, icon:i.icon || null, sched:i.sched || null, createdAt:Date.now()}; if(i.target > 1){ o.target = i.target; o.unit = i.unit || "" } const ad = adhkarOf(i.label); if(ad) o.adhkar = ad; return o }
 function mkGroup(o){ return {id:o.id || uid("g"), pack:o.pack || null, kind:o.kind || null, title:o.title, icon:o.icon || null, color:o.color || "night", sched:o.sched || null, createdAt:Date.now(), items:(o.items || []).map(mkItem)} }
 function groupFromPack(key){ const p = PACKS[key]; return mkGroup(Object.assign({}, p, {id: key === "prayers" ? "prayers" : null, pack:key})) }
 
@@ -489,7 +521,7 @@ function defaults(){ return {
   settings:{ name:"", theme:{mode:"dark", accent:"night"}, fajr:{sleepHours:7, bedtime:true, challenge:null}, loc:{name:"القاهرة",lat:30.0444,lng:31.2357},
     prayerNotify:{fajr:true,dhuhr:true,asr:true,maghrib:true,isha:true},
     alarm:{enabled:false,offset:15,code:null,qr:null,method:"code",photo:null},
-    nightly:{enabled:true,time:"22:50"}, brief:{enabled:true,time:"08:00"}, updatesNotify:true, nudges:true, prayerWords:true, analytics:true, weekStart:6,
+    nightly:{enabled:true,time:"22:50"}, brief:{enabled:true,time:"08:00"}, updatesNotify:true, nudges:true, prayerWords:true, adhkar:{am:true, pm:true}, analytics:true, weekStart:6,
     nag:{enabled:true, every:30, max:3} },
   groups:[], days:{}, tasks:{}, meta:{} }; }
 
@@ -505,7 +537,7 @@ function normalize(o){
   const s = o.settings || {};
   o.settings = Object.assign(d.settings, s);
   const fresh = defaults().settings;
-  for(const k of ["theme","loc","prayerNotify","alarm","nightly","brief","nag","fajr"]) o.settings[k] = Object.assign(fresh[k], s[k] || {});
+  for(const k of ["theme","loc","prayerNotify","alarm","nightly","brief","nag","fajr","adhkar"]) o.settings[k] = Object.assign(fresh[k], s[k] || {});
   if((o.v || 0) < 5 && o.settings.theme.accent === "green") o.settings.theme.accent = "night";
   if(!COLORS.includes(o.settings.theme.accent)) o.settings.theme.accent = "night";
   o.settings.fajr.sleepHours = Math.max(5, Math.min(9, +o.settings.fajr.sleepHours || 7));
@@ -526,11 +558,12 @@ function normalize(o){
     if(!g.icon && st) g.icon = st[0];
     if(!g.color) g.color = st ? st[1] : COLORS[i % COLORS.length];
     g.sched = g.kind === "prayers" ? null : validSched(g.sched);
-    g.items.forEach(it => { it.sched = validSched(it.sched); if(typeof it.time !== "string" || !/^\d\d:\d\d$/.test(it.time)) it.time = null; if(it.ring !== true || !it.time) delete it.ring; if(!(it.target > 1)){ delete it.target; delete it.unit } else it.target = Math.min(99, Math.round(it.target)) });
+    g.items.forEach(it => { it.sched = validSched(it.sched); if(typeof it.time !== "string" || !/^\d\d:\d\d$/.test(it.time)) it.time = null; if(it.ring !== true || !it.time) delete it.ring; if(it.adhkar !== "am" && it.adhkar !== "pm"){ const ad = adhkarOf(it.label); if(ad) it.adhkar = ad; else delete it.adhkar } if(!(it.target > 1)){ delete it.target; delete it.unit } else it.target = Math.min(99, Math.round(it.target)) });
   });
   if((o.v || 0) < 3 && o.groups.length) o.onboarded = true;
   if(o.welcomed){ o.onboarded = true; delete o.welcomed }
   o.meta = o.meta && typeof o.meta === "object" ? o.meta : {};
+  if(o.meta.steps !== undefined && (!o.meta.steps || typeof o.meta.steps !== "object" || Array.isArray(o.meta.steps))) delete o.meta.steps;
   o.days = o.days || {}; o.tasks = o.tasks || {}; o.v = 5;
   for(const t of Object.values(o.tasks)){ if(t && t.nag === undefined) t.nag = true; if(t && !TASK_KINDS[t.kind]) t.kind = guessKind(t.text) }
   if(!o.meta.installAt){
@@ -771,7 +804,23 @@ const GOALS = {
   teeth:{label:"غسيل السنان", icon:"🪥", g:"me"}, read:{label:"قراية", icon:"📚", g:"me"}, learn:{label:"تعلّم حاجة جديدة", icon:"🧠", g:"me"},
   social:{label:"سوشيال ميديا أقل", icon:"📵", g:"me"}, family:{label:"أكلّم أهلي", icon:"👨‍👩‍👧", g:"me", sched:{type:"weekly", times:2}}, sadaqa:{label:"صدقة", icon:"🤲", g:"me", sched:{type:"weekly", times:1}}
 };
-function newOb(mode){ return {mode, step:0, name:S.settings.name || "", fajr:"some", fajrAlarm:true, sleep:S.settings.fajr.sleepHours || 7, areas:{}, areaText:{}, areaDays:{work:[0,1,2,3,4], study:[0,1,2,3,4]}, otherName:"", extra:"", prayers:true, faith:{quran:true, am:true, pm:true}, train:0, supps:{}, goals:{water:true, sleep:true}, needPerms:!!A && !(status.notifications && status.exact && status.fullScreen && status.battery)} }
+/* First run: one list to pick from. The detailed questions below stay in the app («ابنيهالي بالأسئلة»). */
+const PICKS = [
+  ["prayers", "🕌", "الصلوات الخمس", o => o.prayers, (o, x) => { o.prayers = x }],
+  ["quran", "📖", "ورد القرآن", o => o.faith.quran, (o, x) => { o.faith.quran = x }],
+  ["adhkar", "📿", "أذكار الصباح والمساء", o => o.faith.am, (o, x) => { o.faith.am = o.faith.pm = x }],
+  ["train", "🏋️", "تمرين", o => o.train > 0, (o, x) => { o.train = x ? 3 : 0 }],
+  ["water", "💧", "شرب مية", o => o.goals.water, (o, x) => { o.goals.water = x }],
+  ["sleep", "😴", "نوم بدري", o => o.goals.sleep, (o, x) => { o.goals.sleep = x }],
+  ["work", "💼", "شغل", o => o.areas.work, (o, x) => { o.areas.work = x }],
+  ["study", "🎓", "مذاكرة", o => o.areas.study, (o, x) => { o.areas.study = x }],
+  ["read", "📚", "قراية", o => o.goals.read, (o, x) => { o.goals.read = x }],
+  ["supps", "💊", "فيتامينات أو أدوية", o => o.supps.vitamins, (o, x) => { o.supps.vitamins = x }],
+  ["teeth", "🪥", "غسيل السنان", o => o.goals.teeth, (o, x) => { o.goals.teeth = x }],
+  ["home", "🏠", "البيت والأسرة", o => o.areas.home, (o, x) => { o.areas.home = x }]
+];
+function newOb(mode){ const o = obAnswers(mode); if(mode === "first"){ o.goals = {}; o.fajrAlarm = null } return o }
+function obAnswers(mode){ return {mode, step:0, name:S.settings.name || "", fajr:"some", fajrAlarm:true, sleep:S.settings.fajr.sleepHours || 7, areas:{}, areaText:{}, areaDays:{work:[0,1,2,3,4], study:[0,1,2,3,4]}, otherName:"", extra:"", prayers:true, faith:{quran:true, am:true, pm:true}, train:0, supps:{}, goals:{water:true, sleep:true}, needPerms:!!A && !(status.notifications && status.exact && status.fullScreen && status.battery)} }
 function obGroups(o){
   const out = [];
   if(o.prayers) out.push(groupFromPack("prayers"));
@@ -814,6 +863,7 @@ function obSky(p){
 }
 const OB_ICON = `<svg class="obicon" viewBox="17 17 74 74" aria-hidden="true"><defs><linearGradient id="obsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1F1A52"/><stop offset=".55" stop-color="#5A3F8C"/><stop offset="1" stop-color="#F29A7B"/></linearGradient></defs><rect x="-10" y="-10" width="128" height="128" fill="#0E1330"/><path d="M38,80 V50 C38,38.5 45.5,30.5 54,25 C62.5,30.5 70,38.5 70,50 V80 Z" fill="url(#obsky)"/><path d="M39,80 A15,15 0 0,1 69,80 Z" fill="#FFB38A" opacity=".3"/><path d="M43,80 A11,11 0 0,1 65,80 Z" fill="#FFB38A"/><path d="M54,38.5 L55.2,41.8 L58.5,43 L55.2,44.2 L54,47.5 L52.8,44.2 L49.5,43 L52.8,41.8 Z" fill="#FFE3C4"/><path d="M38,80 V50 C38,38.5 45.5,30.5 54,25 C62.5,30.5 70,38.5 70,50 V80 Z" fill="none" stroke="#FFD2A8" stroke-width="3" stroke-linejoin="round"/><path d="M34,80 H74" stroke="#FFD2A8" stroke-width="3.5" stroke-linecap="round"/></svg>`;
 function obSteps(o){
+  if(o.mode === "first") return ["start", "pick"].concat(A ? ["alarm"] : [], A && o.fajrAlarm ? ["code", "test"].concat(o.needPerms ? ["perms"] : []) : [], ["ready"]);
   const alarm = A && o.fajrAlarm ? ["how", "code", "test"].concat(o.needPerms ? ["perms"] : []) : [];
   const areas = Object.keys(AREAS).filter(x => o.areas[x]).map(x => "area:" + x);
   return ["welcome", "name", "fajr", "sleep", "bedtime"].concat(A ? ["alarm"] : [], alarm, ["life"], areas, ["prayers", "train", "supps", "goals", "review"]);
@@ -824,14 +874,29 @@ function obAuto(){ const s = ob.step; clearTimeout(obT); obT = setTimeout(() => 
 function obHTML(){
   const o = ob, steps = obSteps(o), N = steps.length, step = Math.min(o.step, N - 1), k = steps[step];
   const p = step / (N - 1), [sky1, sky2] = obSky(p), light = p >= .8;
-  const opt = (act, v, on, e, label, small) => `<button class="opt${on ? " on" : ""}" data-act="${act}" data-v="${v}" aria-pressed="${!!on}">${e ? `<span class="e" aria-hidden="true">${ico(e)}</span>` : ""}<span class="t">${label}${small ? `<small>${small}</small>` : ""}</span></button>`;
+  const opt = (act, v, on, e, label, small) => `<button class="opt${on ? " on" : ""}" data-act="${act}" data-v="${v}" aria-pressed="${!!on}">${e ? `<span class="e" aria-hidden="true">${e === "💊c" ? ICON.pill : ico(e)}</span>` : ""}<span class="t">${label}${small ? `<small>${small}</small>` : ""}</span></button>`;
   const head = (eyebrow, title) => `${eyebrow ? `<p class="eyebrow">${eyebrow}</p>` : ""}<h1>${title}</h1>`;
   const hint = t => `<p class="hint">${t}</p>`;
   const auto = `<p class="hint center">اختار، وهننقلك للسؤال اللي بعده على طول</p>`;
   const next = `<button class="btn wide" data-act="ob-next">التالي</button>`;
   const FAJR = "نبدأ بالأهم: الفجر", HEALTH = "الرياضة والصحة";
   let body = "", nav = next;
-  if(k === "welcome"){
+  if(k === "start"){
+    body = `<div class="obhello">${OB_ICON}<h1>أهلاً بيك في يومي</h1><p class="tag-line">${TAGLINE}</p>
+      <p class="lead">صلاتك وأذكارك وعاداتك ومهامك في مكان واحد. اختار اللي يهمك، ونبدأ على طول.</p>
+      <input id="ob-name" class="inp big" data-input="ob-name" value="${esc(o.name)}" placeholder="اسمك (اختياري)" maxlength="30" autocomplete="off" aria-label="اسمك"></div>`;
+    nav = `<button class="btn wide" data-act="ob-next">يلا</button><button class="btn link" data-act="ob-empty">ابدأ بصفحة فاضية</button>`
+      + (GC ? hint("بياناتك بتفضل على جهازك. التطبيق بيعدّ بس عدد المستخدمين من غير أي معلومة عنك، وتقدر تقفل ده من الإعدادات.") : "");
+  } else if(k === "pick"){
+    body = head("", "عاوز تتابع إيه؟") + hint("اختار اللي يهمك دلوقتي بس. الباقي تضيفه وقت ما تحب.")
+      + `<div class="opts picks">${PICKS.map(([x, e, l, get]) => opt("ob-pick", x, get(o), e, l)).join("")}</div>`;
+  } else if(k === "alarm" && o.mode === "first"){
+    body = head("", "منبه فجر بيقوّمك بجد") + `<ol class="how steps">
+        <li><span aria-hidden="true">${ICON.alarm}</span><div><strong>بيرن قبل الفجر، ومفيهوش snooze</strong></div></li>
+        <li><span aria-hidden="true">${ICON.bath}</span><div><strong>بيسكت لما تقوم تمسح كود في الحمام</strong><p>زي باركود معجون السنان.</p></div></li></ol>
+      <div class="opts one">${opt("ob-alarm", "1", o.fajrAlarm === true, "⏰", "جهّزه دلوقتي", "تسجّل الكود وتجرّبه")}${opt("ob-alarm", "0", o.fajrAlarm === false, "", "بعدين", "هتلاقيه في كارت الفجر")}</div>`;
+    nav = "";
+  } else if(k === "welcome"){
     body = `<div class="obhello">${OB_ICON}<h1>${o.mode === "rebuild" ? "نبني مساحتك من جديد" : "أهلاً بيك في يومي"}</h1><p class="tag-line">${TAGLINE}</p>
       ${o.mode === "rebuild" ? "" : `<p class="lead">${A ? "يومي بيصحّيك للفجر بمنبه مش بيسكت غير لما تقوم من السرير وتمسح كود متعلّق في الحمام، ويتابع معاك باقي يومك." : "يومي بيساعدك تصحى للفجر وتحافظ عليه، ويتابع معاك باقي يومك."}</p>`}
       ${hint("هسألك كام سؤال سريع، وبعدها أبنيلك مساحة على مقاسك. كل حاجة تقدر تغيّرها بعدين.")}</div>`;
@@ -885,11 +950,21 @@ function obHTML(){
     body = head(HEALTH, "بتتمرن كام يوم في الأسبوع؟") + `<div class="chips">${[0,1,2,3,4,5,6].map(n => `<button class="chip${o.train === n ? " on" : ""}" data-act="ob-train" data-v="${n}" aria-pressed="${o.train === n}">${n ? ar(n) : "مش بتمرن"}</button>`).join("")}</div>`
       + (o.train ? hint(`التمرين هيتحسب «${ar(o.train)} مرات في الأسبوع»، في أي أيام تختارها. مش هيقولك إنك قصّرت في يوم الراحة.`) : "");
   } else if(k === "supps"){
-    body = head(HEALTH, "بتاخد مكملات أو أدوية بانتظام؟") + `<div class="opts one">${Object.entries(SUPPS).map(([x,v]) => opt("ob-supp", x, o.supps[x], v[1], v[0])).join("")}</div>`;
+    body = head(HEALTH, "بتاخد مكملات أو أدوية بانتظام؟") + `<div class="opts one">${Object.entries(SUPPS).map(([x,v]) => opt("ob-supp", x, o.supps[x], x === "creatine" ? "💊c" : v[1], v[0])).join("")}</div>`;
   } else if(k === "goals"){
     body = head("", "عاوز تبني إيه كمان؟") + hint("اختار اللي يهمك بس. الأقل أحسن من الكتير في الأول.")
       + `<div class="opts">${Object.entries(GOALS).map(([x,v]) => opt("ob-goal", x, o.goals[x], v.icon, v.label)).join("")}</div>
       <label class="lbl" for="ob-extra">عادات تانية بكلامك</label><textarea id="ob-extra" class="own" rows="3" data-input="ob-extra" placeholder="مثلاً:\nأقرا ١٠ صفحات\nمن غير سكر">${esc(o.extra)}</textarea>${hint("كل عادة في سطر.")}`;
+  } else if(k === "ready"){
+    const gs = obGroups(o), rem = [];
+    if(o.prayers) rem.push("كل صلاة في وقتها");
+    else rem.push("صلاة الفجر في وقتها");
+    if(o.faith.am) rem.push("أذكار الصباح بعد الفجر، والمساء بعد العصر");
+    rem.push("ملخص الصبح، ومراجعة قصيرة بالليل");
+    body = head("", `مساحتك جاهزة${o.name ? " يا "+esc(o.name) : ""}`)
+      + `<section class="card"><div class="review">${gs.map(g => `<div class="rg" style="${cvar(g.color)}"><span class="gicon" aria-hidden="true">${ico(g.icon)}</span><div><strong>${esc(g.title)}</strong><p>${g.items.map(i => esc(i.label)).join("، ")}</p></div></div>`).join("")}</div></section>`
+      + (A ? `<section class="card"><div class="head"><h2><span class="ii" aria-hidden="true">${ICON.bell}</span> هنفكّرك بـ</h2></div><ul class="remlist">${rem.map(r => `<li>${r}</li>`).join("")}</ul>${hint("وتقدر تقفل أي واحد فيهم من الإعدادات.")}</section>` : "");
+    nav = `<button class="btn wide" data-act="ob-finish" data-v="add">يلا نبدأ</button>`;
   } else {
     const gs = obGroups(o);
     const fajrLine = `<div class="obfajr"><span class="gicon" aria-hidden="true">${ICON.sunrise}</span><div><strong>الفجر</strong><p>${A && o.fajrAlarm ? (S.settings.alarm.code || S.settings.alarm.photo ? "منبه بيصحّيك · " : "منبه بيصحّيك (سجّل الكود من الإعدادات) · ") : ""}تذكير تنام ${ar(o.sleep)} ساعات · سلسلة وتحدّي ٤٠ يوم</p></div></div>`;
@@ -900,7 +975,7 @@ function obHTML(){
       : `<div class="navrow"><button class="btn ghost" data-act="ob-back">رجوع</button><button class="btn" data-act="ob-finish" data-v="add">يلا نبدأ</button></div>`;
   }
   const top = step ? `<div class="obtop"><button class="iconbtn" data-act="ob-back" aria-label="رجوع">${ICON.back}</button><div class="obbar" role="progressbar" aria-label="التقدّم" aria-valuemin="0" aria-valuemax="${N - 1}" aria-valuenow="${step}"><i style="width:${Math.round(p * 100)}%"></i></div></div>` : "";
-  return `<div class="ob ${light ? "light" : "dark"}${k === "welcome" ? " hello" : ""}" data-step="${k}" style="--sky1:${sky1};--sky2:${sky2}">${top}<div class="obbody">${body}</div><div class="obnav">${nav}</div></div>`;
+  return `<div class="ob ${light ? "light" : "dark"}${k === "welcome" || k === "start" ? " hello" : ""}" data-step="${k}" style="--sky1:${sky1};--sky2:${sky2}">${top}<div class="obbody">${body}</div><div class="obnav">${nav}</div></div>`;
 }
 
 /* ---------- today ---------- */
@@ -918,7 +993,7 @@ function tileHTML(g, i, on, pt){
     act = "fajr-open"; attrs = `data-k="${keyOf(sel)}"`;
     const fs = fajrState(keyOf(sel)); if(fs) sub = FAJR_S[fs][1].replace("صليته ", "");
   }
-  const top = i.icon ? `<span class="emo" aria-hidden="true">${ico(i.icon)}</span><span class="badge">${ICON.check}</span>` : `<span class="mark">${ICON.check}</span>`;
+  const top = i.icon ? `<span class="emo" aria-hidden="true">${icoOf(i)}</span><span class="badge">${ICON.check}</span>` : `<span class="mark">${ICON.check}</span>`;
   return `<button class="tile${on ? " on" : ""}${met ? " met" : ""}" style="${cvar(color)}" data-act="${act}" ${attrs} aria-pressed="${on}">${top}<span class="lb">${esc(i.label || "بند")}</span>${sub ? `<small>${esc(sub)}</small>` : ""}${extra}</button>`;
 }
 function itemById(id){ for(const g of S.groups) for(const i of g.items) if(i.id === id) return i; return null }
@@ -935,6 +1010,59 @@ function dayCounts(d){
   return {total, done};
 }
 
+/* ---------- adhkar ---------- */
+/** The adhkar whose time it is: morning until Asr, evening after it (and after midnight, until the day ends). */
+function adhkarNow(){
+  const now = new Date(); if(now.getHours() < CUT) return "pm";
+  const cal = new Date(); cal.setHours(12,0,0,0);
+  return now < atHM(cal, ptimes(cal).asr) ? "am" : "pm";
+}
+function adhkarItem(w){ for(const g of S.groups) for(const i of g.items) if(i.adhkar === w) return i; return null }
+function adhkarRow(g, rec){
+  if(keyOf(sel) !== keyOf(today)) return "";
+  const w = adhkarNow(), i = g.items.find(x => x.adhkar === w);
+  if(!i || rec[i.id] || !scheduledOn(schedOf(g, i), sel)) return "";
+  return `<button class="readrow" data-act="adk-open" data-v="${w}"><span class="ii" aria-hidden="true">${ICON.openBook}</span><span class="t">اقرا ${ADHKAR_NAME[w]}<small>${ar(ADHKAR[w].length)} أذكار قصيرة، واحد واحد</small></span>${ICON.chevronLeft}</button>`;
+}
+/* Where the reader stopped, so closing it by mistake doesn't start over. Not saved: it is only for now. */
+let adk = {key:"", n:0, c:0};
+function adhkarOpen(w){
+  const key = keyOf(today)+w; if(adk.key !== key) adk = {key, n:0, c:0};
+  sheet = {type:"adhkar", w};
+}
+function adhkarDone(w){
+  const i = adhkarItem(w), k = keyOf(today), d = S.days[k] || (S.days[k] = {date:k, checks:{}}); d.checks = d.checks || {};
+  if(i){ d.checks[i.id] = true; if(i.target > 1){ d.counts = d.counts || {}; d.counts[i.id] = i.target } }
+  adk = {key:"", n:0, c:0}; sheet = null; save(true); render(); toast("تقبّل الله 🤍");
+}
+function adhkarSheetHTML(){
+  const w = sheet.w, list = ADHKAR[w], N = list.length, n = Math.min(adk.n, N - 1), a = list[n];
+  return `<div class="scrim" data-act="sheet-close"></div><div class="sheet adk" role="dialog" aria-label="${ADHKAR_NAME[w]}">
+    <div class="head"><h2>${ADHKAR_NAME[w]}</h2><button class="btn sm ghost" data-act="sheet-close">قفل</button></div>
+    <div class="adkbar" role="progressbar" aria-label="التقدّم" aria-valuemin="0" aria-valuemax="${N}" aria-valuenow="${n}">${list.map((_, i) => `<i class="${i < n ? "d" : i === n ? "n" : ""}"></i>`).join("")}</div>
+    <div class="adkbody">${a.h ? `<p class="eyebrow">${a.h}</p>` : ""}${a.t.split("\n").map(p => `<p class="dk${a.q ? " q" : ""}">${p}</p>`).join("")}<small>${a.s}</small></div>
+    <button class="btn wide adktap" data-act="adk-tap">${a.n > 1 ? `<b>${ar(adk.c)}</b> من ${ar(a.n)}` : n === N - 1 ? "قلته، وخلصت" : "قلته"}</button>
+    <div class="adknav"><button class="btn link" data-act="adk-prev"${n ? "" : " disabled"}>اللي قبله</button>${n < N - 1 ? `<button class="btn link" data-act="adk-skip">اللي بعده</button>` : ""}<button class="btn link" data-act="adk-done">قلتهم كلهم ✓</button></div>
+  </div>`;
+}
+
+/* ---------- one next step a day (after the short onboarding) ---------- */
+const trainItem = () => { for(const g of S.groups) for(const i of g.items) if(i.icon === "🏋️" && i.sched && i.sched.type === "weekly") return i; return null };
+const STEPS = [
+  {id:"city", when:() => hasPrayers() && S.settings.loc.name === "القاهرة", t:"المواقيت محسوبة على القاهرة. انت في مدينة تانية؟",
+    b:`<button class="btn sm" data-act="step-go" data-v="city">غيّر المدينة</button><button class="btn sm ghost" data-act="step-ok" data-v="city">أنا في القاهرة</button>`},
+  {id:"train", when:() => !!trainItem(), t:"بتتمرن كام يوم في الأسبوع؟",
+    b:[2,3,4,5,6].map(n => `<button class="chip" data-act="step-train" data-v="${n}">${ar(n)}</button>`).join("")},
+  {id:"own", when:() => S.groups.some(g => ["💼","🎓","🏠"].includes(g.icon)), t:"حطينالك اقتراحات في الأقسام. تحب تكتب حاجاتك انت؟",
+    b:`<button class="btn sm" data-act="step-go" data-v="own">اكتبها</button><button class="btn sm ghost" data-act="step-ok" data-v="own">كده تمام</button>`}
+];
+function stepHTML(){
+  const st = S.meta.steps; if(!st || Object.values(st).includes(keyOf(today))) return "";
+  const s = STEPS.find(x => !st[x.id] && x.when()); if(!s) return "";
+  return `<section class="card step" aria-label="خطوة سريعة"><p>${s.t}</p><div class="chips">${s.b}</div></section>`;
+}
+function stepDone(id){ if(!S.meta.steps) S.meta.steps = {}; S.meta.steps[id] = keyOf(today); save(true) }
+
 function todayHTML(){
   const k = keyOf(sel), rec = (S.days[k] || {}).checks || {};
   const pt = hasPrayers() ? ptimes(sel) : {};
@@ -947,7 +1075,7 @@ function todayHTML(){
     const c = req.filter(i => rec[i.id]).length, n = req.length;
     const cols = g.kind === "prayers" && vis.length === 5 ? " cols5" : "";
     const offRow = off.length ? `<div class="offrow"><span class="hint">${vis.length ? "مش مطلوب النهارده:" : "إجازة النهارده. لو عملت حاجة علّم عليها:"}</span>${off.map(i => `<button class="offchip${rec[i.id] ? " on" : ""}" style="${cvar(i.color || g.color)}" data-act="toggle" data-id="${esc(i.id)}" aria-pressed="${!!rec[i.id]}">${rec[i.id] ? "✓ " : ""}${esc(i.label)}</button>`).join("")}</div>` : "";
-    return `<section class="card" style="${cvar(g.color)}"><div class="head"><div class="gtitle">${g.icon ? `<span class="gicon" aria-hidden="true">${ico(g.icon)}</span>` : ""}<h2>${esc(g.title || "قسم")}</h2></div>${n ? `<span class="count${c === n ? " full" : ""}">${ar(c)} / ${ar(n)}</span>` : ""}</div>${vis.length ? `<div class="tiles${cols}">${vis.map(i => tileHTML(g, i, !!rec[i.id], pt)).join("")}</div>` : ""}${offRow}</section>`;
+    return `<section class="card" style="${cvar(g.color)}"><div class="head"><div class="gtitle">${g.icon ? `<span class="gicon" aria-hidden="true">${ico(g.icon)}</span>` : ""}<h2>${esc(g.title || "قسم")}</h2></div>${n ? `<span class="count${c === n ? " full" : ""}">${ar(c)} / ${ar(n)}</span>` : ""}</div>${vis.length ? `<div class="tiles${cols}">${vis.map(i => tileHTML(g, i, !!rec[i.id], pt)).join("")}</div>` : ""}${adhkarRow(g, rec)}${offRow}</section>`;
   }).join("");
 
   const name = S.settings.name;
@@ -974,10 +1102,10 @@ function todayHTML(){
   const dsub = sel.toLocaleDateString("ar-EG",{weekday:"short",day:"numeric",month:"long"});
 
   const emptyGroups = S.groups.every(g => !g.items.length);
-  const startCard = emptyGroups ? `<section class="card"><h2>مساحتك فاضية</h2><p class="hint">ضيف عاداتك وأهدافك، أو جاوب على ٥ أسئلة وأنا أبنيهالك.</p><button class="btn wide" data-act="ob-start">ابنيهالي بالأسئلة</button><button class="btn ghost wide" data-act="edit">هبنيها بنفسي</button></section>` : "";
+  const startCard = emptyGroups ? `<section class="card"><h2>مساحتك فاضية</h2><p class="hint">ضيف عاداتك وأهدافك، أو جاوب على كام سؤال وأنا أبنيهالك.</p><button class="btn wide" data-act="ob-start">ابنيهالي بالأسئلة</button><button class="btn ghost wide" data-act="edit">هبنيها بنفسي</button></section>` : "";
 
   return `<header class="top"><div><h1>${greet}</h1><p class="sub">${total ? ar(done)+" من "+ar(total)+" "+(diff === 0 ? "النهارده" : "في اليوم ده") : TAGLINE}</p></div><div class="acts"><button class="iconbtn" data-act="reports" aria-label="التقارير">${ICON.chart}</button><button class="iconbtn" data-act="edit" aria-label="عدّل البنود">${ICON.edit}</button><button class="iconbtn" data-act="settings" aria-label="الإعدادات">${ICON.gear}</button></div></header>
-  ${banners}${pbar}
+  ${banners}${pbar}${stepHTML()}
   ${emptyGroups ? "" : `<div class="datebar"><button data-act="prev" aria-label="اليوم اللي قبله">${ICON.chevronRight}</button><div class="datelabel"><strong>${dlabel}</strong><span>${dsub}</span></div><button data-act="next" aria-label="اليوم اللي بعده"${diff<=0?" disabled":""}>${ICON.chevronLeft}</button></div>`}
   ${startCard}${groups}${tasksHTML()}`;
 }
@@ -1037,7 +1165,7 @@ function groupEditor(g){
   const isP = g.kind === "prayers";
   const items = g.items.map(i => {
     const own = i.sched ? schedText(i.sched) : (g.sched ? "زي القسم: "+schedText(g.sched) : "");
-    return `<div class="ie"><button class="pickbtn" style="${cvar(i.color || g.color)}" data-act="sheet-item" data-g="${esc(g.id)}" data-i="${esc(i.id)}" aria-label="شكل ومواعيد ${esc(i.label)}">${i.icon ? ico(i.icon) : "●"}</button><input class="inp" data-input="item-label" data-g="${esc(g.id)}" data-i="${esc(i.id)}" value="${esc(i.label)}" aria-label="اسم البند" maxlength="40">${isP ? `<span class="hint">${fmt12(ptimes(today)[i.id] || "")}</span>` : `<input type="time" class="inp time" data-input="item-time" data-g="${esc(g.id)}" data-i="${esc(i.id)}" value="${esc(i.time || "")}" aria-label="معاد تذكير ${esc(i.label)}">`}<button class="iconbtn sm" data-act="item-del" data-g="${esc(g.id)}" data-i="${esc(i.id)}" aria-label="امسح ${esc(i.label)}">${confirmDel === i.id ? "؟" : ICON.x}</button>${!isP && own ? `<button class="sched" data-act="sheet-item" data-g="${esc(g.id)}" data-i="${esc(i.id)}"><span class="ii" aria-hidden="true">${ICON.calendar}</span> ${esc(own)}</button>` : ""}</div>`;
+    return `<div class="ie"><button class="pickbtn" style="${cvar(i.color || g.color)}" data-act="sheet-item" data-g="${esc(g.id)}" data-i="${esc(i.id)}" aria-label="شكل ومواعيد ${esc(i.label)}">${i.icon ? icoOf(i) : "●"}</button><input class="inp" data-input="item-label" data-g="${esc(g.id)}" data-i="${esc(i.id)}" value="${esc(i.label)}" aria-label="اسم البند" maxlength="40">${isP ? `<span class="hint">${fmt12(ptimes(today)[i.id] || "")}</span>` : `<input type="time" class="inp time" data-input="item-time" data-g="${esc(g.id)}" data-i="${esc(i.id)}" value="${esc(i.time || "")}" aria-label="معاد تذكير ${esc(i.label)}">`}<button class="iconbtn sm" data-act="item-del" data-g="${esc(g.id)}" data-i="${esc(i.id)}" aria-label="امسح ${esc(i.label)}">${confirmDel === i.id ? "؟" : ICON.x}</button>${!isP && own ? `<button class="sched" data-act="sheet-item" data-g="${esc(g.id)}" data-i="${esc(i.id)}"><span class="ii" aria-hidden="true">${ICON.calendar}</span> ${esc(own)}</button>` : ""}</div>`;
   }).join("");
   return `<section class="card ge" style="${cvar(g.color)}"><div class="ge-head"><button class="pickbtn" data-act="sheet-group" data-g="${esc(g.id)}" aria-label="شكل ومواعيد القسم">${g.icon ? ico(g.icon) : "●"}</button><input class="inp" data-input="grp-title" data-g="${esc(g.id)}" value="${esc(g.title)}" aria-label="اسم القسم" maxlength="40"><button class="btn sm danger" data-act="grp-del" data-g="${esc(g.id)}">${confirmDel === g.id ? "متأكد؟" : "امسح"}</button></div>
     ${isP ? `<p class="hint">المواقيت بتتحسب لوحدها. امسح أي صلاة مش عاوز تتابعها هنا.</p>` : (g.sched ? `<p class="hint"><span class="ii" aria-hidden="true">${ICON.calendar}</span> القسم ده: ${esc(schedText(g.sched))}</p>` : "")}
@@ -1095,7 +1223,7 @@ function histSheetHTML(){
   if(weekly){ const seen = {}; all.forEach(d => { const k = keyOf(weekStartOf(d)); if(seen[k] !== undefined) return; seen[k] = 1; const ws = weekStartOf(d); const we = new Date(ws); we.setDate(we.getDate()+6); if(we > end) return; weeks++; if(weekCount(i.id, ws) >= s.times) weeksMet++ }) }
   const mStart = new Date(today.getFullYear(), today.getMonth(), 1, 12); const m = computeReport(mStart, today).items.find(r => r.i.id === i.id);
   return `<div class="scrim" data-act="sheet-close"></div><div class="sheet" role="dialog" aria-label="${esc(i.label)}" style="${cvar(i.color || g.color)}">
-    <div class="head"><h2>${i.icon ? `<span class="ii" aria-hidden="true">${ico(i.icon)}</span> ` : ""}${esc(i.label)}</h2><button class="btn sm ghost" data-act="sheet-close">قفل</button></div>
+    <div class="head"><h2>${i.icon ? `<span class="ii" aria-hidden="true">${icoOf(i)}</span> ` : ""}${esc(i.label)}</h2><button class="btn sm ghost" data-act="sheet-close">قفل</button></div>
     <p class="hint">${esc(schedText(s))}${i.target > 1 ? " · الهدف "+ar(i.target)+" "+esc(i.unit || "") : ""}</p>
     <div class="heat" role="img" aria-label="آخر ١٢ أسبوع">${cells.join("")}</div>
     <div class="legend"><span><i class="d"></i>اتعمل</span><span><i></i>ماتعملش</span>${weekly ? "" : `<span><i class="o"></i>مش مطلوب</span>`}</div>
@@ -1109,6 +1237,7 @@ function sheetHTML(){
   if(sheet.type === "task") return taskSheetHTML();
   if(sheet.type === "fajr") return fajrSheetHTML();
   if(sheet.type === "hist") return histSheetHTML();
+  if(sheet.type === "adhkar") return adhkarSheetHTML();
   if(sheet.type === "news" || sheet.type === "update") return newsSheetHTML();
   const g = findG(sheet.g); if(!g) return "";
   const isItem = !!sheet.i;
@@ -1251,7 +1380,7 @@ function reportsHTML(){
       <div class="insights"><div><small>في وقته</small><b>${ar(ontime.length)}</b></div><div><small>في المسجد</small><b>${ar(mosque)}</b></div><div><small>أطول سلسلة</small><b>${ar(best)}</b></div>${avg !== null ? `<div><small>متوسط صحيانك</small><b>${fmt12(pad(Math.floor(avg/60))+":"+pad(avg%60))}</b></div>` : ""}</div></section>`;
   }
   const groupsHTML = R.groups.map(G => `<div class="ritem" style="${cvar(G.g.color)}"><span class="nm">${G.g.icon ? `<span class="ii" aria-hidden="true">${ico(G.g.icon)}</span>` : ""} <strong>${esc(G.g.title)}</strong></span><span class="pc">${pctTxt(G.pct)}</span><div class="meter"><span style="width:${Math.round(G.pct*100)}%"></span></div></div>`).join("");
-  const itemsHTML = sorted.map(x => `<button class="ritem click" data-act="hist" data-g="${esc(x.g.id)}" data-i="${esc(x.i.id)}" style="${cvar(x.i.color || x.g.color)}"><span class="nm">${x.i.icon ? `<span class="ii" aria-hidden="true">${ico(x.i.icon)}</span>` : ""} ${esc(x.i.label)}</span><span class="pc">${pctTxt(x.pct)}</span><div class="meter"><span style="width:${Math.round(x.pct*100)}%"></span></div><small>${ar(x.done)} من ${ar(x.req)}${x.weekly ? " (هدف أسبوعي)" : ""}${!x.weekly && x.streak >= 2 ? " · سلسلة "+ar(x.streak) : ""}</small></button>`).join("");
+  const itemsHTML = sorted.map(x => `<button class="ritem click" data-act="hist" data-g="${esc(x.g.id)}" data-i="${esc(x.i.id)}" style="${cvar(x.i.color || x.g.color)}"><span class="nm">${x.i.icon ? `<span class="ii" aria-hidden="true">${icoOf(x.i)}</span>` : ""} ${esc(x.i.label)}</span><span class="pc">${pctTxt(x.pct)}</span><div class="meter"><span style="width:${Math.round(x.pct*100)}%"></span></div><small>${ar(x.done)} من ${ar(x.req)}${x.weekly ? " (هدف أسبوعي)" : ""}${!x.weekly && x.streak >= 2 ? " · سلسلة "+ar(x.streak) : ""}</small></button>`).join("");
 
   return head + `<section class="card"><h3>${shortDate(R.start)} – ${shortDate(R.end)}</h3><div class="kpi"><strong>${pctTxt(R.pct)}</strong><span class="hint">${ar(R.done)} من ${ar(R.req)} اتعمل</span>${delta !== null ? `<span class="delta ${delta >= 0 ? "up" : "down"}">${delta >= 0 ? "↑" : "↓"} ${ar(Math.abs(delta))} نقطة عن الفترة اللي قبلها</span>` : ""}</div>${chart}</section>
   ${fajrCard}
@@ -1345,6 +1474,10 @@ function settingsHTML(){
     ${A ? `<h3>إشعار عند الأذان</h3><div class="chips">${PRAYERS.filter(p => trackedPrayers().has(p)).map(p => `<button class="chip${s.prayerNotify[p] ? " on" : ""}" data-act="pn" data-p="${p}" aria-pressed="${!!s.prayerNotify[p]}">${PN[p]}</button>`).join("")}</div><p class="hint">الإشعار فيه زرار «صليت ✓» يعلّم عليها من غير ما تفتح التطبيق.</p>` : ""}
     <div class="row"><span>آية أو حديث بعد كل صلاة</span>${sw("prayer-words", s.prayerWords, "آية أو حديث بعد كل صلاة")}</div>`
     : `<p class="hint">مش ظاهرة لأن مفيش قسم صلوات في مساحتك.</p><button class="btn ghost wide" data-act="add-pack" data-k="prayers">ضيف قسم الصلوات</button>`}</section>
+
+  ${A && (adhkarItem("am") || adhkarItem("pm")) ? `<section class="card" id="sec-adhkar"><h2>تذكير الأذكار</h2>
+    ${["am","pm"].filter(adhkarItem).map(w => `<div class="row"><span><span class="ii" aria-hidden="true">${w === "am" ? ICON.sun : ICON.moon}</span> ${ADHKAR_NAME[w]}</span>${sw("adk-"+w, s.adhkar[w], "تذكير "+ADHKAR_NAME[w])}</div>`).join("")}
+    <p class="hint">الصباح: إشعار من غير صوت بعد الفجر بنص ساعة. المساء: بعد العصر بنص ساعة. ولو علّمت إنك قلتها مش هيوصلك حاجة. عاوز معاد تاني؟ حطه للبند نفسه من زرار القلم.</p></section>` : ""}
 
   ${A ? `<section class="card" id="sec-nag"><div class="head"><h2>إعادة التذكير</h2>${sw("nag-enabled", nag.enabled, "إعادة التذكير")}</div>
     <p class="hint">لو جالك تذكير لبند أو تاسك ومعلّمتش إنه خلص، هيفكّرك تاني.</p>
@@ -1558,6 +1691,7 @@ function onClick(e){
     case "ob-sleep": ob.sleep = +v; render(); obAuto(); break;
     case "ob-back": clearTimeout(obT); ob.step = Math.max(0, ob.step - 1); render(); window.scrollTo(0,0); break;
     case "ob-cancel": ob = null; render(); break;
+    case "ob-pick": { const p = PICKS.find(x => x[0] === v); if(p){ p[4](ob, !p[3](ob)); render() } break }
     case "ob-area": ob.areas[v] = !ob.areas[v]; if(ob.areas[v] && !ob.areaDays[v]) ob.areaDays[v] = [0,1,2,3,4]; render(); break;
     case "ob-day": { const d = +v, x = b.dataset.k, cur = ob.areaDays[x] || []; ob.areaDays[x] = cur.includes(d) ? cur.filter(y => y !== d) : cur.concat(d); render(); break }
     case "ob-prayers": ob.prayers = !ob.prayers; render(); break;
@@ -1569,16 +1703,30 @@ function onClick(e){
       const n = $("#ob-name"); if(n) ob.name = n.value.trim().slice(0,30);
       if(ob.name) S.settings.name = ob.name;
       const gs = act === "ob-empty" ? [] : obGroups(ob);
-      const fl = ob.fajr;
       if(act !== "ob-empty"){ S.settings.fajr.sleepHours = ob.sleep; if(A && ob.fajrAlarm) S.settings.alarm.enabled = true }
       if(v === "replace") S.groups = gs;
       else { gs.forEach(g => { if(g.kind === "prayers" && hasPrayers()) return; if(findG(g.id)) g.id = uid("g"); S.groups.push(g) }) }
       const first = !S.onboarded;
+      if(first && gs.length) S.meta.steps = {};
       S.onboarded = true; ob = null; view = "today"; ptCache = {}; save(true); render(); window.scrollTo(0,0);
-      if(first){ ping("/start/"+(gs.length ? "smart" : "empty")); ping("/fajr/"+fl); gs.forEach(g => ping("/group/"+(g.pack || g.icon || "custom"))) }
+      if(first){ ping("/start/"+(gs.length ? "smart" : "empty")); gs.forEach(g => ping("/group/"+(g.pack || g.icon || "custom"))) }
       if(A && !status.notifications && gs.length) A.requestNotifications();
       break;
     }
+    /* adhkar reader: taps redraw the sheet only, so counting to 100 stays quick */
+    case "adk-open": flush(); adhkarOpen(v === "pm" ? "pm" : "am"); render(); break;
+    case "adk-tap": {
+      const list = ADHKAR[sheet.w], a = list[adk.n]; adk.c++;
+      if(adk.c >= a.n){ if(adk.n === list.length - 1){ adhkarDone(sheet.w); break } adk.n++; adk.c = 0 }
+      sheetRoot.innerHTML = sheetHTML(); break;
+    }
+    case "adk-skip": adk.n = Math.min(ADHKAR[sheet.w].length - 1, adk.n + 1); adk.c = 0; sheetRoot.innerHTML = sheetHTML(); break;
+    case "adk-prev": adk.n = Math.max(0, adk.n - 1); adk.c = 0; sheetRoot.innerHTML = sheetHTML(); break;
+    case "adk-done": adhkarDone(sheet.w); break;
+    /* next step */
+    case "step-ok": stepDone(v); render(); break;
+    case "step-go": stepDone(v); if(v === "city") go("settings", "sec-prayer"); else go("edit"); break;
+    case "step-train": { const it = trainItem(); if(it) it.sched = {type:"weekly", times:Math.max(1, Math.min(6, +v || 3))}; stepDone("train"); render(); toast("اتظبط: "+ar(+v)+" مرات في الأسبوع"); break }
     /* today */
     case "toggle": {
       const k = keyOf(sel); const d = S.days[k] || (S.days[k] = {date:k, checks:{}}); d.checks = d.checks || {};
@@ -1715,6 +1863,8 @@ function onClick(e){
       break;
     }
     case "brief-enabled": S.settings.brief.enabled = !S.settings.brief.enabled; save(true); render(); break;
+    case "adk-am": S.settings.adhkar.am = !S.settings.adhkar.am; save(true); render(); break;
+    case "adk-pm": S.settings.adhkar.pm = !S.settings.adhkar.pm; save(true); render(); break;
     case "updates-notify": S.settings.updatesNotify = !S.settings.updatesNotify; save(true); render(); break;
     case "nightly-enabled": S.settings.nightly.enabled = !S.settings.nightly.enabled; save(true); render(); break;
     case "analytics": S.settings.analytics = !S.settings.analytics; save(true); render(); break;
@@ -1801,13 +1951,19 @@ document.addEventListener("visibilitychange", () => { if(document.visibilityStat
 document.addEventListener("keydown", e => { if(e.key === "Escape" && sheet){ sheet = null; render() } });
 
 /* ---------- native hooks ---------- */
+/* "اقراها" on an adhkar notification opens the reader (asked once, so coming back later doesn't reopen it). */
+function openFromNotification(){
+  if(!A || !A.startAt || ob) return;
+  let w = ""; try{ w = A.startAt() }catch(e){}
+  if((w === "am" || w === "pm") && S.onboarded && adhkarItem(w)){ view = "today"; sel = new Date(today); adhkarOpen(w) }
+}
 window.onNativeBack = goBack;
 window.onNativeStatus = () => render();
 window.onNativeResume = () => {
   flush(); load(); ptCache = {}; applyTheme();
   const t = logicalToday();
   if(keyOf(t) !== keyOf(today)){ if(keyOf(sel) === keyOf(today)) sel = new Date(t); today = t }
-  render(); checkUpdate(false); track();
+  openFromNotification(); render(); checkUpdate(false); track();
 };
 /* Changes made outside the page (widget, notification buttons, alarm) are already on disk;
    apply them here too so the next save doesn't overwrite them. Each one only adds, so applying twice is harmless. */
@@ -1852,9 +2008,9 @@ if(!A && "serviceWorker" in navigator && location.protocol === "https:"){
   navigator.serviceWorker.register("sw.js").then(r => r.update()).catch(() => {});
 }
 $("#praise").addEventListener("click", () => { $("#praise").hidden = true });
-load(); applyTheme(); whatsNewCheck(); render(); checkUpdate(false); track(); reportCrash();
+load(); applyTheme(); whatsNewCheck(); openFromNotification(); render(); checkUpdate(false); track(); reportCrash();
 if(recovered) toast("رجّعت بياناتك من نسخة "+fmtSnap(recovered));
-window.__yawmi = {calcTimes, normalize, defaults, computeReport, qrImage, WORDS, checkUpdate, get S(){ return S }};
+window.__yawmi = {calcTimes, normalize, defaults, computeReport, qrImage, WORDS, ADHKAR, checkUpdate, get S(){ return S }};
 })();
 </script>
 </body>
