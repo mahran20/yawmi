@@ -450,6 +450,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     companion object {
+        /** Notification extra: open the app on the "am" or "pm" adhkar. */
+        const val EXTRA_ADHKAR = "adhkar"
         const val HOST = "appassets.androidplatform.net"
     }
 }
