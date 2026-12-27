@@ -586,14 +586,20 @@ def test_short_first_run_alarm_later_or_now(app):
     assert a.S()["settings"]["alarm"]["enabled"] is False
     assert a.page.is_visible("[data-act=fajr-alarm-on]")  # still one tap away on the Fajr card
     b = app(android=True)
-    b.click("[data-act=ob-next]"); b.click("[data-act=ob-next]")
+    assert "للفجر بمنبه" in b.page.text_content(".lead")
+    b.click("[data-act=ob-next]")
+    assert b.ob_step() == "alarm" and b.page.is_visible(".obdawn b")  # Fajr comes before everything else
+    b.no_overflow()
     b.pick("[data-act=ob-alarm][data-v='1']")
-    assert b.ob_step() == "code"
-    b.click("[data-act=ob-next]"); assert b.ob_step() == "test"
-    b.click("[data-act=ob-next]"); assert b.ob_step() == "ready"
-    b.click("[data-act=ob-back]"); b.click("[data-act=ob-back]"); b.click("[data-act=ob-back]")
+    for step in ("pick", "code", "test", "ready"):
+        assert b.ob_step() == step
+        if step != "ready":
+            b.click("[data-act=ob-next]")
+    assert "المنبه هيصحّيك" in b.page.text_content(".obfajr")
+    for _ in range(4):
+        b.click("[data-act=ob-back]")
     b.pick("[data-act=ob-alarm][data-v='0']")  # changed their mind
-    assert b.ob_step() == "ready"
+    b.click("[data-act=ob-next]"); assert b.ob_step() == "ready"
     b.click("[data-act=ob-finish]")
     assert b.S()["settings"]["alarm"]["enabled"] is False
 

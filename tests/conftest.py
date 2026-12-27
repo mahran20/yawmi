@@ -106,16 +106,15 @@ class App:
         self.click("[data-act=ob-start]")
 
     def start(self, name="", picks=(), alarm="0"):
-        """The short first run: name, one list, (Android) the alarm now or later, ready."""
+        """The short first run: name, (Android) the Fajr alarm now or later, one list, ready."""
         self.page.fill("#ob-name", name)
-        self.click("[data-act=ob-next]")
-        for x in picks:
-            self.click(f"[data-act=ob-pick][data-v={x}]")
         self.click("[data-act=ob-next]")
         if self.page.is_visible("[data-act=ob-alarm]"):
             self.pick(f"[data-act=ob-alarm][data-v='{alarm}']")
-            while self.ob_step() != "ready":  # the code, the test, the permissions
-                self.click("[data-act=ob-next]")
+        for x in picks:
+            self.click(f"[data-act=ob-pick][data-v={x}]")
+        while self.ob_step() != "ready":  # the list, then the alarm's code, test and permissions
+            self.click("[data-act=ob-next]")
         self.click("[data-act=ob-finish]")
         self.page.wait_for_timeout(100)
 
