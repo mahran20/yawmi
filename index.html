@@ -252,6 +252,8 @@ details ul{margin-top:6px}
 .remlist{gap:8px;font-size:.95rem}.remlist li{display:flex;gap:8px}.remlist li::before{content:"";flex:none;width:7px;height:7px;margin-top:.6em;border-radius:50%;background:var(--accent)}
 .readrow{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:10px 14px;border:0;border-radius:14px;text-align:start;font-weight:600;background:color-mix(in srgb,var(--c,var(--accent)) 12%,var(--surface));color:var(--c,var(--accent))}
 .readrow .t{flex:1}.readrow small{display:block;font-weight:400;font-size:.82rem;color:var(--muted)}.readrow svg{width:22px;height:22px;flex:none}
+.askcard>p{margin:0}.askcard .btn.link{align-self:flex-start;padding:8px 0}.asked{gap:6px;font-weight:500}.asked li{display:flex;gap:8px;align-items:center}.asked svg{color:var(--dawn)}.askcard .chip{min-height:44px}
+.readrow.ask{color:var(--ink);background:var(--surface)}.readrow.ask .ii{color:var(--c)}
 .step{gap:10px}.step p{margin:0;font-weight:500}.step .chip{min-width:48px;min-height:44px}
 .sheet.adk{gap:12px;height:min(85vh,640px)}.adkbar{display:flex;gap:4px}.adkbar i{flex:1;height:4px;border-radius:2px;background:var(--line)}.adkbar i.d{background:var(--accent)}.adkbar i.n{background:color-mix(in srgb,var(--accent) 50%,var(--line))}
 .adkbody{flex:1;display:flex;flex-direction:column;justify-content:center;gap:10px;text-align:center;padding:8px 2px}.adkbody .eyebrow{margin:0;font-weight:600;font-size:.88rem;color:var(--accent)}
@@ -521,7 +523,7 @@ const PACKS = {
   ramadan:{title:"رمضان", desc:"صيام، تراويح، ختمة", icon:"🌙", color:"amber", items:[{label:"صيام", icon:"🌙"},{label:"سحور", icon:"🥛"},{label:"تراويح", icon:"🕌"},{label:"ورد الختمة", icon:"📖", target:20, unit:"صفحة"},{label:"صدقة", icon:"🤲"}]}
 };
 function mkItem(i){ const o = {id:i.id || uid("i"), label:i.label, icon:i.icon || null, sched:i.sched || null, createdAt:Date.now()}; if(i.target > 1){ o.target = i.target; o.unit = i.unit || "" } const ad = adhkarOf(i.label); if(ad) o.adhkar = ad; return o }
-function mkGroup(o){ return {id:o.id || uid("g"), pack:o.pack || null, kind:o.kind || null, title:o.title, icon:o.icon || null, color:o.color || "night", sched:o.sched || null, createdAt:Date.now(), items:(o.items || []).map(mkItem)} }
+function mkGroup(o){ return {id:o.id || uid("g"), pack:o.pack || null, kind:o.kind || null, title:o.title, icon:o.icon || null, color:o.color || "night", sched:o.sched || null, createdAt:Date.now(), items:(o.items || []).map(mkItem), ...(o.ask ? {ask:o.ask} : {})} }
 function groupFromPack(key){ const p = PACKS[key]; return mkGroup(Object.assign({}, p, {id: key === "prayers" ? "prayers" : null, pack:key})) }
 
 /* Legacy layout (the first version of the app) used only to migrate old data. */
@@ -571,6 +573,7 @@ function normalize(o){
     if(!Array.isArray(g.items)) g.items = [];
     if(g.id === "prayers" && !g.kind) g.kind = "prayers";
     delete g.fixed;
+    if(g.ask !== undefined && !(Object.hasOwn(AREAS, g.ask) && AREAS[g.ask].ideas)) delete g.ask;
     const st = LEGACY_STYLE[g.id];
     if(!g.icon && st) g.icon = st[0];
     if(!g.color) g.color = st ? st[1] : COLORS[i % COLORS.length];
@@ -830,12 +833,12 @@ function permIssue(){
 /* ---------- onboarding (smart questions) ---------- */
 /* Life areas: the user picks what fits and writes their own items; "def" is used only if they write nothing. */
 const AREAS = {
-  work:{label:"شغل", e:"💼", title:"الشغل", color:"blue", days:true, ask:"إيه اللي عاوز تتابعه في شغلك؟", ph:"مثلاً:\nأهم مهمة النهارده\nأرد على الإيميلات", def:[["أهم مهمة النهارده","🎯"],["ساعتين تركيز","📵"]]},
-  study:{label:"مذاكرة أو دراسة", e:"🎓", title:"المذاكرة", color:"purple", days:true, ask:"بتذاكر إيه؟", ph:"مثلاً:\nساعة رياضيات\nمراجعة إنجليزي", def:[["مذاكرة","📚"],["مراجعة اللي اتشرح","✍️"]]},
-  project:{label:"مشروع خاص بيّا", e:"🚀", title:"مشروعي", color:"amber", ask:"المشروع محتاج منك إيه كل يوم؟", ph:"مثلاً:\nساعة على المشروع\nبوست على الصفحة", def:[["ساعة على المشروع","🚀"]]},
-  learn:{label:"بتعلّم حاجة", e:"🧠", title:"التعلّم", color:"teal", ask:"بتتعلّم إيه؟", ph:"مثلاً:\nدرس إنجليزي\nفيديو برمجة", def:[["أتعلّم حاجة جديدة","🧠"]]},
-  home:{label:"البيت والأسرة", e:"🏠", title:"البيت والأسرة", color:"rose", ask:"إيه اللي عاوز تفتكره؟", ph:"مثلاً:\nأكلّم ماما\nوقت مع العيال", def:[["وقت مع الأسرة","🏠"]]},
-  other:{label:"حاجة تانية", e:"✨", title:"حاجاتي", color:"gray", named:true, ask:"سمّيها واكتب بنودها", ph:"اكتب كل بند في سطر", def:[]}
+  work:{label:"شغل", e:"💼", title:"الشغل", color:"blue", days:true, ask:"إيه اللي عاوز تتابعه في شغلك؟", ph:"مثلاً:\nأهم مهمة النهارده\nأرد على الإيميلات", q:"إيه الحاجة اللي عاوز تعملها كل يوم في شغلك؟", ideas:["أرد على الإيميلات","أرتّب شغل بكرة","أقفل الشغل في معادي"]},
+  study:{label:"مذاكرة أو دراسة", e:"🎓", title:"المذاكرة", color:"purple", days:true, ask:"بتذاكر إيه؟", ph:"مثلاً:\nساعة رياضيات\nمراجعة إنجليزي", q:"إيه اللي عاوز تذاكره كل يوم؟", ideas:["أراجع محاضرة النهارده","أحل واجب","ساعة من غير موبايل"]},
+  project:{label:"مشروع خاص بيّا", e:"🚀", title:"مشروعي", color:"amber", ask:"المشروع محتاج منك إيه كل يوم؟", ph:"مثلاً:\nساعة على المشروع\nبوست على الصفحة", q:"مشروعك محتاج منك إيه كل يوم؟", ideas:["ساعة على المشروع","أكلّم حد هيستخدمه","أكتب عملت إيه"]},
+  learn:{label:"بتعلّم حاجة", e:"🧠", title:"التعلّم", color:"teal", ask:"بتتعلّم إيه؟", ph:"مثلاً:\nدرس إنجليزي\nفيديو برمجة", q:"بتتعلّم إيه؟", ideas:["درس إنجليزي","فيديو واحد","أطبّق اللي اتعلمته"]},
+  home:{label:"البيت والأسرة", e:"🏠", title:"البيت والأسرة", color:"rose", ask:"إيه اللي عاوز تفتكره؟", ph:"مثلاً:\nأكلّم ماما\nوقت مع العيال", q:"إيه اللي مش عاوز تنساه مع أهلك؟", ideas:["أكلّم ماما","أقعد مع العيال","أرتّب أوضتي"]},
+  other:{label:"حاجة تانية", e:"✨", title:"حاجاتي", color:"gray", named:true, ask:"سمّيها واكتب بنودها", ph:"اكتب كل بند في سطر"}
 };
 /** The user's own lines ("one per line", or separated by commas) as item labels. */
 function parseItems(text){ return String(text || "").split(/\n|،|,/).map(x => x.trim().slice(0, 40)).filter(Boolean).slice(0, 8) }
@@ -870,10 +873,10 @@ function obGroups(o){
   if(f.length) out.push(mkGroup({title:"القرآن والأذكار", icon:"📖", color:"teal", items:f}));
   for(const [k, a] of Object.entries(AREAS)){
     if(!o.areas[k]) continue;
-    const own = parseItems(o.areaText[k]), items = own.length ? own.map(l => ({label:l, icon:a.e})) : a.def.map(([l, e]) => ({label:l, icon:e}));
-    if(!items.length) continue;
+    const own = parseItems(o.areaText[k]), items = own.map(l => ({label:l, icon:a.e}));
+    if(!items.length && !a.ideas) continue;
     const days = a.days ? o.areaDays[k] || [] : [];
-    out.push(mkGroup({title:a.named && o.otherName.trim() ? o.otherName.trim().slice(0, 30) : a.title, icon:a.e, color:a.color,
+    out.push(mkGroup({ask:items.length ? null : k, title:a.named && o.otherName.trim() ? o.otherName.trim().slice(0, 30) : a.title, icon:a.e, color:a.color,
       sched:days.length && days.length < 7 ? {type:"days", days:days.slice().sort()} : null, items}));
   }
   const h = [];
@@ -984,7 +987,7 @@ function obHTML(){
     body = head(`<span class="ii" aria-hidden="true">${ico(a.e)}</span> ${a.named ? "حاجة تانية" : a.label}`, a.ask)
       + (a.named ? `<input class="inp" data-input="ob-other-name" value="${esc(o.otherName)}" placeholder="اسمها، مثلاً: الجيم، الكورس، السوشيال" maxlength="30" aria-label="اسم القسم">` : "")
       + `<textarea id="ob-t-${x}" class="own" rows="3" data-input="ob-area-text" data-k="${x}" placeholder="${a.ph}" aria-label="${a.ask}">${esc(o.areaText[x] || "")}</textarea>`
-      + hint(`كل بند في سطر.${a.def.length ? " لو سبتها فاضية هحطلك: "+a.def.map(d => d[0]).join("، ")+"." : ""}`)
+      + hint(`كل بند في سطر.${a.ideas ? " مش عارف دلوقتي؟ سيبها فاضية وهسألك جوه." : ""}`)
       + (a.days ? `<h2>أيامه</h2><div class="days">${[6,0,1,2,3,4,5].map(d => `<button class="chip${days.includes(d) ? " on" : ""}" data-act="ob-day" data-k="${x}" data-v="${d}" aria-pressed="${days.includes(d)}" aria-label="${DOW[d]}">${DOW[d]}</button>`).join("")}</div>${hint("هيظهر في الأيام دي بس، ومش هيتحسب عليك في الإجازة.")}` : "");
   } else if(k === "prayers"){
     body = head("", "الصلاة والأذكار") + `<div class="opts one">${opt("ob-prayers", "1", o.prayers, "🕌", "أتابع الصلوات الخمس كلها، مش الفجر بس")}</div>
@@ -1134,6 +1137,7 @@ function nowHTML(){
   if(nowSet.key !== key) nowSet = {key, ids:nowIds()};
   const rec = (S.days[keyOf(today)] || {}).checks || {}, counts = (S.days[keyOf(today)] || {}).counts || {};
   const find = id => { for(const g of S.groups) for(const i of g.items) if(i.id === id && scheduledOn(schedOf(g, i), today)) return i; return null };
+  if(nowSet.ids.length < 3) for(const x of nowIds()) if(nowSet.ids.length < 3 && !nowSet.ids.includes(x)) nowSet.ids.push(x);
   let items = nowSet.ids.map(find).filter(Boolean);
   if(!items.length){ nowSet.ids = nowIds(); items = nowSet.ids.map(find).filter(Boolean) }
   const np = nextPrayer(), all = items.length && items.every(i => rec[i.id]), more = all && nowIds().length;
@@ -1146,15 +1150,29 @@ function nowHTML(){
     ${more ? `<button class="btn soft wide" data-act="now-more">خلصتهم ✓ هات اللي بعدهم</button>` : ""}</section>`;
 }
 
+/* ---------- a section the user picked and hasn't filled yet: one question, their words, or an idea to tap ---------- */
+let askOpen = null;
+/* Once it has an item and the card isn't open, it is a section like any other. */
+function askGroups(){ return S.groups.filter(g => g.ask && (!g.items.length || g.id === askOpen)) }
+function askRowHTML(g){ return `<button class="readrow ask" style="${cvar(g.color)}" data-act="ask-open" data-g="${esc(g.id)}"><span class="ii" aria-hidden="true">${ico(g.icon)}</span><span class="t">${esc(g.title)}<small>${AREAS[g.ask].q}</small></span>${ICON.plus || "+"}</button>` }
+function askCardHTML(g){
+  const a = AREAS[g.ask], left = a.ideas.map((x, n) => [x, n]).filter(([x]) => !g.items.some(i => i.label === x));
+  return `<section class="card askcard" style="${cvar(g.color)}" aria-label="${esc(g.title)}"><div class="gtitle"><span class="gicon" aria-hidden="true">${ico(g.icon)}</span><h2>${esc(g.title)}</h2></div>
+    <p>${a.q}</p>
+    ${g.items.length ? `<ul class="asked">${g.items.map(i => `<li><span class="ii" aria-hidden="true">${ICON.check}</span> ${esc(i.label)}</li>`).join("")}</ul>` : ""}
+    <form class="add askform" data-g="${esc(g.id)}"><input id="ask-new" class="inp" type="text" placeholder="${g.items.length ? "حاجة كمان؟" : "اكتبها بكلامك"}" autocomplete="off" maxlength="40" aria-label="${a.q}"><button type="submit" class="btn soft">ضيف</button></form>
+    ${left.length ? `<div class="chips">${left.map(([x, n]) => `<button class="chip" data-act="ask-idea" data-g="${esc(g.id)}" data-v="${n}">+ ${x}</button>`).join("")}</div>` : ""}
+    <button class="btn link" data-act="ask-done" data-g="${esc(g.id)}">${g.items.length ? "كده تمام" : "مش محتاج القسم ده"}</button></section>`;
+}
+function askAdd(g, label){ if(!g || !label || g.items.length >= 8) return; g.items.push(mkItem({label:label.slice(0, 40), icon:AREAS[g.ask] ? AREAS[g.ask].e : null})); save(true) }
+
 /* ---------- one next step a day (after the short onboarding) ---------- */
 const trainItem = () => { for(const g of S.groups) for(const i of g.items) if(i.icon === "🏋️" && i.sched && i.sched.type === "weekly") return i; return null };
 const STEPS = [
   {id:"city", when:() => hasPrayers() && S.settings.loc.name === "القاهرة", t:"المواقيت محسوبة على القاهرة. انت في مدينة تانية؟",
     b:`<button class="btn sm" data-act="step-go" data-v="city">غيّر المدينة</button><button class="btn sm ghost" data-act="step-ok" data-v="city">أنا في القاهرة</button>`},
   {id:"train", when:() => !!trainItem(), t:"بتتمرن كام يوم في الأسبوع؟",
-    b:[2,3,4,5,6].map(n => `<button class="chip" data-act="step-train" data-v="${n}">${ar(n)}</button>`).join("")},
-  {id:"own", when:() => S.groups.some(g => ["💼","🎓","🏠"].includes(g.icon)), t:"حطينالك اقتراحات في الأقسام. تحب تكتب حاجاتك انت؟",
-    b:`<button class="btn sm" data-act="step-go" data-v="own">اكتبها</button><button class="btn sm ghost" data-act="step-ok" data-v="own">كده تمام</button>`}
+    b:[2,3,4,5,6].map(n => `<button class="chip" data-act="step-train" data-v="${n}">${ar(n)}</button>`).join("")}
 ];
 function stepHTML(){
   const st = S.meta.steps; if(!st || Object.values(st).includes(keyOf(today))) return "";
@@ -1168,7 +1186,10 @@ function todayHTML(){
   const pt = hasPrayers() ? ptimes(sel) : {};
   const {total, done} = dayCounts(sel);
   const nowPart = nowHTML();      // first: the sections below leave out what it already offers
+  // one question at a time near the top; the other sections wait as one line in their place
+  const step = stepHTML(), asks = askGroups(), asked = asks.find(g => g.id === askOpen) || (step ? null : asks[0]) || null;
   const groups = S.groups.map(g => {
+    if(asks.includes(g)) return g === asked ? "" : askRowHTML(g);
     if(!g.items.length) return "";
     const vis = g.items.filter(i => scheduledOn(schedOf(g, i), sel));
     const off = g.items.filter(i => !scheduledOn(schedOf(g, i), sel));
@@ -1202,11 +1223,11 @@ function todayHTML(){
   const dlabel = diff === 0 ? "النهارده" : diff === 1 ? "امبارح" : sel.toLocaleDateString("ar-EG",{weekday:"long"});
   const dsub = sel.toLocaleDateString("ar-EG",{weekday:"short",day:"numeric",month:"long"});
 
-  const emptyGroups = S.groups.every(g => !g.items.length);
+  const emptyGroups = S.groups.every(g => !g.items.length && !g.ask);
   const startCard = emptyGroups ? `<section class="card"><h2>مساحتك فاضية</h2><p class="hint">ضيف عاداتك وأهدافك، أو جاوب على كام سؤال وأنا أبنيهالك.</p><button class="btn wide" data-act="ob-start">ابنيهالي بالأسئلة</button><button class="btn ghost wide" data-act="edit">هبنيها بنفسي</button></section>` : "";
 
   return `<header class="top"><div><h1>${greet}</h1><p class="sub">${total ? ar(done)+" من "+ar(total)+" "+(diff === 0 ? "النهارده" : "في اليوم ده") : TAGLINE}</p></div><div class="acts"><button class="iconbtn" data-act="reports" aria-label="التقارير">${ICON.chart}</button><button class="iconbtn" data-act="edit" aria-label="عدّل البنود">${ICON.edit}</button><button class="iconbtn" data-act="settings" aria-label="الإعدادات">${ICON.gear}</button></div></header>
-  ${banners}${pbar}${nowPart}${emptyGroups ? "" : tasksHTML()}${stepHTML()}
+  ${banners}${pbar}${nowPart}${emptyGroups ? "" : tasksHTML()}${step}${asked ? askCardHTML(asked) : ""}
   ${emptyGroups ? "" : `<div class="datebar"><button data-act="prev" aria-label="اليوم اللي قبله">${ICON.chevronRight}</button><div class="datelabel"><strong>${dlabel}</strong><span>${dsub}</span></div><button data-act="next" aria-label="اليوم اللي بعده"${diff<=0?" disabled":""}>${ICON.chevronLeft}</button></div>`}
   ${startCard}${groups}${emptyGroups ? tasksHTML() : ""}`;
 }
@@ -1231,10 +1252,10 @@ function tasksHTML(){
   const open = entries.filter(([,t]) => !t.done).sort((a,b) => ((a[1].due || 9e15) - (b[1].due || 9e15)) || (a[1].createdAt - b[1].createdAt));
   const fin = entries.filter(([,t]) => t.done).sort((a,b) => (b[1].doneAt || 0) - (a[1].doneAt || 0)).slice(0, 30);
   const row = ([id,t]) => `<li class="task${t.done?" done":""}"><button class="chk" data-act="task-check" data-id="${esc(id)}" aria-label="${t.done?"رجّع":"خلصت"}: ${esc(t.text)}" aria-pressed="${!!t.done}">${ICON.check}</button><button class="txt" data-act="task-open" data-id="${esc(id)}" aria-label="عدّل: ${esc(t.text)}"><span><span class="kind ii" aria-hidden="true">${ico(kindIcon(t))}</span> ${esc(t.text)}</span>${t.due ? `<small class="${dueClass(t)}">${fmtDue(t)}${t.ring && !t.done ? " · بيرن" : ""}</small>` : ""}</button><button class="del" data-act="task-del" data-id="${esc(id)}" aria-label="امسح: ${esc(t.text)}">${ICON.trash}</button></li>`;
-  return `<section class="card"><div class="head"><h2>تاسكات ومشاوير</h2><span class="count">${open.length ? ar(open.length)+" فاضلين" : ""}</span></div>
-    <form class="add" id="addform"><input id="newtask" class="inp" type="text" placeholder="ميتنج، مشوار، مكالمة، حاجة تشتريها" autocomplete="off" maxlength="200" aria-label="تاسك جديد"><button type="button" class="iconbtn sm" data-act="toggle-due" aria-label="معاد أو آخر يوم" aria-pressed="${showDue}">${ICON.clock}</button><button type="submit" class="btn soft">ضيف</button></form>
+  return `<section class="card"><div class="head"><h2>${open.length ? "تاسكات ومشاوير" : "إيه أهم حاجة عاوز تخلصها النهارده؟"}</h2><span class="count">${open.length ? ar(open.length)+" فاضلين" : ""}</span></div>
+    <form class="add" id="addform"><input id="newtask" class="inp" type="text" placeholder="${open.length ? "مشوار، مكالمة، ميتنج" : "مثلاً: أخلص التقرير"}" autocomplete="off" maxlength="200" aria-label="تاسك جديد"><button type="button" class="iconbtn sm" data-act="toggle-due" aria-label="معاد أو آخر يوم" aria-pressed="${showDue}">${ICON.clock}</button><button type="submit" class="btn soft">ضيف</button></form>
     ${showDue ? dueFields("new", {}) : ""}
-    <ul>${open.length ? open.map(row).join("") : `<p class="empty">مفيش حاجة مستنياك. ضيف أي مشوار أو تاسك يجدّ في يومك.</p>`}</ul>
+    <ul>${open.length ? open.map(row).join("") : ""}</ul>
     ${fin.length ? `<details><summary>اتعملت (${ar(fin.length)})</summary><ul>${fin.map(row).join("")}</ul></details>` : ""}
   </section>`;
 }
@@ -1829,6 +1850,9 @@ function onClick(e){
     /* next step */
     case "step-ok": stepDone(v); render(); break;
     case "step-go": stepDone(v); if(v === "city") go("settings", "sec-prayer"); else go("edit"); break;
+    case "ask-open": askOpen = b.dataset.g; render(); $("#ask-new").focus(); break;
+    case "ask-idea": { const g = findG(b.dataset.g); if(g && g.ask) askAdd(g, AREAS[g.ask].ideas[+v]); askOpen = b.dataset.g; render(); break }
+    case "ask-done": { const g = findG(b.dataset.g); if(g){ if(g.items.length) delete g.ask; else S.groups = S.groups.filter(x => x !== g) } askOpen = null; save(true); render(); break }
     case "step-train": { const it = trainItem(); if(it) it.sched = {type:"weekly", times:Math.max(1, Math.min(6, +v || 3))}; stepDone("train"); render(); toast("اتظبط: "+ar(+v)+" مرات في الأسبوع"); break }
     /* today */
     case "toggle": toggleItem(id, sel); break;
@@ -2029,6 +2053,10 @@ app.addEventListener("change", onChange);
 sheetRoot.addEventListener("change", onChange);
 
 app.addEventListener("submit", e => {
+  if(e.target.matches(".askform")){
+    e.preventDefault(); const g = findG(e.target.dataset.g), t = $("#ask-new").value.trim(); if(!t) return;
+    askAdd(g, t); askOpen = e.target.dataset.g; render(); $("#ask-new").focus(); return;
+  }
   if(e.target.id !== "addform") return;
   e.preventDefault();
   const inp = $("#newtask"); const text = inp.value.trim(); if(!text) return;

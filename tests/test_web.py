@@ -402,7 +402,7 @@ def test_onboarding_uses_your_own_words(app):
     assert [i["label"] for i in groups["المذاكرة"]["items"]] == ["ساعة أحياء", "حل مسائل كيميا"]
     assert groups["المذاكرة"]["sched"] == {"type": "days", "days": [0, 1, 2, 3]}
     assert [i["label"] for i in groups["الجيم"]["items"]] == ["سكوات", "بنش"]
-    assert [i["label"] for i in groups["مشروعي"]["items"]] == ["ساعة على المشروع"]
+    assert groups["مشروعي"]["items"] == [] and groups["مشروعي"]["ask"] == "project"  # left blank: asked later, nothing invented
     assert "أقرا ١٠ صفحات" in [i["label"] for i in groups["عاداتي"]["items"]]
 
 
@@ -578,7 +578,8 @@ def test_short_first_run_on_the_web(app):
     labels = [i["label"] for g in s["groups"] for i in g["items"]]
     assert s["onboarded"] and s["settings"]["name"] == "سارة"
     assert labels == ["الفجر", "الظهر", "العصر", "المغرب", "العشاء", "أذكار الصباح", "أذكار المساء",
-                      "أهم مهمة النهارده", "ساعتين تركيز", "شرب مية كفاية"]
+                      "شرب مية كفاية"]                # nothing is invented for work: the app asks
+    assert next(g for g in s["groups"] if g["title"] == "الشغل")["ask"] == "work"
     assert not any("/fajr/" in p for p in map(__import__("urllib.parse").parse.unquote, a.pings))  # no personal answer is sent
 
 
@@ -768,3 +769,45 @@ def test_preview_build_is_not_counted(app):
     before = len(a.pings)
     a.start()
     assert a.S()["onboarded"] and len(a.pings) == before
+
+
+def test_a_picked_section_asks_instead_of_inventing(app):
+    a = app()
+    a.start(picks=("work", "study", "home"))
+    assert not a.page.is_visible(".askcard")                 # the city question comes first, one at a time
+    assert a.page.locator(".readrow.ask").count() == 3
+    a.click("[data-act=step-ok]")
+    assert "شغلك" in a.page.text_content(".askcard") and a.page.locator(".readrow.ask").count() == 2
+    a.click("[data-act=ask-idea][data-v='0']")
+    a.page.fill("#ask-new", "<b>تقرير</b> المبيعات"); a.page.press("#ask-new", "Enter")
+    work = lambda: next(g for g in a.S()["groups"] if g["title"] == "الشغل")
+    assert [i["label"] for i in work()["items"]] == ["أرد على الإيميلات", "<b>تقرير</b> المبيعات"]
+    assert a.page.locator(".asked b").count() == 0
+    a.no_overflow()
+    a.click("[data-act=ask-done]")
+    assert "ask" not in work()
+    assert a.page.locator(".tile", has_text="أرد على الإيميلات").count() == 1
+    a.click(".askcard [data-act=ask-done]")                  # study: "I don't need this section"
+    assert not any(g["title"] == "المذاكرة" for g in a.S()["groups"])
+
+
+def test_half_filled_section_becomes_a_normal_one(app):
+    a = app()
+    a.start(picks=("work",))
+    a.click("[data-act=ask-open]"); a.click("[data-act=ask-idea][data-v='1']")
+    a.page.wait_for_timeout(700); a.reload()
+    assert a.page.locator(".tile", has_text="أرتّب شغل بكرة").count() == 1 and not a.page.is_visible(".askcard")
+
+
+def test_bad_ask_values_are_dropped(app):
+    a = app()
+    r = a.js("window.__yawmi.normalize({v:5, onboarded:true, groups:['work','other','constructor','<x>',5].map((k, n) => ({id:'g'+n, title:'x', items:[], ask:k}))}).groups.map(g => g.ask || null)")
+    assert r == ["work", None, None, None, None]
+
+
+def test_empty_tasks_ask_about_today(app):
+    a = app()
+    a.start()
+    assert "أهم حاجة" in a.page.locator("section:has(#addform) h2").inner_text()
+    a.page.fill("#newtask", "أخلص التقرير"); a.page.press("#newtask", "Enter")
+    assert "تاسكات" in a.page.locator("section:has(#addform) h2").inner_text()
