@@ -848,7 +848,7 @@ const GOALS = {
   teeth:{label:"غسيل السنان", icon:"🪥", g:"me"}, read:{label:"قراية", icon:"📚", g:"me"}, learn:{label:"تعلّم حاجة جديدة", icon:"🧠", g:"me"},
   social:{label:"سوشيال ميديا أقل", icon:"📵", g:"me"}, family:{label:"أكلّم أهلي", icon:"👨‍👩‍👧", g:"me", sched:{type:"weekly", times:2}}, sadaqa:{label:"صدقة", icon:"🤲", g:"me", sched:{type:"weekly", times:1}}
 };
-/* First run: one list to pick from. The detailed questions below stay in the app («ابنيهالي بالأسئلة»). */
+/* First run: one list to pick from. Adhkar start unticked, because picking them turns on their two reminders. The detailed questions below stay in the app («ابنيهالي بالأسئلة»). */
 const PICKS = [
   ["prayers", "🕌", "الصلوات الخمس", o => o.prayers, (o, x) => { o.prayers = x }],
   ["quran", "📖", "ورد القرآن", o => o.faith.quran, (o, x) => { o.faith.quran = x }],
@@ -863,7 +863,7 @@ const PICKS = [
   ["teeth", "🪥", "غسيل السنان", o => o.goals.teeth, (o, x) => { o.goals.teeth = x }],
   ["home", "🏠", "البيت والأسرة", o => o.areas.home, (o, x) => { o.areas.home = x }]
 ];
-function newOb(mode){ const o = obAnswers(mode); if(mode === "first"){ o.goals = {}; o.fajrAlarm = null } return o }
+function newOb(mode){ const o = obAnswers(mode); if(mode === "first"){ o.goals = {}; o.fajrAlarm = null; o.faith.am = o.faith.pm = false } return o }
 function obAnswers(mode){ return {mode, step:0, name:S.settings.name || "", fajr:"some", fajrAlarm:true, sleep:S.settings.fajr.sleepHours || 7, areas:{}, areaText:{}, areaDays:{work:[0,1,2,3,4], study:[0,1,2,3,4]}, otherName:"", extra:"", prayers:true, faith:{quran:true, am:true, pm:true}, train:0, supps:{}, goals:{water:true, sleep:true}, needPerms:!!A && !(status.notifications && status.exact && status.fullScreen && status.battery)} }
 function obGroups(o){
   const out = [];

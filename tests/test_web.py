@@ -577,8 +577,7 @@ def test_short_first_run_on_the_web(app):
     s = a.S()
     labels = [i["label"] for g in s["groups"] for i in g["items"]]
     assert s["onboarded"] and s["settings"]["name"] == "سارة"
-    assert labels == ["الفجر", "الظهر", "العصر", "المغرب", "العشاء", "أذكار الصباح", "أذكار المساء",
-                      "شرب مية كفاية"]                # nothing is invented for work: the app asks
+    assert labels == ["الفجر", "الظهر", "العصر", "المغرب", "العشاء", "شرب مية كفاية"]                # nothing is invented for work: the app asks
     assert next(g for g in s["groups"] if g["title"] == "الشغل")["ask"] == "work"
     assert not any("/fajr/" in p for p in map(__import__("urllib.parse").parse.unquote, a.pings))  # no personal answer is sent
 
@@ -619,7 +618,7 @@ def at(app, hm, **kw):
 
 def test_adhkar_reader_counts_and_ticks(app):
     a = at(app, "07:30")
-    a.start()
+    a.start(picks=("adhkar",))
     assert "أذكار الصباح" in a.page.text_content(".nowcard")
     a.click("[data-act=adk-open]")
     n = a.js("window.__yawmi.ADHKAR.am.length")
@@ -643,7 +642,7 @@ def test_adhkar_reader_counts_and_ticks(app):
 def test_adhkar_follow_the_time_of_day(app):
     for hm, name in (("05:40", "الصباح"), ("13:00", "الصباح"), ("16:00", "المساء"), ("01:30", "المساء")):
         a = at(app, hm)
-        a.start()
+        a.start(picks=("adhkar",))
         assert name in a.page.text_content(".nowcard"), hm
     a.click("[data-act=adk-open]"); a.click("[data-act=adk-done]")
     assert list(a.S()["days"]) == ["2026-12-27"]        # 1:30 AM still counts for the day before
@@ -669,7 +668,7 @@ def test_old_adhkar_items_are_recognised(app):
 
 def test_notification_opens_the_reader_once(app):
     a = app(android=True)
-    a.start()
+    a.start(picks=("adhkar",))
     a.js("(() => { sessionStorage.setItem('startAt', 'pm'); window.onNativeResume() })()")
     assert "أذكار المساء" in a.page.text_content(".sheet h2")
     a.page.keyboard.press("Escape")
@@ -681,7 +680,7 @@ def test_notification_opens_the_reader_once(app):
 
 def test_adhkar_reminder_switches(app):
     a = app(android=True)
-    a.start()
+    a.start(picks=("adhkar",))
     a.click("header [data-act=settings]")
     a.click("[data-act=adk-am]")
     assert a.S()["settings"]["adhkar"] == {"am": False, "pm": True}
@@ -811,3 +810,18 @@ def test_empty_tasks_ask_about_today(app):
     assert "أهم حاجة" in a.page.locator("section:has(#addform) h2").inner_text()
     a.page.fill("#newtask", "أخلص التقرير"); a.page.press("#newtask", "Enter")
     assert "تاسكات" in a.page.locator("section:has(#addform) h2").inner_text()
+
+
+def test_adhkar_reminders_only_for_who_picks_them(app):
+    a = app(android=True)
+    a.click("[data-act=ob-next]"); a.pick("[data-act=ob-alarm][data-v='0']")
+    on = lambda x: "on" in a.page.get_attribute(f"[data-act=ob-pick][data-v={x}]", "class").split()
+    assert on("prayers") and on("quran") and not on("adhkar")
+    a.click("[data-act=ob-next]")
+    assert "أذكار" not in a.page.text_content(".remlist")     # it doesn't promise what won't come
+    a.click("[data-act=ob-finish]")
+    assert not any(i.get("adhkar") for g in a.S()["groups"] for i in g["items"])
+    b = app(android=True)
+    b.start(picks=("adhkar",))
+    assert sorted(i["adhkar"] for g in b.S()["groups"] for i in g["items"] if i.get("adhkar")) == ["am", "pm"]
+    assert b.S()["settings"]["adhkar"] == {"am": True, "pm": True}
