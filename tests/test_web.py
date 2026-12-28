@@ -500,6 +500,8 @@ def test_fajr_strip_shows_14_days(app):
       localStorage.setItem('yawmi', JSON.stringify(o)) })()""")
     a.reload()
     assert a.page.is_visible(".fajr")
+    if a.page.is_visible(".fajr.line"):                      # by day the card is one line until it's tapped
+        a.click("[data-act=fajr-more]")
     assert a.page.locator(".fdots span").count() == 14
     assert a.page.locator(".fdots span.ok").count() >= 3
     assert "من ١٤" in a.page.inner_text(".fstrip .cap")
@@ -617,7 +619,7 @@ def at(app, hm, **kw):
 def test_adhkar_reader_counts_and_ticks(app):
     a = at(app, "07:30")
     a.start()
-    assert "أذكار الصباح" in a.page.text_content(".readrow")
+    assert "أذكار الصباح" in a.page.text_content(".nowcard")
     a.click("[data-act=adk-open]")
     n = a.js("window.__yawmi.ADHKAR.am.length")
     a.click("[data-act=adk-tap]")                      # once is enough for the first
@@ -630,19 +632,18 @@ def test_adhkar_reader_counts_and_ticks(app):
     for _ in range(n):
         if a.page.is_visible("[data-act=adk-skip]"):
             a.click("[data-act=adk-skip]")
-    for _ in range(100):
-        a.click("[data-act=adk-tap]")
+    a.click("[data-act=adk-tap]")                      # a hundred times is one tap, not a hundred
     s = a.S()
     am = next(i for g in s["groups"] for i in g["items"] if i.get("adhkar") == "am")
     assert s["days"]["2026-12-28"]["checks"] == {am["id"]: True}
-    assert not a.page.is_visible(".sheet") and not a.page.is_visible(".readrow")
+    assert not a.page.is_visible(".sheet") and not a.page.is_visible("[data-act=adk-open]")
 
 
 def test_adhkar_follow_the_time_of_day(app):
     for hm, name in (("05:40", "الصباح"), ("13:00", "الصباح"), ("16:00", "المساء"), ("01:30", "المساء")):
         a = at(app, hm)
         a.start()
-        assert name in a.page.text_content(".readrow"), hm
+        assert name in a.page.text_content(".nowcard"), hm
     a.click("[data-act=adk-open]"); a.click("[data-act=adk-done]")
     assert list(a.S()["days"]) == ["2026-12-27"]        # 1:30 AM still counts for the day before
 
@@ -709,3 +710,51 @@ def test_cup_is_a_cup_and_creatine_a_capsule(app):
     svg = lambda name: a.page.locator(".tile", has_text=name).first.locator(".emo").inner_html()
     assert "M5 11h14v-3" in svg("عصير") and "M5 11h14v-3" not in svg("كرياتين")
     assert next(i for g in a.S()["groups"] for i in g["items"] if i["label"] == "كرياتين")["icon"] == "🥤"
+
+
+# ---------- home: Fajr in one line by day, now, tasks, then the sections ----------
+
+def test_fajr_card_is_large_only_when_it_matters(app):
+    for hm, line in (("04:00", False), ("06:00", False), ("13:00", True), ("20:00", False)):
+        a = at(app, hm); a.start()
+        assert a.page.is_visible(".fajr.line") is line, hm
+    a = at(app, "10:30"); a.start()
+    assert not a.page.is_visible(".fajr.line")               # not prayed yet, and Dhuhr hasn't come
+    a.click(".fajr [data-act=fajr-open]"); a.click("[data-act=fajr-set][data-v=ontime]")
+    a.page.keyboard.press("Escape")
+    assert "صليت الفجر في وقته" in a.page.text_content(".fajr.line")
+    a.click("[data-act=fajr-more]"); assert a.page.is_visible(".fdots")
+    a.click("[data-act=fajr-more]"); assert a.page.is_visible(".fajr.line")
+
+
+def test_now_fits_the_time_and_keeps_its_place(app):
+    names = lambda a: [x.strip() for x in a.page.eval_on_selector_all(".nrow .t", "e => e.map(x => x.firstChild.textContent)")]
+    a = at(app, "10:30"); a.onboard()
+    morning = names(a)
+    assert len(morning) == 3 and morning[0] == "أذكار الصباح"
+    assert not any("بالليل" in x or "نوم" in x or x in ("الظهر", "الفجر") for x in morning)
+    a.click(".nrow:nth-of-type(3) .ntick")
+    assert names(a) == morning                               # a ticked row stays: nothing jumps under the finger
+    assert a.page.locator(".nrow.on").count() == 1
+    for i in range(3):
+        if a.page.locator(".nrow .ntick").nth(i).get_attribute("aria-pressed") == "false":
+            a.page.locator(".nrow .ntick").nth(i).click()
+    a.click("[data-act=now-more]")
+    assert not set(names(a)) & set(morning)
+    b = at(app, "12:30"); b.onboard()
+    assert names(b)[0] == "الظهر"
+
+
+def test_now_always_ticks_today(app):
+    a = at(app, "10:30"); a.onboard()
+    a.click("[data-act=prev]")
+    a.page.locator(".nrow .ntick").first.click()
+    assert list(k for k, d in a.S()["days"].items() if d.get("checks")) == ["2026-12-28"]
+
+
+def test_home_shows_something_to_tick_and_tasks_early(app):
+    a = at(app, "13:00", android=True); a.onboard()
+    top = lambda q: a.page.locator(q).first.bounding_box()["y"]
+    assert top(".nrow") < 400 and top("#addform") < 740
+    assert a.page.get_by_text("سجّل الكود").count() <= 1      # said once, not in a banner too
+    a.no_overflow()

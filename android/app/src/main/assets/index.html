@@ -295,6 +295,20 @@ details ul{margin-top:6px}
 .fstrip .cap{display:flex;justify-content:space-between;font-size:.8rem;opacity:.9}
 .fmeta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.85rem;opacity:.95}
 .fmeta b{color:#f4b266;font-weight:600}
+.fajr.line{flex-direction:row;align-items:center;gap:12px;padding:8px 16px;min-height:72px;background:linear-gradient(260deg,#141c38,#24346b 55%,#6d4d63 88%,#c9783a 125%)}
+.fmore{flex:1;min-width:0;min-height:48px;border:0;background:none;color:inherit;text-align:start;padding:4px 0;display:flex;flex-direction:column;justify-content:center;gap:2px}.fmore strong{font-weight:600}.fmore small{font-size:.84rem;opacity:.88}
+.fweek{display:flex;gap:4px}.fweek i{width:7px;height:20px;border-radius:4px;background:rgba(255,255,255,.18)}.fweek i.ok{background:#f4b266}.fweek i.late{background:rgba(244,178,102,.5)}
+header.top h1{font-size:1.3rem}
+.nowcard{gap:8px}.nowcard .head{margin-bottom:4px}
+.nrow{display:flex;align-items:center;gap:8px;border-radius:14px;background:var(--bg);padding-inline-end:8px}.ntick{flex:1;min-width:0;min-height:56px;display:flex;align-items:center;gap:12px;border:0;background:none;color:inherit;text-align:start;padding:8px 14px;font-weight:500}
+.nrow .mark{width:26px;height:26px;border-radius:50%;border:2px solid color-mix(in srgb,var(--muted) 65%,transparent);display:grid;place-items:center;color:transparent;flex:none}.nrow .mark svg{width:15px;height:15px}.nrow small{display:block;font-weight:400;font-size:.82rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.nrow.on .mark{background:var(--dawn);border-color:var(--dawn);color:#141c38}.nrow.on .t{color:var(--muted)}
+.btn.soft{background:color-mix(in srgb,var(--ink) 11%,var(--surface));color:var(--ink)}
+/* sections: no frame around the tiles. Colour is for the section's own icon; dawn is only for what's done */
+.card.plain{background:none;border:0;box-shadow:none;padding:4px 0}
+.plain .tile{background:var(--surface);--c:var(--muted)}.plain .tile .badge{color:#141c38}
+.plain .tile.on{background:color-mix(in srgb,var(--dawn) 15%,var(--surface));border-color:var(--dawn);color:var(--ink)}
+.plain .tile.on .emo{color:var(--ink)}.plain .tile.on small{color:var(--muted)}.plain .tile.on .mark,.plain .tile.on .badge,.plain .tile .qbar{background:var(--dawn);border-color:var(--dawn);color:#141c38}
 .fbtns{display:flex;gap:8px;flex-wrap:wrap}
 .fbtn{border:0;border-radius:12px;padding:9px 14px;font-weight:600;background:#f4b266;color:#141c38;min-height:44px}
 .fbtn.ghost{background:rgba(255,255,255,.14);color:#fff}
@@ -481,6 +495,8 @@ const ADHKAR = {
   pm:[ADHKAR_BOTH.kursi, ADHKAR_BOTH.quls, {t:"اللَّهُمَّ بِكَ أَمْسَيْنَا، وَبِكَ أَصْبَحْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ، وَإِلَيْكَ الْمَصِيرُ", s:"رواه أبو داود والترمذي", n:1},
     ADHKAR_BOTH.sayyid, ADHKAR_BOTH.bismillah, ADHKAR_BOTH.raditu, {t:"أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ", s:"رواه مسلم", n:1}, ADHKAR_BOTH.subhan]
 };
+/** Taps the reader asks for: small counts one by one, a hundred is counted on the fingers and ticked once. */
+const adkTaps = a => a.n > 10 ? 1 : a.n;
 const ADHKAR_NAME = {am:"أذكار الصباح", pm:"أذكار المساء"};
 /** Which adhkar an item stands for, from its name ("am", "pm" or null). The Android side has the same rule (Adhkar.kt). */
 function adhkarOf(label){ const m = /^[أا]ذكار (الصباح|المساء)$/.exec(String(label || "").trim()); return m ? (m[1] === "الصباح" ? "am" : "pm") : null }
@@ -719,7 +735,30 @@ function challengeInfo(){
   let prayed = 0; for(let i = 0; i < Math.min(40, day); i++){ const x = new Date(start); x.setDate(x.getDate()+i); if(fajrState(keyOf(x))) prayed++ }
   return {day: Math.min(day, 40), prayed, done: day > 40};
 }
+/* The Fajr card is large when Fajr is near: from Isha until it's prayed, or until Dhuhr. The rest of the day it is one line, and a tap opens it. */
+let fajrOpen = false;
+function fajrIsNear(){
+  const now = new Date(), cal = new Date(); cal.setHours(12,0,0,0); const t = ptimes(cal);
+  return now >= atHM(cal, t.isha) || now < atHM(cal, t.fajr) || (!fajrState(keyOf(cal)) && now < atHM(cal, t.dhuhr));
+}
+function fajrLineHTML(){
+  const cal = new Date(); cal.setHours(12,0,0,0); const ck = keyOf(cal), st = fajrState(ck), streak = fajrStreak(), al = S.settings.alarm, ch = challengeInfo();
+  const sub = [];
+  if(ch && !ch.done) sub.push(`تحدّي ٤٠ يوم: اليوم ${ar(ch.day)}`);
+  else if(streak > 1) sub.push(`${ar(streak)} ${streak <= 10 ? "أيام" : "يوم"} ورا بعض`);
+  sub.push(`نام قبل ${fmt12(hmOf(bedtimeFor(nextFajr())))}`);
+  let n = 0; const dots = [];
+  for(let i = 6; i >= 0; i--){ const x = new Date(cal); x.setDate(x.getDate()-i); const f = fajrState(keyOf(x)); if(f) n++; dots.push(`<i class="${f === "late" ? "late" : f ? "ok" : ""}"></i>`) }
+  const invite = A && !al.enabled && n < 3;      // someone new: the alarm is what this card is for
+  const noCode = A && al.enabled && !al.code && !(al.method === "photo" && al.photo);
+  const end = invite ? `<button class="fbtn" data-act="fajr-alarm-on">شغّل المنبه</button>`
+    : noCode ? `<button class="fbtn" data-act="go-code">سجّل الكود</button>`
+    : !st ? `<button class="fbtn" data-act="fajr-open" data-k="${ck}">صليته</button>`
+    : `<div class="fweek" role="img" aria-label="الفجر آخر ٧ أيام: ${ar(n)} من ٧">${dots.join("")}</div>`;
+  return `<section class="fajr line" aria-label="الفجر"><button class="fmore" data-act="fajr-more" aria-expanded="false"><strong>${st ? FAJR_S[st][1].replace("صليته", "صليت الفجر") + " ✓" : invite || noCode ? "الفجر الجاي "+fmt12(nextFajr().hm) : "صليت الفجر النهارده؟"}</strong><small>${sub.join(" · ")}</small></button>${end}</section>`;
+}
 function fajrHeroHTML(){
+  if(!fajrIsNear() && !fajrOpen) return fajrLineHTML();
   const nf = nextFajr(), now = new Date();
   const cal = new Date(); cal.setHours(12,0,0,0); const ck = keyOf(cal);
   const todayFajr = atHM(cal, ptimes(cal).fajr);
@@ -747,7 +786,7 @@ function fajrHeroHTML(){
   if(!ch) btns.push(`<button class="fbtn ghost" data-act="chal-start">ابدأ تحدّي ٤٠ يوم فجر</button>`);
   const chal = ch ? (ch.done ? `<div class="fchal"><span>خلصت تحدّي الـ٤٠ يوم: صليت <b>${ar(ch.prayed)}</b> من ٤٠ 🌅</span><button class="fbtn ghost" data-act="chal-start">ابدأ تحدّي جديد</button></div>` : `<div class="fchal"><span>تحدّي ٤٠ يوم: اليوم ${ar(ch.day)} · صليت ${ar(ch.prayed)}</span><div class="bar"><span style="width:${Math.round(ch.prayed/40*100)}%"></span></div></div>`) : "";
   const np = nextPrayer();
-  const npLine = np && np.p !== "fajr" ? `<div class="nextp">الصلاة الجاية: ${PN[np.p]} ${fmt12(np.hm)} · ${fmtLeft(np.at - Date.now())}</div>` : "";
+  const npLine = !fajrIsNear() ? `<button class="fbtn ghost" data-act="fajr-more">صغّر الكارت</button>` : np && np.p !== "fajr" ? `<div class="nextp">الصلاة الجاية: ${PN[np.p]} ${fmt12(np.hm)} · ${fmtLeft(np.at - Date.now())}</div>` : "";
   return `<section class="fajr" aria-label="الفجر"><div class="r1"><div><span class="lbl">${TAGLINE}</span><span class="big">الفجر ${fmt12(nf.hm)}</span></div><span class="left">${fmtLeft(nf.at - now)}</span></div>
     <div>${line}</div>
     <div class="fstrip"><div class="fdots" role="img" aria-label="الفجر آخر ١٤ يوم: ${ar(prayed14)} من ١٤">${dots.join("")}</div><div class="cap" aria-hidden="true"><span>آخر ١٤ يوم</span><span>${ar(prayed14)} من ١٤</span></div></div>
@@ -765,6 +804,7 @@ function dayOf(ms){ const d = new Date(ms); d.setHours(12,0,0,0); return d }
 // the app's day an item was added on: after midnight but before the day starts still counts as the day before
 function bornDay(ms){ const d = new Date(ms); if(d.getHours() < CUT) d.setDate(d.getDate()-1); d.setHours(12,0,0,0); return d }
 
+const NO_CODE = "منبه الفجر شغال من غير كود. سجّل الكود";
 function permIssue(){
   if(!A) return null;
   const al = S.settings.alarm;
@@ -772,7 +812,7 @@ function permIssue(){
   if(anyReminder && !status.notifications) return "الإشعارات مقفولة، مش هيوصلك أي تذكير";
   if((al.enabled || Object.values(S.tasks).some(t => !t.done && t.ring) || S.groups.some(g => g.items.some(i => i.ring && i.time))) && !status.exact) return "المنبه مش هيرن في معاده بالظبط. فعّل «المنبهات والتذكيرات»";
   if(al.enabled && !status.fullScreen) return "منبه الفجر مش هيظهر والشاشة مقفولة";
-  if(al.enabled && !al.code) return "منبه الفجر شغال من غير كود. سجّل الكود";
+  if(al.enabled && !al.code) return NO_CODE;
   if(al.enabled && !status.battery) return "الموبايل ممكن يوقف المنبه عشان يوفر البطارية";
   return null;
 }
@@ -974,7 +1014,7 @@ function obHTML(){
 
 /* ---------- today ---------- */
 function tileHTML(g, i, on, pt){
-  const color = i.color || g.color, s = schedOf(g, i);
+  const s = schedOf(g, i);
   let sub = g.kind === "prayers" && PN[i.id] ? fmt12(pt[i.id]) : (i.sub || (i.time ? fmt12(i.time) + (A && i.ring ? " ⏰" : "") : ""));
   let met = false, extra = "", act = "toggle", attrs = `data-id="${esc(i.id)}"`;
   if(s && s.type === "weekly"){ const wc = weekCount(i.id, sel); met = wc >= s.times; sub = ar(wc)+" / "+ar(s.times)+" الأسبوع ده" }
@@ -988,7 +1028,21 @@ function tileHTML(g, i, on, pt){
     const fs = fajrState(keyOf(sel)); if(fs) sub = FAJR_S[fs][1].replace("صليته ", "");
   }
   const top = i.icon ? `<span class="emo" aria-hidden="true">${icoOf(i)}</span><span class="badge">${ICON.check}</span>` : `<span class="mark">${ICON.check}</span>`;
-  return `<button class="tile${on ? " on" : ""}${met ? " met" : ""}" style="${cvar(color)}" data-act="${act}" ${attrs} aria-pressed="${on}">${top}<span class="lb">${esc(i.label || "بند")}</span>${sub ? `<small>${esc(sub)}</small>` : ""}${extra}</button>`;
+  return `<button class="tile${on ? " on" : ""}${met ? " met" : ""}" ${i.color ? `style="${cvar(i.color)}" ` : ""}data-act="${act}" ${attrs} aria-pressed="${on}">${top}<span class="lb">${esc(i.label || "بند")}</span>${sub ? `<small>${esc(sub)}</small>` : ""}${extra}</button>`;
+}
+/** Tick or untick an item on a day; count habits go up by one each time. */
+function toggleItem(id, day){
+  const k = keyOf(day); const d = S.days[k] || (S.days[k] = {date:k, checks:{}}); d.checks = d.checks || {};
+  const it = itemById(id);
+  if(it && it.target > 1){
+    d.counts = d.counts || {};
+    let n = d.counts[id] || (d.checks[id] ? it.target : 0);
+    if(d.checks[id]){ n = 0; delete d.checks[id] } else { n++; if(n >= it.target){ n = it.target; d.checks[id] = true } }
+    if(n) d.counts[id] = n; else delete d.counts[id];
+    if(n === it.target) toast("خلصت هدف «"+it.label+"»");
+  } else { if(d.checks[id]) delete d.checks[id]; else d.checks[id] = true }
+  save(true); render();
+  if(d.checks[id] && PN[id] && isPrayerItem(id)) praise(id);
 }
 function itemById(id){ for(const g of S.groups) for(const i of g.items) if(i.id === id) return i; return null }
 function isPrayerItem(id){ return S.groups.some(g => g.kind === "prayers" && g.items.some(i => i.id === id)) }
@@ -1015,7 +1069,7 @@ function adhkarItem(w){ for(const g of S.groups) for(const i of g.items) if(i.ad
 function adhkarRow(g, rec){
   if(keyOf(sel) !== keyOf(today)) return "";
   const w = adhkarNow(), i = g.items.find(x => x.adhkar === w);
-  if(!i || rec[i.id] || !scheduledOn(schedOf(g, i), sel)) return "";
+  if(!i || rec[i.id] || nowSet.ids.includes(i.id) || !scheduledOn(schedOf(g, i), sel)) return "";
   return `<button class="readrow" data-act="adk-open" data-v="${w}"><span class="ii" aria-hidden="true">${ICON.openBook}</span><span class="t">اقرا ${ADHKAR_NAME[w]}<small>${ar(ADHKAR[w].length)} أذكار قصيرة، واحد واحد</small></span>${ICON.chevronLeft}</button>`;
 }
 /* Where the reader stopped, so closing it by mistake doesn't start over. Not saved: it is only for now. */
@@ -1034,10 +1088,52 @@ function adhkarSheetHTML(){
   return `<div class="scrim" data-act="sheet-close"></div><div class="sheet adk" role="dialog" aria-label="${ADHKAR_NAME[w]}">
     <div class="head"><h2>${ADHKAR_NAME[w]}</h2><button class="btn sm ghost" data-act="sheet-close">قفل</button></div>
     <div class="adkbar" role="progressbar" aria-label="التقدّم" aria-valuemin="0" aria-valuemax="${N}" aria-valuenow="${n}">${list.map((_, i) => `<i class="${i < n ? "d" : i === n ? "n" : ""}"></i>`).join("")}</div>
-    <div class="adkbody">${a.h ? `<p class="eyebrow">${a.h}</p>` : ""}${a.t.split("\n").map(p => `<p class="dk${a.q ? " q" : ""}">${p}</p>`).join("")}<small>${a.s}</small></div>
-    <button class="btn wide adktap" data-act="adk-tap">${a.n > 1 ? `<b>${ar(adk.c)}</b> من ${ar(a.n)}` : n === N - 1 ? "قلته، وخلصت" : "قلته"}</button>
+    <div class="adkbody">${a.h ? `<p class="eyebrow">${a.h}</p>` : ""}${a.t.split("\n").map(p => `<p class="dk${a.q ? " q" : ""}">${p}</p>`).join("")}<small>${a.s}</small>${adkTaps(a) !== a.n ? `<p class="hint">${ar(a.n)} مرة. عدّ على صوابعك، ودوس مرة واحدة لما تخلص.</p>` : ""}</div>
+    <button class="btn wide adktap" data-act="adk-tap">${adkTaps(a) > 1 ? `<b>${ar(adk.c)}</b> من ${ar(a.n)}` : a.n > 1 ? `قلتها ${ar(a.n)} مرة` : n === N - 1 ? "قلته، وخلصت" : "قلته"}</button>
     <div class="adknav"><button class="btn link" data-act="adk-prev"${n ? "" : " disabled"}>اللي قبله</button>${n < N - 1 ? `<button class="btn link" data-act="adk-skip">اللي بعده</button>` : ""}<button class="btn link" data-act="adk-done">قلتهم كلهم ✓</button></div>
   </div>`;
+}
+
+/* ---------- now: at most three things that fit this time of day ---------- */
+function currentPrayer(){
+  const tr = trackedPrayers(), now = new Date(), t = ptimes(today); let cur = null;
+  for(const p of PRAYERS) if(atHM(today, t[p]) <= now) cur = p;
+  return cur && cur !== "fajr" && tr.has(cur) ? cur : null;      // Fajr has its own card
+}
+function nowIds(){
+  const rec = (S.days[keyOf(today)] || {}).checks || {}, now = new Date(), t = ptimes(today);
+  const late = now >= atHM(today, t.maghrib) || now.getHours() < CUT, early = !late && now < atHM(today, t.dhuhr);
+  const cur = currentPrayer(), w = adhkarNow(), first = [], timed = [], rest = [];
+  for(const g of S.groups) for(const i of g.items){
+    const sc = schedOf(g, i);
+    if(rec[i.id] || !scheduledOn(sc, today)) continue;
+    if(PN[i.id] && g.kind === "prayers"){ if(i.id === cur) first.unshift(i.id); continue }
+    if(i.adhkar){ if(i.adhkar === w) first.push(i.id); continue }
+    if(sc && sc.type === "weekly" && weekCount(i.id, today) >= sc.times) continue;
+    if(i.time){ if(atHM(today, i.time) - now < 36e5) timed.push(i.id); continue }   // an hour ahead, or its time has passed
+    const night = /بالليل|المسا|نوم/.test(i.label), morning = /الصبح|الصباح/.test(i.label);
+    if(night ? late : morning ? early : true) rest.push(i.id);
+  }
+  return first.concat(timed, rest).slice(0, 3);
+}
+/* The three stay in place while they are ticked, so a second tap never lands on something new. */
+let nowSet = {key:"", ids:[]};
+function nowHTML(){
+  if(!S.groups.some(g => g.items.length)) return "";
+  const key = keyOf(today)+adhkarNow()+currentPrayer();
+  if(nowSet.key !== key) nowSet = {key, ids:nowIds()};
+  const rec = (S.days[keyOf(today)] || {}).checks || {}, counts = (S.days[keyOf(today)] || {}).counts || {};
+  const find = id => { for(const g of S.groups) for(const i of g.items) if(i.id === id && scheduledOn(schedOf(g, i), today)) return i; return null };
+  let items = nowSet.ids.map(find).filter(Boolean);
+  if(!items.length){ nowSet.ids = nowIds(); items = nowSet.ids.map(find).filter(Boolean) }
+  const np = nextPrayer(), all = items.length && items.every(i => rec[i.id]), more = all && nowIds().length;
+  const row = i => {
+    const on = !!rec[i.id], sub = PN[i.id] && isPrayerItem(i.id) ? "أذّن "+fmt12(ptimes(today)[i.id]) : i.target > 1 ? `${ar(counts[i.id] || 0)} / ${ar(i.target)} ${i.unit || ""}` : i.time ? fmt12(i.time) : i.adhkar && !on ? `${ar(ADHKAR[i.adhkar].length)} أذكار قصيرة` : "";
+    return `<div class="nrow${on ? " on" : ""}"><button class="ntick" data-act="now-toggle" data-id="${esc(i.id)}" aria-pressed="${on}"><span class="mark">${ICON.check}</span><span class="t">${esc(i.label)}${sub ? `<small>${esc(sub)}</small>` : ""}</span></button>${i.adhkar && !on ? `<button class="btn sm soft" data-act="adk-open" data-v="${i.adhkar}">اقراها</button>` : ""}</div>`;
+  };
+  return `<section class="card nowcard" aria-label="دلوقتي"><div class="head"><h2>دلوقتي</h2>${np ? `<span class="count">${PN[np.p]} ${fmt12(np.hm)} · ${fmtLeft(np.at - Date.now())}</span>` : ""}</div>
+    ${items.length ? items.map(row).join("") : `<p class="hint">مفيش حاجة عليك دلوقتي.</p>`}
+    ${more ? `<button class="btn soft wide" data-act="now-more">خلصتهم ✓ هات اللي بعدهم</button>` : ""}</section>`;
 }
 
 /* ---------- one next step a day (after the short onboarding) ---------- */
@@ -1061,6 +1157,7 @@ function todayHTML(){
   const k = keyOf(sel), rec = (S.days[k] || {}).checks || {};
   const pt = hasPrayers() ? ptimes(sel) : {};
   const {total, done} = dayCounts(sel);
+  const nowPart = nowHTML();      // first: the sections below leave out what it already offers
   const groups = S.groups.map(g => {
     if(!g.items.length) return "";
     const vis = g.items.filter(i => scheduledOn(schedOf(g, i), sel));
@@ -1069,7 +1166,7 @@ function todayHTML(){
     const c = req.filter(i => rec[i.id]).length, n = req.length;
     const cols = g.kind === "prayers" && vis.length === 5 ? " cols5" : "";
     const offRow = off.length ? `<div class="offrow"><span class="hint">${vis.length ? "مش مطلوب النهارده:" : "إجازة النهارده. لو عملت حاجة علّم عليها:"}</span>${off.map(i => `<button class="offchip${rec[i.id] ? " on" : ""}" style="${cvar(i.color || g.color)}" data-act="toggle" data-id="${esc(i.id)}" aria-pressed="${!!rec[i.id]}">${rec[i.id] ? "✓ " : ""}${esc(i.label)}</button>`).join("")}</div>` : "";
-    return `<section class="card" style="${cvar(g.color)}"><div class="head"><div class="gtitle">${g.icon ? `<span class="gicon" aria-hidden="true">${ico(g.icon)}</span>` : ""}<h2>${esc(g.title || "قسم")}</h2></div>${n ? `<span class="count${c === n ? " full" : ""}">${ar(c)} / ${ar(n)}</span>` : ""}</div>${vis.length ? `<div class="tiles${cols}">${vis.map(i => tileHTML(g, i, !!rec[i.id], pt)).join("")}</div>` : ""}${adhkarRow(g, rec)}${offRow}</section>`;
+    return `<section class="card plain" style="${cvar(g.color)}"><div class="head"><div class="gtitle">${g.icon ? `<span class="gicon" aria-hidden="true">${ico(g.icon)}</span>` : ""}<h2>${esc(g.title || "قسم")}</h2></div>${n ? `<span class="count${c === n ? " full" : ""}">${ar(c)} / ${ar(n)}</span>` : ""}</div>${vis.length ? `<div class="tiles${cols}">${vis.map(i => tileHTML(g, i, !!rec[i.id], pt)).join("")}</div>` : ""}${adhkarRow(g, rec)}${offRow}</section>`;
   }).join("");
 
   const name = S.settings.name;
@@ -1078,7 +1175,7 @@ function todayHTML(){
 
   let banners = "";
   const issue = permIssue();
-  if(issue) banners += `<div class="banner"><span>${issue}</span><button class="btn sm" data-act="fix">صلّحها</button></div>`;
+  if(issue && !(issue === NO_CODE && fajrTracked())) banners += `<div class="banner"><span>${issue}</span><button class="btn sm" data-act="fix">صلّحها</button></div>`;
   if(!A){
     if(IS_ANDROID) banners += `<div class="banner up"><span>تطبيق الأندرويد فيه المنبهات والإشعارات</span><button class="btn sm" data-act="update">نزّله</button></div>`;
     else if(IS_IOS && !STANDALONE) banners += `<div class="banner up"><span>ضيفه للشاشة الرئيسية: دوس زرار المشاركة في Safari، وبعدين «إضافة إلى الشاشة الرئيسية»</span></div>`;
@@ -1099,9 +1196,9 @@ function todayHTML(){
   const startCard = emptyGroups ? `<section class="card"><h2>مساحتك فاضية</h2><p class="hint">ضيف عاداتك وأهدافك، أو جاوب على كام سؤال وأنا أبنيهالك.</p><button class="btn wide" data-act="ob-start">ابنيهالي بالأسئلة</button><button class="btn ghost wide" data-act="edit">هبنيها بنفسي</button></section>` : "";
 
   return `<header class="top"><div><h1>${greet}</h1><p class="sub">${total ? ar(done)+" من "+ar(total)+" "+(diff === 0 ? "النهارده" : "في اليوم ده") : TAGLINE}</p></div><div class="acts"><button class="iconbtn" data-act="reports" aria-label="التقارير">${ICON.chart}</button><button class="iconbtn" data-act="edit" aria-label="عدّل البنود">${ICON.edit}</button><button class="iconbtn" data-act="settings" aria-label="الإعدادات">${ICON.gear}</button></div></header>
-  ${banners}${pbar}${stepHTML()}
+  ${banners}${pbar}${nowPart}${emptyGroups ? "" : tasksHTML()}${stepHTML()}
   ${emptyGroups ? "" : `<div class="datebar"><button data-act="prev" aria-label="اليوم اللي قبله">${ICON.chevronRight}</button><div class="datelabel"><strong>${dlabel}</strong><span>${dsub}</span></div><button data-act="next" aria-label="اليوم اللي بعده"${diff<=0?" disabled":""}>${ICON.chevronLeft}</button></div>`}
-  ${startCard}${groups}${tasksHTML()}`;
+  ${startCard}${groups}${emptyGroups ? tasksHTML() : ""}`;
 }
 
 /* ---------- tasks ---------- */
@@ -1125,7 +1222,7 @@ function tasksHTML(){
   const fin = entries.filter(([,t]) => t.done).sort((a,b) => (b[1].doneAt || 0) - (a[1].doneAt || 0)).slice(0, 30);
   const row = ([id,t]) => `<li class="task${t.done?" done":""}"><button class="chk" data-act="task-check" data-id="${esc(id)}" aria-label="${t.done?"رجّع":"خلصت"}: ${esc(t.text)}" aria-pressed="${!!t.done}">${ICON.check}</button><button class="txt" data-act="task-open" data-id="${esc(id)}" aria-label="عدّل: ${esc(t.text)}"><span><span class="kind ii" aria-hidden="true">${ico(kindIcon(t))}</span> ${esc(t.text)}</span>${t.due ? `<small class="${dueClass(t)}">${fmtDue(t)}${t.ring && !t.done ? " · بيرن" : ""}</small>` : ""}</button><button class="del" data-act="task-del" data-id="${esc(id)}" aria-label="امسح: ${esc(t.text)}">${ICON.trash}</button></li>`;
   return `<section class="card"><div class="head"><h2>تاسكات ومشاوير</h2><span class="count">${open.length ? ar(open.length)+" فاضلين" : ""}</span></div>
-    <form class="add" id="addform"><input id="newtask" class="inp" type="text" placeholder="ميتنج، مشوار، مكالمة، حاجة تشتريها" autocomplete="off" maxlength="200" aria-label="تاسك جديد"><button type="button" class="iconbtn sm" data-act="toggle-due" aria-label="معاد أو آخر يوم" aria-pressed="${showDue}">${ICON.clock}</button><button type="submit" class="btn">ضيف</button></form>
+    <form class="add" id="addform"><input id="newtask" class="inp" type="text" placeholder="ميتنج، مشوار، مكالمة، حاجة تشتريها" autocomplete="off" maxlength="200" aria-label="تاسك جديد"><button type="button" class="iconbtn sm" data-act="toggle-due" aria-label="معاد أو آخر يوم" aria-pressed="${showDue}">${ICON.clock}</button><button type="submit" class="btn soft">ضيف</button></form>
     ${showDue ? dueFields("new", {}) : ""}
     <ul>${open.length ? open.map(row).join("") : `<p class="empty">مفيش حاجة مستنياك. ضيف أي مشوار أو تاسك يجدّ في يومك.</p>`}</ul>
     ${fin.length ? `<details><summary>اتعملت (${ar(fin.length)})</summary><ul>${fin.map(row).join("")}</ul></details>` : ""}
@@ -1711,7 +1808,7 @@ function onClick(e){
     case "adk-open": flush(); adhkarOpen(v === "pm" ? "pm" : "am"); render(); break;
     case "adk-tap": {
       const list = ADHKAR[sheet.w], a = list[adk.n]; adk.c++;
-      if(adk.c >= a.n){ if(adk.n === list.length - 1){ adhkarDone(sheet.w); break } adk.n++; adk.c = 0 }
+      if(adk.c >= adkTaps(a)){ if(adk.n === list.length - 1){ adhkarDone(sheet.w); break } adk.n++; adk.c = 0 }
       sheetRoot.innerHTML = sheetHTML(); break;
     }
     case "adk-skip": adk.n = Math.min(ADHKAR[sheet.w].length - 1, adk.n + 1); adk.c = 0; sheetRoot.innerHTML = sheetHTML(); break;
@@ -1722,20 +1819,10 @@ function onClick(e){
     case "step-go": stepDone(v); if(v === "city") go("settings", "sec-prayer"); else go("edit"); break;
     case "step-train": { const it = trainItem(); if(it) it.sched = {type:"weekly", times:Math.max(1, Math.min(6, +v || 3))}; stepDone("train"); render(); toast("اتظبط: "+ar(+v)+" مرات في الأسبوع"); break }
     /* today */
-    case "toggle": {
-      const k = keyOf(sel); const d = S.days[k] || (S.days[k] = {date:k, checks:{}}); d.checks = d.checks || {};
-      const it = itemById(id);
-      if(it && it.target > 1){
-        d.counts = d.counts || {};
-        let n = d.counts[id] || (d.checks[id] ? it.target : 0);
-        if(d.checks[id]){ n = 0; delete d.checks[id] } else { n++; if(n >= it.target){ n = it.target; d.checks[id] = true } }
-        if(n) d.counts[id] = n; else delete d.counts[id];
-        if(n === it.target) toast("خلصت هدف «"+it.label+"»");
-      } else { if(d.checks[id]) delete d.checks[id]; else d.checks[id] = true }
-      save(true); render();
-      if(d.checks[id] && PN[id] && isPrayerItem(id)) praise(id);
-      break;
-    }
+    case "toggle": toggleItem(id, sel); break;
+    case "now-toggle": toggleItem(id, today); break;
+    case "now-more": nowSet.ids = nowIds(); render(); break;
+    case "fajr-more": fajrOpen = !fajrOpen; render(); break;
     case "fajr-open": flush(); sheet = {type:"fajr", k:b.dataset.k}; render(); break;
     case "fajr-set": case "fajr-clear": {
       const k = sheet.k; const d = S.days[k] || (S.days[k] = {date:k, checks:{}}); d.checks = d.checks || {};
