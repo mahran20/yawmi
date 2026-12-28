@@ -13,6 +13,7 @@ android {
         targetSdk = 36
         versionCode = 22
         versionName = "5.2.1"
+        manifestPlaceholders["appLabel"] = "يومي"
     }
 
     signingConfigs {
@@ -47,6 +48,15 @@ android {
         release {
             isMinifyEnabled = false
             signingConfig = signingConfigs.getByName("release")
+        }
+        // For trying a branch on a phone: its own name and package, so it sits next to the real app and
+        // never touches its data. Signed with a throwaway debug key; sends no statistics (see ping()).
+        create("preview") {
+            initWith(getByName("debug"))
+            isDebuggable = false
+            applicationIdSuffix = ".preview"
+            versionNameSuffix = "-preview"
+            manifestPlaceholders["appLabel"] = "يومي تجربة"
         }
     }
 

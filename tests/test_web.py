@@ -758,3 +758,13 @@ def test_home_shows_something_to_tick_and_tasks_early(app):
     assert top(".nrow") < 400 and top("#addform") < 740
     assert a.page.get_by_text("سجّل الكود").count() <= 1      # said once, not in a banner too
     a.no_overflow()
+
+
+def test_preview_build_is_not_counted(app):
+    a = app(android=True)
+    assert a.js("window.__yawmi && true")
+    a.js("(() => { const s = window.Android.status; window.Android.status = () => JSON.stringify(Object.assign(JSON.parse(s()), {version:'5.2.1-preview'})) })()")
+    a.js("window.onNativeResume()")
+    before = len(a.pings)
+    a.start()
+    assert a.S()["onboarded"] and len(a.pings) == before

@@ -1618,8 +1618,10 @@ function settingsHTML(){
 
 /* ---------- anonymous counter ---------- */
 function platform(){ return A ? "android-app" : IS_IOS ? "iphone" : IS_ANDROID ? "android-web" : "laptop" }
+/* The preview build (package …preview) is only for trying a branch: it is never counted. */
+function isPreview(){ return /-preview$/.test((status && status.version) || "") }
 function ping(path){
-  if(!GC || !S.settings.analytics || navigator.onLine === false) return;
+  if(!GC || isPreview() || !S.settings.analytics || navigator.onLine === false) return;
   try{ const img = new Image(); img.src = GC+"?p="+encodeURIComponent(path)+"&t=yawmi&rnd="+Math.random().toString(36).slice(2) }catch(e){}
 }
 /* Anonymous error counts: only the error type, the app version and the line, never a message or data. */

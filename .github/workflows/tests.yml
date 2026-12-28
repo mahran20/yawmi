@@ -40,3 +40,14 @@ jobs:
       - name: Unit tests and debug builds
         working-directory: android
         run: gradle testGithubDebugUnitTest assembleGithubDebug assemblePlayDebug --no-daemon --warning-mode=summary
+      # An installable copy of the branch that sits next to the real app. Not a release.
+      - name: Preview build
+        if: github.event_name == 'pull_request'
+        working-directory: android
+        run: gradle assemblePlayPreview --no-daemon --warning-mode=summary
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'pull_request'
+        with:
+          name: yawmi-preview
+          path: android/app/build/outputs/apk/play/preview/*.apk
+          retention-days: 3
