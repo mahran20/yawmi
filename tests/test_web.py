@@ -825,3 +825,79 @@ def test_adhkar_reminders_only_for_who_picks_them(app):
     b.start(picks=("adhkar",))
     assert sorted(i["adhkar"] for g in b.S()["groups"] for i in g["items"] if i.get("adhkar")) == ["am", "pm"]
     assert b.S()["settings"]["adhkar"] == {"am": True, "pm": True}
+
+
+def test_a_tap_anywhere_counts_in_the_reader(app):
+    a = at(app, "07:30")
+    a.start(picks=("adhkar",))
+    a.click("[data-act=adk-open]")
+    a.click(".adkbody")                                      # the first one is said once: on to the next
+    box = a.page.locator(".adkbody").bounding_box()
+    a.page.mouse.click(box["x"] + 8, box["y"] + box["height"] - 8)   # an empty corner counts too
+    assert a.page.text_content(".adktap b") == "١"
+    a.click(".adkbody .dk")
+    assert a.page.text_content(".adktap b") == "٢"
+    a.page.mouse.move(box["x"] + 60, box["y"] + 60); a.page.mouse.wheel(0, 300); a.page.wait_for_timeout(200)
+    assert a.page.text_content(".adktap b") == "٢"           # scrolling is not a tap
+    a.js("getSelection().selectAllChildren(document.querySelector('.adkbody .dk'))")
+    a.js("document.querySelector('.adkbody .dk').click()")
+    assert a.page.text_content(".adktap b") == "٢"           # neither is selecting the text
+    a.click("[data-act=adk-tap].adktap")
+    assert a.page.is_visible(".adktap")                       # the button still works
+
+
+def test_optional_areas_come_after_the_first_done_thing(app):
+    a = app()
+    a.start()
+    assert "القاهرة" in a.page.text_content(".step") and not a.page.is_visible(".more")
+    a.click(".tile[data-act=toggle] >> nth=0")
+    assert not a.page.is_visible(".more")                     # the city comes first
+    a.click(".tile[data-act=toggle] >> nth=0")
+    a.click("[data-act=step-ok]")
+    assert not a.page.is_visible(".more")                     # nothing is done yet
+    tile = a.page.locator(".tile[data-act=toggle]").first
+    tile.scroll_into_view_if_needed(); y = tile.bounding_box()["y"]
+    tile.click()
+    assert a.page.is_visible(".more") and a.page.locator(".more .chip").count() == 5
+    assert abs(tile.bounding_box()["y"] - y) < 3              # what was tapped stays under the finger
+    a.no_overflow()
+    a.click("[data-act=more-add][data-v=read]")
+    assert any(i["label"] == "قراية" for g in a.S()["groups"] for i in g["items"])
+    assert a.page.locator(".more .chip").count() == 4
+    a.click("[data-act=more-add][data-v=work]")
+    assert "شغلك" in a.page.text_content(".askcard") and not a.page.is_visible(".more")   # one question at a time
+    a.click("[data-act=ask-idea][data-v='0']"); a.click("[data-act=ask-done]")
+    assert a.page.locator(".more .chip").count() == 3
+    a.click("[data-act=more-off]")
+    assert not a.page.is_visible(".more")
+    a.page.wait_for_timeout(700); a.reload()
+    assert not a.page.is_visible(".more") and a.S()["meta"]["more"]["off"] is True
+
+
+def test_optional_areas_two_days_at_most(app):
+    a = app()
+    a.start()
+    a.click("[data-act=step-ok]")
+    a.page.fill("#newtask", "أشتري عيش"); a.page.press("#newtask", "Enter")
+    assert not a.page.is_visible(".more")
+    a.click("[data-act=task-check]")                          # a finished task counts as well as a ticked item
+    assert a.page.is_visible(".more")
+    again = lambda days: (a.js("window.__yawmi.S.meta.more = {days:%s}" % json.dumps(days)), a.click("header [data-act=edit]"), a.click("[data-act=back]"))
+    again(["2026-01-01"]); assert a.page.is_visible(".more")
+    again(["2026-01-01", "2026-01-02"]); assert not a.page.is_visible(".more")
+    b = app(); b.onboard()
+    b.click(".tile[data-act=toggle] >> nth=0")
+    assert not b.page.is_visible(".more")                     # people already using the app never see it
+
+
+def test_fajr_label_is_honest_about_the_clock(app, browser):
+    a = app(android=True)
+    a.click("[data-act=ob-next]")
+    assert a.page.text_content(".obdawn small") == "بتوقيت القاهرة"
+    ctx = browser.new_context(timezone_id="Asia/Riyadh")
+    p = ctx.new_page(); p.add_init_script(FAKE_ANDROID)
+    p.route("**/*", lambda r: r.continue_() if r.request.url.startswith("file:") else r.abort())
+    p.goto(PAGE)
+    p.click("[data-act=ob-next]")
+    assert "بساعة موبايلك" in p.text_content(".obdawn small")
+    ctx.close()

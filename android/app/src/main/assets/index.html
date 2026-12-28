@@ -244,9 +244,9 @@ details ul{margin-top:6px}
 .readrow .t{flex:1}.readrow small{display:block;font-weight:400;font-size:.82rem;color:var(--muted)}.readrow svg{width:22px;height:22px;flex:none}
 .askcard>p{margin:0}.askcard .btn.link{align-self:flex-start;padding:8px 0}.asked{gap:6px;font-weight:500}.asked li{display:flex;gap:8px;align-items:center}.asked svg{color:var(--dawn)}.askcard .chip{min-height:44px}
 .readrow.ask{color:var(--ink);background:var(--surface)}.readrow.ask .ii{color:var(--c)}
-.step{gap:10px}.step p{margin:0;font-weight:500}.step .chip{min-width:48px;min-height:44px}
+.step{gap:10px}.step p{margin:0;font-weight:500}.step .chip{min-width:48px;min-height:44px}.more .hint{font-weight:400}.more .btn.link{align-self:flex-start;padding:10px 0}
 .sheet.adk{gap:12px;height:min(85vh,640px)}.adkbar{display:flex;gap:4px}.adkbar i{flex:1;height:4px;border-radius:2px;background:var(--line)}.adkbar i.d{background:var(--accent)}.adkbar i.n{background:color-mix(in srgb,var(--accent) 50%,var(--line))}
-.adkbody{flex:1;display:flex;flex-direction:column;justify-content:center;gap:10px;text-align:center;padding:8px 2px}.adkbody .eyebrow{margin:0;font-weight:600;font-size:.88rem;color:var(--accent)}
+.adkbody{cursor:pointer;flex:1;display:flex;flex-direction:column;justify-content:center;gap:10px;text-align:center;padding:8px 2px}.adkbody .eyebrow{margin:0;font-weight:600;font-size:.88rem;color:var(--accent)}
 .dk{margin:0;font-size:1.3rem;line-height:2.05}.dk.q{font-size:1.18rem;line-height:2.1}.adkbody small{color:var(--muted);font-size:.85rem}
 .adktap{min-height:64px;font-size:1.1rem}.adktap b{font-size:1.35rem;font-variant-numeric:tabular-nums}.adknav{display:flex;justify-content:space-between;gap:4px}.adknav .btn{padding:8px 6px;font-size:.88rem}.adknav .btn:disabled{opacity:.35}
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:8}
@@ -574,6 +574,7 @@ function normalize(o){
   if(o.welcomed){ o.onboarded = true; delete o.welcomed }
   o.meta = o.meta && typeof o.meta === "object" ? o.meta : {};
   if(o.meta.steps !== undefined && (!o.meta.steps || typeof o.meta.steps !== "object" || Array.isArray(o.meta.steps))) delete o.meta.steps;
+  if(o.meta.more !== undefined && !(o.meta.more && Array.isArray(o.meta.more.days))) delete o.meta.more;
   o.days = o.days || {}; o.tasks = o.tasks || {}; o.v = 5;
   for(const t of Object.values(o.tasks)){ if(t && t.nag === undefined) t.nag = true; if(t && !TASK_KINDS[t.kind]) t.kind = guessKind(t.text) }
   if(!o.meta.installAt){
@@ -691,6 +692,16 @@ function nextPrayer(){
     for(const p of PRAYERS){ if(!tracked.has(p)) continue; const [h,m] = t[p].split(":").map(Number); const at = new Date(d); at.setHours(h,m,0,0); if(at > now) return {p, at, hm:t[p]} }
   }
   return null;
+}
+
+/** The Egyptian cities' times follow the phone's own clock; say so when that clock isn't Egypt's. */
+function clockNote(at){
+  const n = S.settings.loc.name;
+  try{
+    const p = new Intl.DateTimeFormat("en-GB", {timeZone:"Africa/Cairo", hour:"2-digit", minute:"2-digit", hourCycle:"h23"}).format(at);
+    if(CITIES.some(c => c[0] === n) && p !== hmOf(+at)) return "فجر "+n+"، بساعة موبايلك";
+  }catch(e){}
+  return "بتوقيت "+n;
 }
 
 /* ---------- schedules ---------- */
@@ -926,7 +937,7 @@ function obHTML(){
       + `<div class="opts picks">${PICKS.map(([x, e, l, get]) => opt("ob-pick", x, get(o), e, l)).join("")}</div>`;
   } else if(k === "alarm" && o.mode === "first"){
     const nf = nextFajr();
-    body = head("نبدأ بالأهم: الفجر", "منبه مش بيسكت غير لما تقوم") + `<div class="obdawn"><span>الفجر الجاي</span><b>${fmt12(nf.hm)}</b><small>بتوقيت ${esc(S.settings.loc.name)}</small></div>
+    body = head("نبدأ بالأهم: الفجر", "منبه مش بيسكت غير لما تقوم") + `<div class="obdawn"><span>الفجر الجاي</span><b>${fmt12(nf.hm)}</b><small>${esc(clockNote(new Date()))}</small></div>
       <ol class="how steps">
         <li><span aria-hidden="true">${ICON.alarm}</span><div><strong>بيرن قبل الفجر، ومفيهوش snooze</strong></div></li>
         <li><span aria-hidden="true">${ICON.bath}</span><div><strong>بيسكت لما تقوم تمسح كود في الحمام</strong><p>زي باركود معجون السنان.</p></div></li></ol>
@@ -1091,7 +1102,7 @@ function adhkarSheetHTML(){
   return `<div class="scrim" data-act="sheet-close"></div><div class="sheet adk" role="dialog" aria-label="${ADHKAR_NAME[w]}">
     <div class="head"><h2>${ADHKAR_NAME[w]}</h2><button class="btn sm ghost" data-act="sheet-close">قفل</button></div>
     <div class="adkbar" role="progressbar" aria-label="التقدّم" aria-valuemin="0" aria-valuemax="${N}" aria-valuenow="${n}">${list.map((_, i) => `<i class="${i < n ? "d" : i === n ? "n" : ""}"></i>`).join("")}</div>
-    <div class="adkbody">${a.h ? `<p class="eyebrow">${a.h}</p>` : ""}${a.t.split("\n").map(p => `<p class="dk${a.q ? " q" : ""}">${p}</p>`).join("")}<small>${a.s}</small>${adkTaps(a) !== a.n ? `<p class="hint">${ar(a.n)} مرة. عدّ على صوابعك، ودوس مرة واحدة لما تخلص.</p>` : ""}</div>
+    <div class="adkbody" data-act="adk-tap">${a.h ? `<p class="eyebrow">${a.h}</p>` : ""}${a.t.split("\n").map(p => `<p class="dk${a.q ? " q" : ""}">${p}</p>`).join("")}<small>${a.s}</small>${adkTaps(a) !== a.n ? `<p class="hint">${ar(a.n)} مرة. عدّ على صوابعك، ودوس مرة واحدة لما تخلص.</p>` : ""}</div>
     <button class="btn wide adktap" data-act="adk-tap">${adkTaps(a) > 1 ? `<b>${ar(adk.c)}</b> من ${ar(a.n)}` : a.n > 1 ? `قلتها ${ar(a.n)} مرة` : n === N - 1 ? "قلته، وخلصت" : "قلته"}</button>
     <div class="adknav"><button class="btn link" data-act="adk-prev"${n ? "" : " disabled"}>اللي قبله</button>${n < N - 1 ? `<button class="btn link" data-act="adk-skip">اللي بعده</button>` : ""}<button class="btn link" data-act="adk-done">قلتهم كلهم ✓</button></div>
   </div>`;
@@ -1165,9 +1176,36 @@ const STEPS = [
     b:[2,3,4,5,6].map(n => `<button class="chip" data-act="step-train" data-v="${n}">${ar(n)}</button>`).join("")}
 ];
 function stepHTML(){
-  const st = S.meta.steps; if(!st || Object.values(st).includes(keyOf(today))) return "";
+  const st = S.meta.steps; if(!st || Object.values(st).includes(keyOf(today)) || (S.meta.more && S.meta.more.days.includes(keyOf(today)))) return "";
   const s = STEPS.find(x => !st[x.id] && x.when()); if(!s) return "";
   return `<section class="card step" aria-label="خطوة سريعة"><p>${s.t}</p><div class="chips">${s.b}</div></section>`;
+}
+/* Optional areas: offered once the first thing is done and the city is known; two days at most, and "no thanks" is for good. */
+const MORE = ["work", "study", "read", "home", "project"];
+function moreLeft(){
+  const has = k => S.groups.some(g => g.ask === k || (AREAS[k] && (g.title === AREAS[k].title || g.icon === AREAS[k].e)) || (k === "read" && g.items.some(i => i.icon === GOALS.read.icon || i.label === GOALS.read.label)));
+  return MORE.filter(k => !has(k));
+}
+function didOne(){ return Object.values(S.tasks).some(t => t.done) || Object.values(S.days).some(d => Object.values(d.checks || {}).some(Boolean)) }
+function moreHTML(){
+  const st = S.meta.steps, k = keyOf(today); if(!st || (STEPS[0].when() && !st.city)) return "";
+  const m = S.meta.more || {days:[]}, left = moreLeft();
+  if(m.off || !left.length || (!m.days.includes(k) && (m.days.length >= 2 || !didOne()))) return "";
+  if(!m.days.includes(k)){ m.days.push(k); S.meta.more = m; save() }
+  return `<section class="card step more" aria-label="أقسام تانية"><p><b>تحب تضيف حاجة تانية ليومك؟</b></p><p class="hint">اختار، واكتبها بكلامك. أو سيبها فاضية.</p>
+    <div class="chips">${left.map(x => `<button class="chip" data-act="more-add" data-v="${x}">+ ${AREAS[x] ? {project:"مشروع", study:"مذاكرة"}[x] || AREAS[x].label : GOALS[x].label}</button>`).join("")}</div>
+    <button class="btn link" data-act="more-off">مش عاوز، شكرا</button></section>`;
+}
+function moreAdd(x){
+  if(!moreLeft().includes(x)) return;
+  if(AREAS[x]){
+    const a = AREAS[x], g = mkGroup({ask:x, title:a.title, icon:a.e, color:a.color, sched:a.days ? {type:"days", days:[0,1,2,3,4]} : null});
+    S.groups.push(g); askOpen = g.id;
+  } else {
+    let g = S.groups.find(y => y.title === "عاداتي"); if(!g){ g = mkGroup({title:"عاداتي", icon:"🌱", color:"rose"}); S.groups.push(g) }
+    g.items.push(mkItem({label:GOALS[x].label, icon:GOALS[x].icon})); toast("اتضافت «"+GOALS[x].label+"» في عاداتي");
+  }
+  save(true);
 }
 function stepDone(id){ if(!S.meta.steps) S.meta.steps = {}; S.meta.steps[id] = keyOf(today); save(true) }
 
@@ -1177,7 +1215,7 @@ function todayHTML(){
   const {total, done} = dayCounts(sel);
   const nowPart = nowHTML();      // first: the sections below leave out what it already offers
   // one question at a time near the top; the other sections wait as one line in their place
-  const step = stepHTML(), asks = askGroups(), asked = asks.find(g => g.id === askOpen) || (step ? null : asks[0]) || null;
+  const asks = askGroups(), step = (asks.length ? "" : moreHTML()) || stepHTML(), asked = asks.find(g => g.id === askOpen) || (step ? null : asks[0]) || null;
   const groups = S.groups.map(g => {
     if(asks.includes(g)) return g === asked ? "" : askRowHTML(g);
     if(!g.items.length) return "";
@@ -1830,6 +1868,7 @@ function onClick(e){
     /* adhkar reader: taps redraw the sheet only, so counting to 100 stays quick */
     case "adk-open": flush(); adhkarOpen(v === "pm" ? "pm" : "am"); render(); break;
     case "adk-tap": {
+      if(b.classList.contains("adkbody") && String(getSelection())) break;      // selecting text isn't a tap
       const list = ADHKAR[sheet.w], a = list[adk.n]; adk.c++;
       if(adk.c >= adkTaps(a)){ if(adk.n === list.length - 1){ adhkarDone(sheet.w); break } adk.n++; adk.c = 0 }
       sheetRoot.innerHTML = sheetHTML(); break;
@@ -1838,6 +1877,8 @@ function onClick(e){
     case "adk-prev": adk.n = Math.max(0, adk.n - 1); adk.c = 0; sheetRoot.innerHTML = sheetHTML(); break;
     case "adk-done": adhkarDone(sheet.w); break;
     /* next step */
+    case "more-add": moreAdd(v); render(); break;
+    case "more-off": S.meta.more = Object.assign({days:[]}, S.meta.more, {off:true}); save(true); render(); toast("تمام. لو احتجت، زرار القلم فوق"); break;
     case "step-ok": stepDone(v); render(); break;
     case "step-go": stepDone(v); if(v === "city") go("settings", "sec-prayer"); else go("edit"); break;
     case "ask-open": askOpen = b.dataset.g; render(); $("#ask-new").focus(); break;
@@ -1845,7 +1886,12 @@ function onClick(e){
     case "ask-done": { const g = findG(b.dataset.g); if(g){ if(g.items.length) delete g.ask; else S.groups = S.groups.filter(x => x !== g) } askOpen = null; save(true); render(); break }
     case "step-train": { const it = trainItem(); if(it) it.sched = {type:"weekly", times:Math.max(1, Math.min(6, +v || 3))}; stepDone("train"); render(); toast("اتظبط: "+ar(+v)+" مرات في الأسبوع"); break }
     /* today */
-    case "toggle": toggleItem(id, sel); break;
+    case "toggle": {
+      const y = b.getBoundingClientRect().top; toggleItem(id, sel);
+      const el = [...document.querySelectorAll("[data-act=toggle]")].find(x => x.dataset.id === id);
+      if(el){ const dy = el.getBoundingClientRect().top - y; if(Math.abs(dy) > 1) window.scrollBy(0, dy) }
+      break;
+    }
     case "now-toggle": toggleItem(id, today); break;
     case "now-more": nowSet.ids = nowIds(); render(); break;
     case "fajr-more": fajrOpen = !fajrOpen; render(); break;
