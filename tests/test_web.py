@@ -593,14 +593,15 @@ def test_short_first_run_alarm_later_or_now(app):
     assert b.ob_step() == "alarm" and b.page.is_visible(".obdawn b")  # Fajr comes before everything else
     b.no_overflow()
     b.pick("[data-act=ob-alarm][data-v='1']")
-    for step in ("pick", "code", "ready"):                            # nothing to test without a code
+    for step in ("code", "pick", "ready"):                            # nothing to test without a code
         assert b.ob_step() == step
         if step != "ready":
             b.click("[data-act=ob-next]")
     assert "لسه مش شغال" in b.page.text_content(".obfajr")
     b.click("[data-act=ob-back]")
+    b.click("[data-act=ob-back]")
     b.js("window.onNativeScan('6221024240102')")
-    for step in ("code", "test", "ready"):
+    for step in ("test", "pick", "ready"):
         assert b.ob_step() == step
         if step != "ready":
             b.click("[data-act=ob-next]")

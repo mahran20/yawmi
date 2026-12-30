@@ -168,7 +168,17 @@ details ul{margin-top:6px}
 .how{list-style:none;margin:0;padding:0;display:grid;gap:12px}
 .how li{display:flex;gap:12px;align-items:flex-start}.how li>span{font-size:1.5rem;line-height:1.2}
 .how p{margin:2px 0 0;color:var(--muted)}
-.fnote{font-weight:600}.calc summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;font-weight:600}.calc summary::after{content:"";width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin-inline-end:6px}.calc[open] summary::after{transform:rotate(-135deg)}.calc>.hint{margin:12px 0}.calc .stepper{gap:4px}.place select{width:100%}.ob .place{margin-top:14px}.ob .place+.chips{margin:12px 0}.obdawn .btn.link{color:inherit;font-size:.85rem;padding:4px 10px;min-height:36px}.banner.clock{flex-wrap:wrap}.banner.clock span{flex:1 1 100%}.code-ok{color:var(--h-green);font-weight:600;margin:4px 0 10px}.code-warn{color:var(--h-amber);font-weight:600;margin:4px 0 10px}
+.fnote{font-weight:600}
+.obcta{display:flex;align-items:center;gap:14px;width:100%;padding:16px 18px;border:0;border-radius:20px;text-align:start;background:linear-gradient(135deg,#FFC79A,#F29A7B);color:#1f1a52;box-shadow:0 10px 28px rgba(242,154,123,.35)}.obcta strong{display:block;font-family:var(--display);font-size:1.25rem}.obcta small{font-size:.9rem;font-weight:500}.obcta .bell{display:grid;place-items:center;flex:none;width:56px;height:56px;border-radius:50%;background:#1f1a52;color:#FFC79A}.obcta .bell svg{width:32px;height:32px;animation:bell 2.4s ease-in-out 3}
+@keyframes bell{0%,30%,100%{transform:rotate(0)}5%,15%{transform:rotate(-14deg)}10%,20%{transform:rotate(14deg)}}
+.meths{display:grid;gap:12px}.meth{display:flex;align-items:center;gap:14px;padding:12px;text-align:start;border:1px solid var(--line);border-radius:18px;background:var(--surface)}.meth .art{width:112px;flex:none}.meth strong{display:block}.meth small{display:block;color:var(--muted);font-weight:400;margin-top:2px}.tag.best{background:var(--accent);color:var(--accent-ink)}
+.artbox{padding:14px;border-radius:20px;background:var(--surface);border:1px solid var(--line)}.artbox .art{display:block;width:100%;max-width:260px;margin:auto}.artbox .qrbox{margin:0 auto;max-width:180px}
+.walk{list-style:none;counter-reset:w;margin:0;padding:0;display:grid;gap:14px}.walk li{counter-increment:w;display:flex;gap:12px}.walk li::before{content:counter(w,arabic-indic);display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-weight:700}.walk p{margin:2px 0 0;color:var(--muted);font-size:.93rem}
+.donebox{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding-top:12px}.donebox .tick{display:grid;place-items:center;width:76px;height:76px;border-radius:50%;background:var(--h-green);color:#10153A}.donebox .tick svg{width:42px;height:42px}
+.addmine{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:12px 14px;text-align:start;border:2px dashed var(--accent);border-radius:16px;background:transparent}.addmine>span:first-child{font-size:1.6rem;line-height:1;color:var(--accent)}.addmine small,.mine small{display:block;color:var(--muted);font-weight:400;font-size:.85rem}.mine .x{opacity:.75}
+.minebox{display:grid;gap:12px}.minerow{display:flex;gap:10px;align-items:center}.minerow .inp{flex:1;min-width:0}.ob .minebox .ideas .chip{min-height:40px;padding:7px 12px}
+@media (prefers-reduced-motion:reduce){.obcta .bell svg{animation:none}}
+.calc summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;font-weight:600}.calc summary::after{content:"";width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin-inline-end:6px}.calc[open] summary::after{transform:rotate(-135deg)}.calc>.hint{margin:12px 0}.calc .stepper{gap:4px}.place select{width:100%}.ob .place{margin-top:14px}.ob .place+.chips{margin:12px 0}.obdawn .btn.link{color:inherit;font-size:.85rem;padding:4px 10px;min-height:36px}.banner.clock{flex-wrap:wrap}.banner.clock span{flex:1 1 100%}.code-ok{color:var(--h-green);font-weight:600;margin:4px 0 10px}.code-warn{color:var(--h-amber);font-weight:600;margin:4px 0 10px}
 .qrbox{background:#fff;border-radius:14px;padding:10px;margin:12px auto;max-width:240px}.qrbox svg{display:block;width:100%;height:auto}
 .opt.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:600}
 .dots{display:flex;gap:6px;justify-content:center}
@@ -1070,7 +1080,39 @@ const PICKS = [
   ["home", "🏠", "البيت والأسرة", o => o.areas.home, (o, x) => { o.areas.home = x }]
 ];
 function newOb(mode){ const o = obAnswers(mode); if(mode === "first"){ const g = guessPlace(); o.place = !g || g.cc !== "EG"; o.placed = !!g; if(g && g.cc !== S.settings.loc.cc) setPlace(g.cc, g.i); o.goals = {}; o.fajrAlarm = null; o.faith.am = o.faith.pm = false } return o }
-function obAnswers(mode){ return {mode, step:0, name:S.settings.name || "", fajr:"some", fajrAlarm:true, sleep:S.settings.fajr.sleepHours || 7, areas:{}, areaText:{}, areaDays:{work:[0,1,2,3,4], study:[0,1,2,3,4]}, otherName:"", extra:"", prayers:true, faith:{quran:true, am:true, pm:true}, train:0, supps:{}, goals:{water:true, sleep:true}, needPerms:!!A && !(status.notifications && status.exact && status.fullScreen && status.battery)} }
+function obAnswers(mode){ return {mode, meth:"", mine:[], draft:null, step:0, name:S.settings.name || "", fajr:"some", fajrAlarm:true, sleep:S.settings.fajr.sleepHours || 7, areas:{}, areaText:{}, areaDays:{work:[0,1,2,3,4], study:[0,1,2,3,4]}, otherName:"", extra:"", prayers:true, faith:{quran:true, am:true, pm:true}, train:0, supps:{}, goals:{water:true, sleep:true}, needPerms:!!A && !(status.notifications && status.exact && status.fullScreen && status.battery)} }
+/* The three ways to stop the alarm, each explained on its own screen before the camera opens. */
+const PHONE = (x, y, inner) => `<g transform="translate(${x} ${y})"><rect width="62" height="108" rx="12" fill="#10153A" stroke="#FFD2A8" stroke-width="2.5"/><path d="M25 7h12" stroke="#FFD2A8" stroke-width="2.5" stroke-linecap="round"/>${inner}</g>`;
+const FRAME = `<path d="M12 40V32h8M42 32h8v8M50 70v8h-8M20 78h-8v-8" fill="none" stroke="#8fe0b9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
+const BARS = (x, y, h, c) => [0,4,7,12,15,20,24,27,32].map((d, i) => `<rect x="${x+d}" y="${y}" width="${i % 3 === 0 ? 3 : 1.8}" height="${h}" fill="${c}"/>`).join("");
+const QRART = (x, y, k, c) => `<g transform="translate(${x} ${y}) scale(${k})" fill="${c}"><path d="M0 0h9v9H0zM15 0h9v9h-9zM0 15h9v9H0zM12 12h4v4h-4zM19 13h5v4h-5zM13 19h4v5h-4zM20 20h4v4h-4zM11 2h2v6h-2z"/></g>`;
+const art = inner => `<svg class="art" viewBox="0 0 240 130" aria-hidden="true">${inner}</svg>`;
+const GUIDES = {
+  barcode:{t:"باركود أي حاجة في الحمام", s:"معجون أو شامبو أو صابون. من غير طباعة.", tag:"الأسهل", best:1, h:"امسح باركود من الحمام", act:"scan", go:"افتح الكاميرا وامسح",
+    art:art(`<g transform="rotate(-10 78 70)"><path d="M24 46h84l10 6v36l-10 6H24z" fill="#FFF6EE"/><rect x="118" y="58" width="13" height="24" rx="3" fill="#F29A7B"/><rect x="18" y="44" width="8" height="52" rx="2" fill="#E9D8F2"/><rect x="34" y="56" width="26" height="8" rx="4" fill="#5A3F8C"/><rect x="34" y="70" width="18" height="6" rx="3" fill="#F29A7B"/>${BARS(68, 54, 30, "#1F1A52")}</g>${PHONE(162, 11, FRAME + BARS(14, 44, 22, "#FFE3C4"))}`),
+    steps:[["ادخل الحمام دلوقتي", "وهات حاجة عليها باركود ومكانها هناك على طول، زي المعجون أو الشامبو."],["وجّه الكاميرا على الباركود", "الخطوط السودا اللي في ضهر العلبة. هيتقري لوحده من غير ما تدوس."],["رجّعها مكانها", "الفجر هتمسح نفس الباركود عشان المنبه يسكت."]],
+    note:"لو العلبة خلصت وجبت نوع تاني، سجّل الباركود الجديد من الإعدادات."},
+  photo:{t:"صورة حوض الحمام", s:"صوّر الحوض، والفجر صوّره تاني.", tag:"تجريبي", h:"صوّر حوض الحمام", act:"photo-setup", go:"افتح الكاميرا وصوّر",
+    art:art(`<path d="M22 62h112l-12 34a10 10 0 0 1-9 6H43a10 10 0 0 1-9-6z" fill="#FFF6EE"/><path d="M16 58h124" stroke="#E9D8F2" stroke-width="8" stroke-linecap="round"/><path d="M70 54V36c0-12 20-12 20 0v5" fill="none" stroke="#FFD2A8" stroke-width="8" stroke-linecap="round"/><path d="M90 48c4 6 4 9 0 9s-4-3 0-9z" fill="#7fc4f0"/><path d="M72 102h12v14H72z" fill="#E9D8F2"/>${PHONE(162, 11, FRAME + `<path d="M17 56h28l-4 11H21z" fill="#FFF6EE"/><path d="M29 54v-7c0-4 6-4 6 0v2" fill="none" stroke="#FFD2A8" stroke-width="3" stroke-linecap="round"/>`)}`),
+    steps:[["نوّر الحمام واقف قدام الحوض", "خلّي الحوض والحنفية باينين في الصورة."],["صوّره مرتين من نفس المكان", "المرة التانية عشان نتأكد إنه بيتعرّف عليه."],["الفجر، صوّر نفس المكان", "والنور مفتوح برضه، والمنبه هيسكت."]],
+    note:"أول مرة محتاج نت. والصورة مابتتحفظش ولا بتطلع من موبايلك."},
+  qr:{t:"كود QR تطبعه وتعلّقه", s:"لو عندك طابعة أو مكتبة قريبة.", h:"اعمل كود وعلّقه في الحمام", act:"qr-make", go:"اعمل الكود",
+    art:art(`<rect x="34" y="14" width="92" height="104" rx="6" fill="#FFF6EE"/><rect x="64" y="8" width="32" height="12" rx="3" fill="#F29A7B"/>${QRART(50, 34, 2.5, "#1F1A52")}<rect x="54" y="102" width="52" height="6" rx="3" fill="#E9D8F2"/>${PHONE(162, 11, FRAME + QRART(19, 43, 1, "#FFE3C4"))}`),
+    steps:[["اعمل الكود", "كود خاص بيك، بدوسة واحدة."],["اطبعه", "أو ابعته لنفسك واطبعه في أي مكتبة."],["علّقه في الحمام", "الفجر امسحه والمنبه هيسكت."]],
+    note:"المنبه هيطلب الكود ده من أول فجر، فعلّقه قبل ما تنام."}
+};
+/* Something of the user's own on the first list: a name, when, and an icon guessed from the words. */
+const ICON_WORDS = [["💊",/دوا|دواء|علاج|فيتامين|حباي/],["📚",/قرا|كتاب|صفح|رواية/],["🎓",/كورس|درس|مذاكر|كلية|جامعة|امتحان/],["💼",/شغل|شيفت|اجتماع|عميل|دوام/],["📞",/كلّ?م|اتصل|مكالم/],["👨‍👩‍👧",/عيال|ولاد|أهل|ماما|بابا|مراتي|جوزي|بيت/],["🏃",/جري|رياض|تمرين|جيم|سباح|كورة/],["🚶",/مشي|أمشي/],["💰",/فلوس|مصروف|ادخ|توفير/],["🧹",/تنضيف|ترتيب|غسيل|طبخ/],["🎨",/رسم|موسيق|تصوير|هواي/],["✍️",/اكتب|كتابة|يوميات/],["🥗",/أكل|دايت|فطار|سكر/],["🪴",/زرع|نبات/],["📵",/سوشيال|موبايل|تدخين/]];
+function guessIcon(t){ const h = ICON_WORDS.find(([, re]) => re.test(t)); return h ? h[0] : "⭐" }
+const MINE_IDEAS = ["دوا في معاده", "قراية ١٠ صفحات", "كورس أونلاين", "وقت مع العيال", "أسجّل مصاريفي", "رسم"];
+function mineHTML(o){
+  const d = o.draft, seg = (v, l) => `<button class="${d.when === v ? "on" : ""}" data-act="ob-mine-when" data-v="${v}" aria-pressed="${d.when === v}">${l}</button>`;
+  return `<section class="card minebox"><div class="minerow"><span class="gicon" id="mine-icon" aria-hidden="true">${ico(guessIcon(d.label))}</span><input id="mine-label" class="inp" data-input="mine-label" value="${esc(d.label)}" placeholder="اكتبها بكلامك" maxlength="40" autocomplete="off" aria-label="اسم الحاجة"></div>
+    ${d.label ? "" : `<div class="chips ideas">${MINE_IDEAS.map((x, i) => `<button class="chip" data-act="ob-mine-idea" data-v="${i}">${x}</button>`).join("")}</div>`}
+    <div class="seg" role="group" aria-label="إمتى">${seg("daily", "كل يوم")}${seg("days", "أيام معيّنة")}${seg("weekly", "كذا مرة في الأسبوع")}</div>
+    ${d.when === "days" ? `<div class="chips days">${[6,0,1,2,3,4,5].map(x => `<button class="chip${d.days.includes(x) ? " on" : ""}" data-act="ob-mine-day" data-v="${x}" aria-pressed="${d.days.includes(x)}">${DOW[x]}</button>`).join("")}</div>` : d.when === "weekly" ? `<div class="chips">${[1,2,3,4,5,6].map(x => `<button class="chip${d.times === x ? " on" : ""}" data-act="ob-mine-times" data-v="${x}" aria-pressed="${d.times === x}">${ar(x)}</button>`).join("")}</div>` : ""}
+    <div class="navrow"><button class="btn ghost" data-act="ob-mine-cancel">إلغاء</button><button class="btn" data-act="ob-mine-add">ضيفها</button></div></section>`;
+}
 function obGroups(o){
   const out = [];
   if(o.prayers) out.push(groupFromPack("prayers"));
@@ -1097,6 +1139,7 @@ function obGroups(o){
     else me.push({label:v.label, icon:v.icon, sched:v.sched});
   }
   for(const l of parseItems(o.extra)) me.push({label:l, icon:"⭐"});
+  if(o.mine.length) out.push(mkGroup({title:"حاجاتي", icon:"✨", color:"purple", items:o.mine}));
   if(me.length) out.push(mkGroup({title:"عاداتي", icon:"🌱", color:"rose", items:me}));
   return out;
 }
@@ -1113,7 +1156,7 @@ function obSky(p){
 }
 const OB_ICON = `<svg class="obicon" viewBox="17 17 74 74" aria-hidden="true"><defs><linearGradient id="obsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1F1A52"/><stop offset=".55" stop-color="#5A3F8C"/><stop offset="1" stop-color="#F29A7B"/></linearGradient></defs><rect x="-10" y="-10" width="128" height="128" fill="#0E1330"/><path d="M38,80 V50 C38,38.5 45.5,30.5 54,25 C62.5,30.5 70,38.5 70,50 V80 Z" fill="url(#obsky)"/><path d="M39,80 A15,15 0 0,1 69,80 Z" fill="#FFB38A" opacity=".3"/><path d="M43,80 A11,11 0 0,1 65,80 Z" fill="#FFB38A"/><path d="M54,38.5 L55.2,41.8 L58.5,43 L55.2,44.2 L54,47.5 L52.8,44.2 L49.5,43 L52.8,41.8 Z" fill="#FFE3C4"/><path d="M38,80 V50 C38,38.5 45.5,30.5 54,25 C62.5,30.5 70,38.5 70,50 V80 Z" fill="none" stroke="#FFD2A8" stroke-width="3" stroke-linejoin="round"/><path d="M34,80 H74" stroke="#FFD2A8" stroke-width="3.5" stroke-linecap="round"/></svg>`;
 function obSteps(o){
-  if(o.mode === "first") return ["start"].concat(o.place ? ["place"] : [], A ? ["alarm"] : [], ["pick"], A && o.fajrAlarm ? ["code"].concat(alarmReady() ? ["test"] : [], o.needPerms ? ["perms"] : []) : [], ["ready"]);   // Fajr first; its setup after the list
+  if(o.mode === "first") return ["start"].concat(o.place ? ["place"] : [], A ? ["alarm"] : [], A && o.fajrAlarm ? ["code"].concat(alarmReady() ? ["test"] : [], o.needPerms ? ["perms"] : []) : [], ["pick", "ready"]);   // Fajr first, and its setup right after choosing it
   const alarm = A && o.fajrAlarm ? ["how", "code"].concat(alarmReady() ? ["test"] : [], o.needPerms ? ["perms"] : []) : [];
   const areas = Object.keys(AREAS).filter(x => o.areas[x]).map(x => "area:" + x);
   return ["welcome", "name", "fajr", "sleep", "bedtime"].concat(A ? ["alarm"] : [], alarm, ["life"], areas, ["prayers", "train", "supps", "goals", "review"]);
@@ -1123,7 +1166,7 @@ let obT = null;
 function obAuto(){ const s = ob.step; clearTimeout(obT); obT = setTimeout(() => { if(ob && ob.step === s){ ob.step = Math.min(obSteps(ob).length - 1, s + 1); render(); window.scrollTo(0,0) } }, 320) }
 function obHTML(){
   const o = ob, steps = obSteps(o), N = steps.length, step = Math.min(o.step, N - 1), k = steps[step];
-  const p = step / (N - 1), [sky1, sky2] = obSky(p), light = p >= .8;
+  const p = step / (N - 1), light = p >= .8, [sky1, sky2] = obSky(light ? Math.max(p, .88) : p);   // dark text only on a sky that is already bright
   const opt = (act, v, on, e, label, small) => `<button class="opt${on ? " on" : ""}" data-act="${act}" data-v="${v}" aria-pressed="${!!on}">${e ? `<span class="e" aria-hidden="true">${e === "💊c" ? ICON.pill : ico(e)}</span>` : ""}<span class="t">${label}${small ? `<small>${small}</small>` : ""}</span></button>`;
   const head = (eyebrow, title) => `${eyebrow ? `<p class="eyebrow">${eyebrow}</p>` : ""}<h1>${title}</h1>`;
   const hint = t => `<p class="hint">${t}</p>`;
@@ -1141,16 +1184,18 @@ function obHTML(){
     body = head("", "انت فين؟") + hint("عشان نحسب الفجر وباقي الصلوات على بلدك.") + placeHTML(o.placed);
     if(!o.placed) nav = `<button class="btn wide" disabled>التالي</button>`;
   } else if(k === "pick"){
-    body = head("", "عاوز تتابع إيه؟") + hint("اختار اللي يهمك دلوقتي بس. الباقي تضيفه وقت ما تحب.")
-      + `<div class="opts picks">${PICKS.map(([x, e, l, get]) => opt("ob-pick", x, get(o), e, l)).join("")}</div>`;
+    body = head("", "عاوز تتابع إيه؟") + hint("اختار من دول، أو ضيف حاجة تناسب حياتك انت. وكله بيتغيّر بعدين.")
+      + `<div class="opts picks">${PICKS.map(([x, e, l, get]) => opt("ob-pick", x, get(o), e, l)).join("")}${o.mine.map((m, i) => `<button class="opt on mine" data-act="ob-mine-del" data-v="${i}" aria-label="شيل ${esc(m.label)}"><span class="e" aria-hidden="true">${ico(m.icon)}</span><span class="t">${esc(m.label)}<small>${m.sched ? schedText(m.sched) : "كل يوم"}</small></span><span class="x" aria-hidden="true">✕</span></button>`).join("")}</div>`
+      + (o.draft ? mineHTML(o) : o.mine.length < 12 ? `<button class="addmine" data-act="ob-mine-new"><span aria-hidden="true">+</span><span class="t"><strong>ضيف حاجة من عندك</strong><small>أي حاجة في يومك مش موجودة فوق</small></span></button>` : "");
+    if(o.draft) nav = "";
   } else if(k === "alarm" && o.mode === "first"){
     const nf = nextFajr();
     body = head("نبدأ بالأهم: الفجر", "منبه مش بيسكت غير لما تقوم") + `<div class="obdawn"><span>الفجر الجاي</span><b>${fmt12(nf.hm)}</b><small>${esc(clockNote(new Date()))}</small>${o.place ? "" : `<button class="btn link" data-act="ob-place">غيّر المكان</button>`}</div>
       <ol class="how steps">
         <li><span aria-hidden="true">${ICON.alarm}</span><div><strong>بيرن قبل الفجر، ومفيهوش snooze</strong></div></li>
         <li><span aria-hidden="true">${ICON.bath}</span><div><strong>بيسكت لما تقوم تمسح كود في الحمام</strong><p>زي باركود معجون السنان.</p></div></li></ol>
-      <div class="opts one">${opt("ob-alarm", "1", o.fajrAlarm === true, "⏰", "عاوزه يصحّيني", "هنجهّزه سوا قبل ما نخلص")}${opt("ob-alarm", "0", o.fajrAlarm === false, "", "بعدين", "هتلاقيه في كارت الفجر")}</div>`;
-    nav = "";
+      <button class="obcta" data-act="ob-alarm" data-v="1"><span class="bell" aria-hidden="true">${ICON.alarm}</span><span class="t"><strong>صحّيني للفجر</strong><small>هنجهّزه دلوقتي خطوة بخطوة</small></span></button>`;
+    nav = `<button class="btn link" data-act="ob-alarm" data-v="0">بعدين، هشغّله من كارت الفجر</button>`;
   } else if(k === "welcome"){
     body = `<div class="obhello">${OB_ICON}<h1>${o.mode === "rebuild" ? "نبني مساحتك من جديد" : "أهلاً بيك في يومي"}</h1><p class="tag-line">${TAGLINE}</p>
       ${o.mode === "rebuild" ? "" : `<p class="lead">${A ? "يومي بيصحّيك للفجر بمنبه مش بيسكت غير لما تقوم من السرير وتمسح كود متعلّق في الحمام، ويتابع معاك باقي يومك." : "يومي بيساعدك تصحى للفجر وتحافظ عليه، ويتابع معاك باقي يومك."}</p>`}
@@ -1179,6 +1224,24 @@ function obHTML(){
         <li><span aria-hidden="true">${ICON.alarm}</span><div><strong>بيرن قبل الفجر بأعلى صوت</strong><p>ومفيهوش snooze، ومش بيتقفل من زرار الصوت.</p></div></li>
         <li><span aria-hidden="true">${ICON.bath}</span><div><strong>مش بيسكت غير لما تمسح كود</strong><p>الكود بيكون في الحمام، بعيد عن سريرك.</p></div></li>
         <li><span aria-hidden="true">${ICON.sunrise}</span><div><strong>فلازم تقوم</strong><p>ولما توصل الحمام وتغسل وشك، بتكون صحيت خلاص.</p></div></li></ol>`;
+  } else if(k === "code" && o.mode === "first"){
+    const later = `<button class="btn link" data-act="ob-next">${alarmReady() ? "التالي" : "مش دلوقتي، هجهّزه بعدين"}</button>`, g = GUIDES[o.meth];
+    if(!g){
+      body = head("منبه الفجر", "هتسكّته بإيه؟") + hint("المنبه بيسكت من الحمام مش من السرير، عشان تكون قمت فعلاً. اختار طريقة، وهوريك تعملها إزاي.")
+        + `<div class="meths">${Object.entries(GUIDES).map(([x, m]) => `<button class="meth" data-act="ob-meth" data-v="${x}">${m.art}<span class="t"><strong>${m.t}${m.tag ? ` <span class="tag${m.best ? " best" : ""}">${m.tag}</span>` : ""}</strong><small>${m.s}</small></span></button>`).join("")}</div>`;
+      nav = later;
+    } else {
+      const made = o.meth === "qr" && S.settings.alarm.qr && qrOpen;
+      body = head("منبه الفجر", g.h) + `<div class="artbox">${made ? `<div class="qrbox">${qrSvg(S.settings.alarm.qr)}</div>` : g.art}</div>
+        <ol class="walk">${g.steps.slice(made ? 1 : 0).map(([a, b]) => `<li><div><strong>${a}</strong><p>${b}</p></div></li>`).join("")}</ol>` + (g.note ? `<p class="hint">${g.note}</p>` : "");
+      nav = (made ? `<div class="navrow"><button class="btn ghost" data-act="qr-print">اطبعه</button><button class="btn ghost" data-act="qr-share">ابعته لنفسك</button></div><button class="btn wide" data-act="ob-next">التالي</button>`
+        : `<button class="btn wide" data-act="${g.act}">${g.go}</button>`) + `<button class="btn link" data-act="ob-meth" data-v="">طريقة تانية</button>`;
+    }
+  } else if(k === "test" && o.mode === "first"){
+    const al = S.settings.alarm, by = al.method === "photo" && al.photo ? "صورة الحوض اتسجلت" : al.code === al.qr ? "الـ QR جاهز" : "الباركود اتسجل";
+    body = `<div class="donebox"><span class="tick" aria-hidden="true">${ICON.check}</span><h1>${by}</h1><p class="lead">${al.code === al.qr ? "علّقه في الحمام قبل ما تنام." : al.method === "photo" ? "الفجر، صوّر نفس المكان والمنبه هيسكت." : "سيب الحاجة دي في الحمام. الفجر، امسحها والمنبه هيسكت."}</p></div>
+      <section class="card"><h2>جرّبه قبل ما تنام عليه</h2><p class="hint">دوس، واقفل الشاشة. هيرن بعد ٢٠ ثانية، وسكّته بنفس الطريقة.</p><button class="btn ghost wide" data-act="test-alarm">جرّب المنبه</button></section>`
+      + hint("لو الكاميرا عطلت الفجر، هتقدر تسكّته بحل ٣ مسائل حساب.");
   } else if(k === "code"){
     body = head("منبه الفجر", "الكود اللي هيسكّت المنبه") + codeCardHTML("ob");
     if(!alarmReady()) nav = `<button class="btn link" data-act="ob-next">بعدين، من غير منبه دلوقتي</button>`;
@@ -2057,8 +2120,24 @@ function onClick(e){
     case "ob-next": { const n = $("#ob-name"); if(n) ob.name = n.value.trim().slice(0,30); ob.step = Math.min(obSteps(ob).length - 1, ob.step + 1); render(); window.scrollTo(0,0); break }
     case "ob-fajr": ob.fajr = v; render(); obAuto(); break;
     case "ob-alarm": ob.fajrAlarm = v === "1"; render(); obAuto(); break;
+    case "ob-meth": ob.meth = Object.hasOwn(GUIDES, v) ? v : ""; qrOpen = false; render(); window.scrollTo(0,0); break;
+    case "ob-mine-new": ob.draft = {label:"", when:"daily", days:[], times:3}; render(); { const e = $("#mine-label"); e.focus({preventScroll:true}); e.scrollIntoView({block:"center"}) } break;
+    case "ob-mine-idea": ob.draft.label = MINE_IDEAS[+v] || ""; render(); break;
+    case "ob-mine-when": ob.draft.when = v; render(); break;
+    case "ob-mine-day": { const d = ob.draft.days, x = +v; ob.draft.days = d.includes(x) ? d.filter(y => y !== x) : d.concat(x); render(); break }
+    case "ob-mine-times": ob.draft.times = +v; render(); break;
+    case "ob-mine-cancel": ob.draft = null; render(); break;
+    case "ob-mine-add": {
+      const d = ob.draft, label = d.label.trim();
+      if(!label){ toast("اكتب اسمها الأول"); $("#mine-label").focus(); break }
+      if(ob.mine.some(m => m.label === label)){ toast("ضفتها قبل كده"); break }
+      if(d.when === "days" && !d.days.length){ toast("اختار يوم واحد على الأقل"); break }
+      ob.mine.push({label, icon:guessIcon(label), sched:validSched(d.when === "days" ? {type:"days", days:d.days} : d.when === "weekly" ? {type:"weekly", times:d.times} : null)});
+      ob.draft = null; render(); toast("ضفنا «"+label+"»"); break;
+    }
+    case "ob-mine-del": ob.mine.splice(+v, 1); render(); break;
     case "ob-sleep": ob.sleep = +v; render(); obAuto(); break;
-    case "ob-back": clearTimeout(obT); ob.step = Math.max(0, ob.step - 1); render(); window.scrollTo(0,0); break;
+    case "ob-back": clearTimeout(obT); if(ob.draft){ ob.draft = null; render(); break } if(ob.meth && obSteps(ob)[ob.step] === "code"){ ob.meth = ""; render(); window.scrollTo(0,0); break } ob.step = Math.max(0, ob.step - 1); render(); window.scrollTo(0,0); break;
     case "ob-cancel": ob = null; render(); break;
     case "ob-pick": { const p = PICKS.find(x => x[0] === v); if(p){ p[4](ob, !p[3](ob)); render() } break }
     case "ob-area": ob.areas[v] = !ob.areas[v]; if(ob.areas[v] && !ob.areaDays[v]) ob.areaDays[v] = [0,1,2,3,4]; render(); break;
@@ -2288,6 +2367,7 @@ function onInput(e){
   else if(k === "ob-name"){ if(ob) ob.name = el.value.trim().slice(0,30) }
   else if(k === "ob-area-text"){ if(ob) ob.areaText[el.dataset.k] = el.value.slice(0, 400) }
   else if(k === "ob-other-name"){ if(ob) ob.otherName = el.value.slice(0, 30) }
+  else if(k === "mine-label"){ if(ob && ob.draft){ ob.draft.label = el.value.slice(0, 40); $("#mine-icon").innerHTML = ico(guessIcon(ob.draft.label)) } }
   else if(k === "ob-extra"){ if(ob) ob.extra = el.value.slice(0, 400) }
   else if(k === "grp-title"){ const g = findG(el.dataset.g); if(g){ g.title = el.value; save() } }
   else if(k === "item-label"){ const it = findI(el.dataset.g, el.dataset.i); if(it){ it.label = el.value; save() } }
@@ -2355,17 +2435,18 @@ window.onNativeChange = ev => {
   if(ev.kind === "check"){ const d = day(ev.date); (d.checks = d.checks || {})[ev.item] = true }
   else if(ev.kind === "count"){ const d = day(ev.date); d.counts = d.counts || {}; d.counts[ev.item] = Math.max(d.counts[ev.item] || 0, ev.n); if(ev.done) (d.checks = d.checks || {})[ev.item] = true }
   else if(ev.kind === "wake"){ const d = day(ev.date); d.fajr = Object.assign(d.fajr || {}, {wake:ev.hm}) }
-  else if(ev.kind === "photo"){ S.settings.alarm.method = "photo"; S.settings.alarm.photo = {labels:ev.labels, at:ev.at}; qrOpen = false; toast("صورة الحوض اتسجلت. المنبه هيسكت بيها") }
+  else if(ev.kind === "photo"){ S.settings.alarm.method = "photo"; S.settings.alarm.photo = {labels:ev.labels, at:ev.at}; qrOpen = false; if(!obCoded()) toast("صورة الحوض اتسجلت. المنبه هيسكت بيها") }
   else if(ev.kind === "task"){ const t = S.tasks[ev.id]; if(t && !t.done){ t.done = true; t.doneAt = ev.at } }
   else return;
   if(ev.kind === "photo" || (!ob && !sheet)) render();
 };
+function obCoded(){ if(!ob || ob.mode !== "first" || obSteps(ob)[ob.step] !== "code") return false; ob.meth = ""; ob.step++; render(); window.scrollTo(0,0); return true }
 window.onNativeScan = code => {
   const verify = scanFor === "verify"; scanFor = "set";
   if(!code){ toast("ماتسجلش كود"); return }
   if(verify){ toast(code === S.settings.alarm.code ? "تمام، الكود بيتقري. المنبه هيسكت بيه" : "ده مش الكود المتسجل. امسح الـ QR اللي طبعته"); return }
   S.settings.alarm.code = code; S.settings.alarm.method = "code"; if(code !== S.settings.alarm.qr) qrOpen = false; save(true); render();
-  toast("الكود اتسجل. المنبه مش هيسكت غير بيه");
+  if(!obCoded()) toast("الكود اتسجل. المنبه مش هيسكت غير بيه");
 };
 window.onNativeLocation = loc => {
   if(!loc){ toast("مقدرتش أجيب موقعك. شغّل الـ Location وجرب تاني"); return }
