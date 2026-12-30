@@ -121,6 +121,11 @@ class App:
             self.click("[data-act=ob-next]")
         self.click("[data-act=ob-finish]")
         self.page.wait_for_timeout(100)
+        self.skip_tour()
+
+    def skip_tour(self):
+        if self.page.is_visible("#tour [data-act=tour-next], #tour [data-act=tour-end]"):
+            self.js("document.querySelector('#tour [data-act=tour-end]').click()")
 
     def ob_to(self, step):
         """Walk the onboarding forward with the default answers until the given screen."""

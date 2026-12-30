@@ -159,6 +159,13 @@ details ul{margin-top:6px}
 .how li{display:flex;gap:12px;align-items:flex-start}.how li>span{font-size:1.5rem;line-height:1.2}
 .how p{margin:2px 0 0;color:var(--muted)}
 .fnote{font-weight:600}
+.acts.named .iconbtn{width:58px;height:54px;align-content:center;gap:3px}.acts.named small{font-size:.75rem;font-weight:500;line-height:1.2}
+.taskcard:not(.full) .tx{display:none}.taskcard .kinds .chip{display:inline-flex;align-items:center;gap:6px}.taskcard .kinds .ii{display:inline-flex;color:var(--accent)}.taskcard .kinds .on .ii{color:inherit}.taskcard .when{display:grid;gap:8px}.taskcard .when .lbl{margin:0;font-size:.9rem;font-weight:600}
+.touring{overflow:hidden}#tour .spot{position:fixed;z-index:11;border-radius:22px;border:2px solid #FFB38A;box-shadow:0 0 0 200vmax rgba(8,10,32,.78);transition:top .25s,height .25s,left .25s,width .25s}
+#tour:not(:empty){position:fixed;inset:0;z-index:11;touch-action:none}
+#tour .tip{position:fixed;z-index:12;left:16px;right:16px;max-width:420px;margin:auto;padding:16px;border-radius:20px;background:var(--surface);color:var(--ink);display:grid;gap:8px;box-shadow:0 12px 40px rgba(0,0,0,.35)}#tour .tip h2{font-size:1.15rem}#tour .tip p{margin:0;line-height:1.7}#tour .n{font-size:.82rem;color:var(--muted)}#tour .legend{display:grid;gap:8px}#tour .legend>span{display:flex;gap:10px;align-items:flex-start}#tour .navrow{margin-top:6px}
+.guide{gap:6px}.grow{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:8px 4px;border:0;background:none;text-align:start;font-weight:600}.grow .t{flex:1}.grow small{display:block;font-weight:400;color:var(--muted);font-size:.87rem}.grow>svg{width:20px;height:20px;flex:none;color:var(--muted)}.grow .gicon{color:var(--accent);background:var(--accent-soft)}
+@media (prefers-reduced-motion:reduce){#tour .spot{transition:none}}
 .obcta{display:flex;align-items:center;gap:14px;width:100%;padding:16px 18px;border:0;border-radius:20px;text-align:start;background:linear-gradient(135deg,#FFC79A,#F29A7B);color:#1f1a52;box-shadow:0 10px 28px rgba(242,154,123,.35)}.obcta strong{display:block;font-family:var(--display);font-size:1.25rem}.obcta small{font-size:.9rem;font-weight:500}.obcta .bell{display:grid;place-items:center;flex:none;width:56px;height:56px;border-radius:50%;background:#1f1a52;color:#FFC79A}.obcta .bell svg{width:32px;height:32px;animation:bell 2.4s ease-in-out 3}
 @keyframes bell{0%,30%,100%{transform:rotate(0)}5%,15%{transform:rotate(-14deg)}10%,20%{transform:rotate(14deg)}}
 .meths{display:grid;gap:12px}.meth{display:flex;align-items:center;gap:14px;padding:12px;text-align:start;border:1px solid var(--line);border-radius:18px;background:var(--surface)}.meth .art{width:112px;flex:none}.meth strong{display:block}.meth small{display:block;color:var(--muted);font-weight:400;margin-top:2px}.tag.best{background:var(--accent);color:var(--accent-ink)}
@@ -361,6 +368,7 @@ header.top h1{font-size:1.3rem}
 </head>
 <body>
 <main id="app"></main>
+<div id="tour"></div>
 <div id="sheet-root"></div>
 <div class="toast" id="toast" hidden></div>
 <div class="praise" id="praise" role="status" data-act="praise-close" hidden></div>
@@ -1517,10 +1525,11 @@ function todayHTML(){
   const emptyGroups = S.groups.every(g => !g.items.length && !g.ask);
   const startCard = emptyGroups ? `<section class="card"><h2>مساحتك فاضية</h2><p class="hint">ضيف عاداتك وأهدافك، أو جاوب على كام سؤال وأنا أبنيهالك.</p><button class="btn wide" data-act="ob-start">ابنيهالي بالأسئلة</button><button class="btn ghost wide" data-act="edit">هبنيها بنفسي</button></section>` : "";
 
-  return `<header class="top"><div><h1>${greet}</h1><p class="sub">${total ? ar(done)+" من "+ar(total)+" "+(diff === 0 ? "النهارده" : "في اليوم ده") : TAGLINE}</p></div><div class="acts"><button class="iconbtn" data-act="reports" aria-label="التقارير">${ICON.chart}</button><button class="iconbtn" data-act="edit" aria-label="عدّل البنود">${ICON.edit}</button><button class="iconbtn" data-act="settings" aria-label="الإعدادات">${ICON.gear}</button></div></header>
+  return `<header class="top"><div><h1>${greet}</h1><p class="sub">${total ? ar(done)+" من "+ar(total)+" "+(diff === 0 ? "النهارده" : "في اليوم ده") : TAGLINE}</p></div><div class="acts named"><button class="iconbtn" data-act="reports">${ICON.chart}<small>تقريرك</small></button><button class="iconbtn" data-act="edit">${ICON.edit}<small>عدّل</small></button><button class="iconbtn" data-act="settings">${ICON.gear}<small>إعدادات</small></button></div></header>
   ${banners}${pbar}${nowPart}${emptyGroups ? "" : tasksHTML()}${step}${asked ? askCardHTML(asked) : ""}
   ${emptyGroups ? "" : `<div class="datebar"><button data-act="prev" aria-label="اليوم اللي قبله">${ICON.chevronRight}</button><div class="datelabel"><strong>${dlabel}</strong><span>${dsub}</span></div><button data-act="next" aria-label="اليوم اللي بعده"${diff<=0?" disabled":""}>${ICON.chevronLeft}</button></div>`}
-  ${startCard}${groups}${emptyGroups ? tasksHTML() : ""}`;
+  ${startCard}${groups}${emptyGroups ? tasksHTML() : ""}
+  <button class="readrow guiderow" data-act="guide"><span class="ii" aria-hidden="true">${ICON.sparkles}</span><span class="t">تقدر تعمل إيه كمان في يومي؟</span>${ICON.chevronLeft}</button>`;
 }
 
 /* ---------- tasks ---------- */
@@ -1532,21 +1541,34 @@ function guessKind(text){
   const t = String(text || "").toLowerCase();
   if(/ميتنج|ميتينج|اجتماع|meeting|زووم|zoom|مقابلة|انترفيو|interview/.test(t)) return "meeting";
   if(/مكالم|كلّم|كلم |أكلم|اكلم|اتصل|call/.test(t)) return "call";
-  if(/مذاكر|امتحان|محاضر|سكشن|واجب|كورس|lecture|exam/.test(t)) return "study";
+  if(/ذاكر|امتحان|محاضر|سكشن|واجب|كورس|lecture|exam/.test(t)) return "study";
   if(/مشوار|اشتر|أشتر|بنك|سوبر ?ماركت|صيدلي|دكتور|كشف|بريد|مصلحة|شهر عقاري|توكيل|رخصة/.test(t)) return "errand";
   if(/شغل|تقرير|ديدلاين|deadline|عميل|بريزنتيشن|presentation|report|بروبوزال|proposal|ايميل|إيميل/.test(t)) return "work";
   return "task";
 }
 function kindIcon(t){ return (TASK_KINDS[t.kind] || TASK_KINDS.task)[1] }
+/* The kinds as buttons, each with an example, and three ready times: they show what a task can be. */
+const KIND_EX = {work:"مثلاً: أبعت التقرير", meeting:"مثلاً: ميتنج مع الفريق", call:"مثلاً: أكلم الدكتور", errand:"مثلاً: أجيب طلبات البيت", study:"مثلاً: أذاكر الفصل التالت"};
+let newKind = "", dueQ = null, taskMore = false;
+function quickTimes(){
+  const n = new Date(), at = (d, h) => { const x = new Date(n); x.setDate(x.getDate() + d); x.setHours(h, 0, 0, 0); return x.getTime() };
+  return [{id:"hour", t:"بعد ساعة", at:n.getTime() + 36e5}].concat(n.getHours() >= 5 && n.getHours() < 20 ? [{id:"night", t:"بالليل", at:at(0, 21)}] : [], [{id:"tom", t:"بكرة الصبح", at:at(1, 9)}]);
+}
+function markKind(){ const el = $("#newtask"), k = newKind || (el.value.trim() && guessKind(el.value)); document.querySelectorAll(".kinds .chip").forEach(c => c.classList.toggle("on", c.dataset.v === k)) }
 function tasksHTML(){
   const entries = Object.entries(S.tasks);
   const open = entries.filter(([,t]) => !t.done).sort((a,b) => ((a[1].due || 9e15) - (b[1].due || 9e15)) || (a[1].createdAt - b[1].createdAt));
   const fin = entries.filter(([,t]) => t.done).sort((a,b) => (b[1].doneAt || 0) - (a[1].doneAt || 0)).slice(0, 30);
   const row = ([id,t]) => `<li class="task${t.done?" done":""}"><button class="chk" data-act="task-check" data-id="${esc(id)}" aria-label="${t.done?"رجّع":"خلصت"}: ${esc(t.text)}" aria-pressed="${!!t.done}">${ICON.check}</button><button class="txt" data-act="task-open" data-id="${esc(id)}" aria-label="عدّل: ${esc(t.text)}"><span><span class="kind ii" aria-hidden="true">${ico(kindIcon(t))}</span> ${esc(t.text)}</span>${t.due ? `<small class="${dueClass(t)}">${fmtDue(t)}${t.ring && !t.done ? " · بيرن" : ""}</small>` : ""}</button><button class="del" data-act="task-del" data-id="${esc(id)}" aria-label="امسح: ${esc(t.text)}">${ICON.trash}</button></li>`;
-  return `<section class="card"><div class="head"><h2>${open.length ? "تاسكات ومشاوير" : "إيه أهم حاجة عاوز تخلصها النهارده؟"}</h2><span class="count">${open.length ? ar(open.length)+" فاضلين" : ""}</span></div>
-    <form class="add" id="addform"><input id="newtask" class="inp" type="text" placeholder="${open.length ? "مشوار، مكالمة، ميتنج" : "مثلاً: أخلص التقرير"}" autocomplete="off" maxlength="200" aria-label="تاسك جديد"><button type="button" class="iconbtn sm" data-act="toggle-due" aria-label="معاد أو آخر يوم" aria-pressed="${showDue}">${ICON.clock}</button><button type="submit" class="btn soft">ضيف</button></form>
+  const full = !open.length || taskMore, k = $("#newtask") ? $("#newtask").value : "";
+  return `<section class="card taskcard${full ? " full" : ""}" id="sec-tasks"><div class="head"><h2>${open.length ? "تاسكات ومشاوير" : "إيه أهم حاجة عاوز تخلصها النهارده؟"}</h2><span class="count">${open.length ? "فاضل "+ar(open.length) : ""}</span></div>
+    ${open.length ? "" : `<p class="hint">${A ? "اكتبها واختار المعاد، وأنا أفكّرك بيها. ولما تخلص، علّم عليها." : "اكتبها هنا بدل ما تفضل في دماغك. ولما تخلص، علّم عليها."}</p>`}
+    <form class="add" id="addform"><input id="newtask" data-input="newtask" class="inp" type="text" placeholder="${newKind ? KIND_EX[newKind] : open.length ? "مشوار، مكالمة، ميتنج" : "مثلاً: أخلص التقرير"}" autocomplete="off" maxlength="200" aria-label="تاسك جديد"><button type="submit" class="btn">ضيف</button></form>
+    <div class="chips kinds tx">${Object.entries(KIND_EX).map(([x]) => `<button type="button" class="chip${(newKind || (k && guessKind(k))) === x ? " on" : ""}" data-act="new-kind" data-v="${x}"><span class="ii" aria-hidden="true">${ico(TASK_KINDS[x][1])}</span>${TASK_KINDS[x][0]}</button>`).join("")}</div>
+    <div class="when tx"><span class="lbl"><span class="ii" aria-hidden="true">${ICON.clock}</span> ${A ? "أفكّرك إمتى؟" : "إمتى؟"}</span><div class="chips">${quickTimes().map(q => `<button type="button" class="chip${!showDue && dueQ && dueQ.id === q.id ? " on" : ""}" data-act="due-quick" data-v="${q.id}" aria-pressed="${!!(!showDue && dueQ && dueQ.id === q.id)}">${q.t}</button>`).join("")}<button type="button" class="chip${showDue ? " on" : ""}" data-act="toggle-due" aria-pressed="${showDue}">معاد تاني</button></div>
+      ${!showDue && dueQ ? `<p class="hint">${A ? "هفكّرك " : "المعاد: "}${fmtDue({due:dueQ.at})}</p>` : ""}</div>
     ${showDue ? dueFields("new", {}) : ""}
-    <ul>${open.length ? open.map(row).join("") : ""}</ul>
+    ${open.length ? `<ul>${open.map(row).join("")}</ul>` : ""}
     ${fin.length ? `<details><summary>اتعملت (${ar(fin.length)})</summary><ul>${fin.map(row).join("")}</ul></details>` : ""}
   </section>`;
 }
@@ -1651,6 +1673,7 @@ function sheetHTML(){
   if(sheet.type === "fajr") return fajrSheetHTML();
   if(sheet.type === "hist") return histSheetHTML();
   if(sheet.type === "adhkar") return adhkarSheetHTML();
+  if(sheet.type === "guide") return guideSheetHTML();
   if(sheet.type === "news" || sheet.type === "update") return newsSheetHTML();
   const g = findG(sheet.g); if(!g) return "";
   const isItem = !!sheet.i;
@@ -1876,7 +1899,7 @@ function settingsHTML(){
     ${A ? `<div class="row"><span>فكّرني أنام (قبلها بنص ساعة)</span>${sw("bedtime", s.fajr.bedtime, "تذكير النوم")}</div>` : ""}
     <div class="row"><span>${challengeInfo() ? "تحدّي ٤٠ يوم فجر شغال" : "تحدّي ٤٠ يوم فجر"}</span>${challengeInfo() ? `<button class="btn sm danger" data-act="chal-stop">${confirmDel === "__chal" ? "متأكد؟" : "وقّفه"}</button>` : `<button class="btn sm" data-act="chal-start">ابدأه</button>`}</div></section>
 
-  <section class="card"><h2>المظهر</h2><div class="seg" role="group" aria-label="الوضع">${modes}</div><h3>اللون الأساسي</h3><div class="swatches">${accents}</div></section>
+  <section class="card" id="sec-theme"><h2>المظهر</h2><div class="seg" role="group" aria-label="الوضع">${modes}</div><h3>اللون الأساسي</h3><div class="swatches">${accents}</div></section>
 
   <section class="card"><h2>بنودك</h2><p class="hint">ضيف وامسح ورتّب أقسامك وبنودك، واختار لكل واحد أيامه وأيقونته ولونه.</p><button class="btn ghost wide" data-act="edit">عدّل مساحتك</button><button class="btn ghost wide" data-act="ob-start">ابنيها من جديد بالأسئلة</button>
     <h3>الأسبوع بيبدأ يوم</h3><div class="seg" role="group" aria-label="بداية الأسبوع">${ws}</div></section>
@@ -1998,6 +2021,67 @@ function render(){
   app.innerHTML = v === "ob" ? obHTML() : v === "settings" ? settingsHTML() : v === "edit" ? editHTML() : v === "reports" ? reportsHTML() : todayHTML();
   sheetRoot.innerHTML = sheetHTML();
   Object.entries(keep).forEach(([id,v]) => { const el = document.getElementById(id); if(el){ if(el.type === "checkbox") el.checked = v; else el.value = v } });
+  tourDraw();
+}
+/* ---------- the tour: four stops on the real screen, once after the first run, and again from the guide ---------- */
+let tour = null;
+const TOUR = [
+  {sel:".fajr", t:"يومك بيبدأ من هنا", b:() => "معاد الفجر الجاي، وتنام إمتى عشان تصحى مرتاح. لما تصلي علّم هنا، والنقط هتتملي يوم ورا يوم."},
+  {sel:".nowcard", t:"اللي عليك دلوقتي وبس", b:() => "أقرب ٣ حاجات في يومك. خلصت واحدة؟ دوس على الدايرة اللي جنبها."},
+  {sel:"#sec-tasks", t:"أي حاجة شاغلة دماغك", b:() => A ? "مشوار، مكالمة، ميتنج. اكتبها واختار المعاد، وأنا أفكّرك بيها." : "مشوار، مكالمة، ميتنج. اكتبها هنا وعلّم عليها لما تخلص."},
+  {sel:".top .acts", t:"وظبّط يومي على مزاجك", b:() => `<span class="legend">${[["chart","تقريرك","أسبوعك ماشي إزاي"],["edit","عدّل","ضيف أو شيل أي حاجة، واختار أيامها"],["gear","إعدادات", A ? "المنبه والمواقيت والألوان" : "المواقيت والألوان"]].map(([i, a, c]) => `<span><span class="ii" aria-hidden="true">${ICON[i]}</span><span><b>${a}:</b> ${c}</span></span>`).join("")}</span>`}
+];
+const tourStops = () => TOUR.filter(x => app.querySelector(x.sel));
+function tourNext(){ if(!tour) return; tour.n++; if(tour.n >= tourStops().length) tourEnd(); else tourDraw() }
+function tourEnd(){ tour = null; fajrOpen = false; S.meta.tour = 1; save(true); render(); window.scrollTo(0, 0) }
+function tourDraw(){
+  const root = $("#tour"), on = !!tour && !ob && !sheet && view === "today", stops = on ? tourStops() : [];
+  app.inert = !!stops.length; document.documentElement.classList.toggle("touring", !!stops.length);
+  if(!stops.length){ root.innerHTML = ""; return }
+  const n = Math.min(tour.n, stops.length - 1), s = stops[n], last = n === stops.length - 1, el = app.querySelector(s.sel);
+  if(root.dataset.n !== String(n) || !root.firstChild){
+    root.innerHTML = `<div class="spot"></div><div class="tip" role="dialog" aria-modal="true" aria-labelledby="tour-t"><span class="n">${ar(n + 1)} من ${ar(stops.length)}</span><h2 id="tour-t">${s.t}</h2><p>${s.b()}</p>
+      <div class="navrow">${last ? `<button class="btn ghost" data-act="guide">إيه كمان؟</button>` : `<button class="btn ghost" data-act="tour-end">تخطّي</button>`}<button class="btn" data-act="${last ? "tour-end" : "tour-next"}">${last ? "يلا نبدأ" : "التالي"}</button></div></div>`;
+    root.dataset.n = n; root.querySelector(".btn:not(.ghost)").focus({preventScroll:true});
+  }
+  const spot = root.firstChild, tip = root.lastChild, vh = window.innerHeight, th = tip.offsetHeight, pad = 6;
+  window.scrollTo(0, Math.max(0, el.getBoundingClientRect().top + window.scrollY - 24));
+  const b = el.getBoundingClientRect(), top = Math.max(b.top - pad, 4);
+  let h = b.bottom + pad - top, y = top + h + 12;
+  if(y + th > vh - 12){ if(top - th - 12 >= 12) y = top - th - 12; else { y = vh - th - 12; h = Math.max(80, y - 12 - top) } }
+  Object.assign(spot.style, {top:top+"px", height:h+"px", left:(b.left - pad)+"px", width:(b.width + pad*2)+"px"}); tip.style.top = y+"px";
+}
+window.addEventListener("resize", () => { if(tour) tourDraw() });
+
+/* ---------- "what can I do here": every row goes to the real place ---------- */
+function guideRows(){
+  const w = adhkarItem("am") && (adhkarNow() === "am" || !adhkarItem("pm")) ? "am" : adhkarItem("pm") ? "pm" : "";
+  return [
+    A && ["alarm", "alarm", "منبه فجر مش بيسكت غير لما تقوم", alarmReady() ? "جاهز. جرّبه أو غيّر الكود من هنا." : "جهّزه في دقيقة: باركود أو صورة الحوض."],
+    ["task", "bell", A ? "تاسك بمعاد وتذكير" : "تاسك بمعاد", A ? "ولو مهم، خلّيه يرن زي المنبه." : "اكتبه وعلّم عليه لما يخلص."],
+    ["edit", "plus", "عادة من عندك", "بأيامها" + (A ? "، ومعاد تذكير" : "") + "، وأيقونتها ولونها."],
+    w && ["adhkar", w === "am" ? "sun" : "moon", ADHKAR_NAME[w], "اقراها هنا بعدّاد، واحدة واحدة."],
+    ["prev", "calendar", "نسيت تعلّم امبارح؟", "ارجع لأي يوم فات وعدّله."],
+    ["reports", "chart", "تقرير أسبوعك", "ماشي إزاي، وإيه أكتر حاجة بتفوتك."],
+    ["theme", "palette", "الألوان", "داكن أو فاتح، واللون اللي يعجبك."]
+  ].filter(Boolean);
+}
+function guideSheetHTML(){
+  return `<div class="scrim" data-act="sheet-close"></div><div class="sheet guide" role="dialog" aria-modal="true" aria-label="تقدر تعمل إيه في يومي؟"><div class="head"><h2>تقدر تعمل إيه في يومي؟</h2><button class="btn sm ghost" data-act="sheet-close">قفل</button></div>
+    ${guideRows().map(([id, i, t, d]) => `<button class="grow" data-act="guide-go" data-v="${id}"><span class="gicon" aria-hidden="true">${ICON[i]}</span><span class="t">${t}<small>${d}</small></span>${ICON.chevronLeft}</button>`).join("")}
+    <button class="btn link" data-act="tour-start">خدني في الجولة تاني</button></div>`;
+}
+function guideGo(v){
+  sheet = null; if(tour) tourEnd();
+  if(v === "alarm") go("settings", S.settings.alarm.enabled ? "sec-code" : "sec-alarm");
+  else if(v === "edit" || v === "reports") go(v);
+  else if(v === "theme") go("settings", "sec-theme");
+  else {
+    view = "today"; sel = new Date(today);
+    if(v === "adhkar"){ adhkarOpen(adhkarItem("am") && (adhkarNow() === "am" || !adhkarItem("pm")) ? "am" : "pm"); render(); return }
+    if(v === "prev") sel.setDate(sel.getDate() - 1);
+    render(); focusSel(v === "task" ? "#newtask" : ".datebar");
+  }
 }
 /* After a prayer is checked: a short du'a and a verse or hadith (Fajr gets its own more often). */
 let praiseT = null;
@@ -2018,6 +2102,7 @@ function armConfirm(id){ confirmDel = id; render(); clearTimeout(confirmT); conf
 function go(v, anchor){ flush(); sheet = null; view = v; render(); if(anchor){ const el = document.getElementById(anchor); if(el) el.scrollIntoView() } else window.scrollTo(0,0) }
 function goBack(){
   if(sheet){ sheet = null; render(); return true }
+  if(tour){ tourEnd(); return true }
   if(ob && ob.mode === "rebuild"){ if(ob.step){ ob.step--; render() } else { ob = null; render() } return true }
   if(ob && ob.step){ ob.step--; render(); return true }
   if(view !== "today"){ go("today"); return true }
@@ -2145,8 +2230,8 @@ function onClick(e){
       if(v === "replace") S.groups = gs;
       else { gs.forEach(g => { if(g.kind === "prayers" && hasPrayers()) return; if(findG(g.id)) g.id = uid("g"); S.groups.push(g) }) }
       const first = !S.onboarded;
-      if(first && gs.length) S.meta.steps = {};
-      S.onboarded = true; ob = null; view = "today"; ptCache = {}; save(true); render(); window.scrollTo(0,0);
+      if(first && gs.length){ S.meta.steps = {}; S.meta.tour = 0; tour = {n:0} }
+      S.onboarded = true; ob = null; view = "today"; ptCache = {}; save(true); render(); window.scrollTo(0,0); tourDraw();
       if(first){ ping("/start/"+(gs.length ? "smart" : "empty")); gs.forEach(g => ping("/group/"+(g.pack || g.icon || "custom"))) }
       if(A && !status.notifications && gs.length) A.requestNotifications();
       break;
@@ -2215,7 +2300,14 @@ function onClick(e){
     }
     case "task-kind": { const t = S.tasks[sheet.id]; if(!t || !TASK_KINDS[v]) break; t.kind = v; save(true); render(); break }
     case "task-clear-due": { const t = S.tasks[sheet.id]; if(!t) break; t.due = null; t.dateOnly = false; t.ring = false; sheet = null; save(true); render(); toast("اتشال المعاد"); break }
-    case "toggle-due": showDue = !showDue; render(); if(showDue) focusSel("#new-date"); break;
+    case "new-kind": newKind = newKind === v ? "" : v; markKind(); $("#newtask").placeholder = KIND_EX[newKind] || "مثلاً: أخلص التقرير"; $("#newtask").focus(); break;
+    case "due-quick": { const q = quickTimes().find(x => x.id === v); dueQ = dueQ && dueQ.id === v && !showDue ? null : q || null; showDue = false; render(); break }
+    case "tour-next": tourNext(); break;
+    case "tour-end": tourEnd(); break;
+    case "tour-start": sheet = null; view = "today"; sel = new Date(today); fajrOpen = true; tour = {n:0}; render(); break;
+    case "guide": flush(); if(tour) tourEnd(); sheet = {type:"guide"}; render(); break;
+    case "guide-go": guideGo(v); break;
+    case "toggle-due": showDue = !showDue; dueQ = null; render(); if(showDue) focusSel("#new-date"); break;
     case "fix": go("settings", permIssue() === NO_CODE ? "sec-code" : "sec-perms"); break;
     case "clock-fix": if(A && A.openDateSettings) A.openDateSettings(); toast("شغّل «التاريخ والوقت التلقائي» و«المنطقة الزمنية التلقائية»"); break;
     case "update": if(A) A.openUrl(status.selfUpdate === false ? PLAY : APK); else window.open(APK); if(sheet && sheet.type === "update"){ sheet = null; render() } break;
@@ -2349,6 +2441,7 @@ function onClick(e){
 }
 app.addEventListener("click", onClick);
 sheetRoot.addEventListener("click", onClick);
+$("#tour").addEventListener("click", onClick);
 sheetRoot.addEventListener("input", onInput);
 
 function onInput(e){
@@ -2357,6 +2450,7 @@ function onInput(e){
   else if(k === "ob-name"){ if(ob) ob.name = el.value.trim().slice(0,30) }
   else if(k === "ob-area-text"){ if(ob) ob.areaText[el.dataset.k] = el.value.slice(0, 400) }
   else if(k === "ob-other-name"){ if(ob) ob.otherName = el.value.slice(0, 30) }
+  else if(k === "newtask") markKind();
   else if(k === "mine-label"){ if(ob && ob.draft){ ob.draft.label = el.value.slice(0, 40); $("#mine-icon").innerHTML = ico(guessIcon(ob.draft.label)) } }
   else if(k === "ob-extra"){ if(ob) ob.extra = el.value.slice(0, 400) }
   else if(k === "grp-title"){ const g = findG(el.dataset.g); if(g){ g.title = el.value; save() } }
@@ -2391,16 +2485,18 @@ app.addEventListener("submit", e => {
   if(e.target.id !== "addform") return;
   e.preventDefault();
   const inp = $("#newtask"); const text = inp.value.trim(); if(!text) return;
-  const r = showDue ? readDue("new") : {due:null, dateOnly:false, ring:false, nag:true};
-  S.tasks[uid("t")] = Object.assign({text, kind:guessKind(text), done:false, createdAt:Date.now(), doneAt:null}, r);
-  inp.value = ""; ["new-date","new-time"].forEach(i => { const x = document.getElementById(i); if(x) x.value = "" }); showDue = false;
+  const first = !Object.keys(S.tasks).length, r = showDue ? readDue("new") : {due:dueQ ? dueQ.at : null, dateOnly:false, ring:false, nag:true};
+  S.tasks[uid("t")] = Object.assign({text, kind:newKind || guessKind(text), done:false, createdAt:Date.now(), doneAt:null}, r);
+  inp.value = ""; ["new-date","new-time"].forEach(i => { const x = document.getElementById(i); if(x) x.value = "" }); showDue = false; newKind = ""; dueQ = null;
   save(true); render(); focusSel("#newtask");
   if(r.due) toast(A ? "هفكّرك "+fmtDue(Object.assign({}, r)) : "المعاد اتسجل");
+  else if(first) toast("اتضافت. لما تخلصها، دوس على المربع اللي جنبها");
 });
+app.addEventListener("focusin", e => { if(e.target.id === "newtask" && !taskMore){ taskMore = true; $("#sec-tasks").classList.add("full") } });
 
 document.addEventListener("visibilitychange", () => { if(document.visibilityState === "hidden") flush() });
 // Escape closes a sheet on laptops, like the back button on phones
-document.addEventListener("keydown", e => { if(e.key === "Escape" && sheet){ sheet = null; render() } });
+document.addEventListener("keydown", e => { if(e.key === "Escape" && sheet){ sheet = null; render() } else if(e.key === "Escape" && tour) tourEnd() });
 
 /* ---------- native hooks ---------- */
 /* "اقراها" on an adhkar notification opens the reader (asked once, so coming back later doesn't reopen it). */
@@ -2463,7 +2559,7 @@ if(!A && "serviceWorker" in navigator && location.protocol === "https:"){
   navigator.serviceWorker.register("sw.js").then(r => r.update()).catch(() => {});
 }
 $("#praise").addEventListener("click", () => { $("#praise").hidden = true });
-load(); today = logicalToday(); sel = new Date(today); applyTheme(); whatsNewCheck(); openFromNotification(); render(); checkUpdate(false); track(); reportCrash();
+load(); today = logicalToday(); sel = new Date(today); applyTheme(); whatsNewCheck(); openFromNotification(); if(S.meta.tour === 0 && !ob) tour = {n:0}; render(); checkUpdate(false); track(); reportCrash();
 if(recovered) toast("رجّعت بياناتك من نسخة "+fmtSnap(recovered));
 window.__yawmi = {calcTimes, PLACES, METHODS, CHECKED, normalize, defaults, computeReport, qrImage, WORDS, ADHKAR, checkUpdate, get S(){ return S }};
 })();
