@@ -2176,7 +2176,7 @@ function checkUpdate(manual){
       upd = r.v > (status.versionCode || APP_VERSION) ? r : null;
       // tell the user once per new version, without interrupting setup or another sheet
       let shown = 0; try{ shown = +localStorage.getItem("updShown") || 0 }catch(e){}
-      if(upd && upd.v > shown && !ob && !sheet){ sheet = {type:"update"}; try{ localStorage.setItem("updShown", String(upd.v)) }catch(e){} }
+      if(upd && upd.v > shown && !ob && !tour && !sheet){ sheet = {type:"update"}; try{ localStorage.setItem("updShown", String(upd.v)) }catch(e){} }
       try{ localStorage.setItem("updChecked", String(Date.now())); localStorage.setItem("upd", JSON.stringify(upd)) }catch(e){}
       if(manual) toast(upd ? "فيه نسخة جديدة" : "عندك آخر نسخة");
       render();
