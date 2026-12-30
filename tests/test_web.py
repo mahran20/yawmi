@@ -902,7 +902,7 @@ def test_fajr_label_is_honest_about_the_clock(app, browser):
     a.click("[data-act=ob-next]")
     assert a.page.text_content(".obdawn small") == "بتوقيت القاهرة"
     ctx = browser.new_context(timezone_id="Asia/Riyadh")
-    p = ctx.new_page(); p.add_init_script(FAKE_ANDROID)
+    p = ctx.new_page(); p.add_init_script("sessionStorage.setItem('country', 'EG')"); p.add_init_script(FAKE_ANDROID)
     p.route("**/*", lambda r: r.continue_() if r.request.url.startswith("file:") else r.abort())
     p.goto(PAGE)
     p.click("[data-act=ob-next]")
@@ -945,7 +945,7 @@ def test_updated_phone_is_told_before_the_alarm_stops(app):
 
 @pytest.mark.parametrize("tz,off", [("Africa/Cairo", False), ("UTC", True), ("Europe/Paris", True), ("Asia/Riyadh", True)])
 def test_clock_that_is_not_egypts_is_flagged(app, tz, off):
-    a = app(android=True, tz=tz)
+    a = app(android=True, tz=tz, preset={"country": "EG"})
     a.js(AT % "12:00")                                                # winter: Cairo is UTC+2
     a.start()
     assert a.page.is_visible(".banner.clock") is off
@@ -953,13 +953,13 @@ def test_clock_that_is_not_egypts_is_flagged(app, tz, off):
     if off:
         a.click("[data-act=clock-fix]")
         assert "dateSettings" in a.js("window.__calls") and "التلقائي" in a.toast()
-        a.js("window.onNativeLocation({lat:24.71, lng:46.67})")       # really in Riyadh: no warning
-        assert not a.page.is_visible(".banner.clock")
+        a.js("window.onNativeLocation({lat:24.71, lng:46.67})")       # in Riyadh: right only for a phone on Riyadh's time
+        assert a.page.is_visible(".banner.clock") is (tz != "Asia/Riyadh")
         a.js("window.onNativeLocation({lat:31.2, lng:29.92})")        # Alexandria, by location
         assert a.page.is_visible(".banner.clock")
 
 
 def test_web_never_warns_about_the_clock(app):
-    a = app(tz="UTC")
+    a = app(tz="Asia/Riyadh")
     a.start()
     assert not a.page.is_visible(".banner.clock")

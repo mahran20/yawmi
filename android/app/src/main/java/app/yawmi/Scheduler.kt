@@ -85,6 +85,12 @@ object Scheduler {
         return Pair(lat, lng)
     }
 
+    /** The day's prayer times for the user's place, method and corrections. */
+    fun times(st: JSONObject, date: LocalDate, zone: ZoneId): Map<String, Int> {
+        val (lat, lng) = location(st)
+        return PrayerTimes.compute(date, lat, lng, zone, PrayerTimes.method(st), PrayerTimes.adjust(st))
+    }
+
     fun nextAlarm(ctx: Context): Long =
         ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).getLong("nextAlarm", 0L)
 
@@ -119,7 +125,7 @@ object Scheduler {
     }
 
     private fun millis(date: LocalDate, minutes: Int, zone: ZoneId): Long =
-        date.atTime(minutes / 60, minutes % 60).atZone(zone).toInstant().toEpochMilli()
+        date.plusDays((minutes / 1440).toLong()).atTime(minutes % 1440 / 60, minutes % 60).atZone(zone).toInstant().toEpochMilli()
 
     private fun millis(date: LocalDate, time: LocalTime, zone: ZoneId): Long =
         date.atTime(time).atZone(zone).toInstant().toEpochMilli()
@@ -144,11 +150,10 @@ object Scheduler {
         val zone = ZoneId.systemDefault()
         val now = System.currentTimeMillis()
         val soon = now + 30_000L
-        val (lat, lng) = location(st)
         val today = LocalDate.now(zone)
         val tomorrow = today.plusDays(1)
-        val pt0 = PrayerTimes.compute(today, lat, lng, zone)
-        val pt1 = PrayerTimes.compute(tomorrow, lat, lng, zone)
+        val pt0 = times(st, today, zone)
+        val pt1 = times(st, tomorrow, zone)
 
         // Fajr alarm
         var nextAlarm = 0L
@@ -196,12 +201,10 @@ object Scheduler {
         PrayerTimes.PRAYERS.forEachIndexed { i, p ->
             if (p !in tracked) return@forEachIndexed
             if (pn?.optBoolean(p, true) == false) return@forEachIndexed
-            var day = today
-            var t = millis(today, pt0.getValue(p), zone)
-            if (t <= soon) {
-                day = tomorrow
-                t = millis(tomorrow, pt1.getValue(p), zone)
-            }
+            // yesterday first: in a northern summer its Isha can still be ahead, after midnight
+            val yesterday = today.minusDays(1)
+            val (day, t) = listOf(yesterday to times(st, yesterday, zone), today to pt0, tomorrow to pt1)
+                .map { (d, pt) -> d to millis(d, pt.getValue(p), zone) }.firstOrNull { it.second > soon } ?: return@forEachIndexed
             val code = 2000 + i
             remind(
                 ctx, am, code, t, "prayer", p, day.toString(),
@@ -218,7 +221,7 @@ object Scheduler {
             val id = item.str("id") ?: return@forEachIndexed
             for (off in 0..7) {
                 val day = today.plusDays(off.toLong())
-                val pt = PrayerTimes.compute(day, lat, lng, zone)
+                val pt = times(st, day, zone)
                 val t = millis(day, pt.getValue(prayer) + Adhkar.AFTER_MINUTES, zone)
                 if (t <= soon || !Sched.dueOn(data, g, item, day, ws)) continue
                 val code = CODE_ADHKAR + i
@@ -282,7 +285,7 @@ object Scheduler {
             val alarmOn = AlarmRule.armed(alarm)
             val lead = if (alarmOn) alarm!!.optInt("offset", 15) else 10
             for (d in listOf(tomorrow, tomorrow.plusDays(1))) {
-                val pt = PrayerTimes.compute(d, lat, lng, zone)
+                val pt = times(st, d, zone)
                 val wake = millis(d, pt.getValue("fajr"), zone) - lead * 60_000L
                 val bed = wake - hours * 3_600_000L
                 val t = bed - 30 * 60_000L
@@ -510,8 +513,7 @@ object Scheduler {
         val ctx = context.applicationContext
         val zone = ZoneId.systemDefault()
         val today = LocalDate.now(zone)
-        val (lat, lng) = location(Store.settings(ctx))
-        val pt = PrayerTimes.compute(today, lat, lng, zone)
+        val pt = times(Store.settings(ctx), today, zone)
         val t = maxOf(
             System.currentTimeMillis() + 15 * 60_000L,
             millis(today, pt.getValue("fajr"), zone) + 10 * 60_000L

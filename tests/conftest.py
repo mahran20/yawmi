@@ -21,6 +21,7 @@ FAKE_ANDROID = """
     save: json => { window.__calls.push("save"); if(get("saveOk", "1") !== "1") return false; JSON.parse(json); ss.setItem("disk", json); return true },
     snapshots: () => JSON.stringify(Object.keys(snaps()).sort().reverse()),
     restore: d => { const s = snaps()[d]; if(!s) return false; ss.setItem("disk", s); return true },
+    country: () => get("country", ""),
     openDateSettings: () => window.__calls.push("dateSettings"),
     startAt: () => { const w = get("startAt", ""); ss.removeItem("startAt"); return w },
     lastCrash: () => { const c = get("crash", ""); ss.removeItem("crash"); return c },
@@ -110,6 +111,8 @@ class App:
         """The short first run: name, (Android) the Fajr alarm now or later, one list, ready."""
         self.page.fill("#ob-name", name)
         self.click("[data-act=ob-next]")
+        if self.ob_step() == "place":  # outside Egypt
+            self.click("[data-act=ob-next]")
         if self.page.is_visible("[data-act=ob-alarm]"):
             self.pick(f"[data-act=ob-alarm][data-v='{alarm}']")
         for x in picks:
@@ -121,7 +124,7 @@ class App:
 
     def ob_to(self, step):
         """Walk the onboarding forward with the default answers until the given screen."""
-        if self.ob_step() == "start" and step not in ("pick", "alarm:first", "ready"):
+        if self.ob_step() == "start" and step not in ("pick", "place", "alarm:first", "ready"):
             self.detailed()
         for _ in range(30):
             if self.ob_step() == step:

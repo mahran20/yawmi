@@ -20,8 +20,13 @@ fun JSONObject.str(key: String): String? =
 object Store {
     private val lock = Any()
 
-    /** Day boundary: anything before 3 AM counts toward the previous day. */
-    const val CUTOFF_HOUR = 3
+    /**
+     * Day boundary: anything before 3 AM counts toward the previous day. Where summer Fajr comes
+     * before 3 the page saves 1 instead (settings.cut); picked up on every read.
+     */
+    @Volatile
+    var cutoffHour = 3
+        private set
 
     /** Set by the open app to receive native changes; null when the app isn't running. */
     @Volatile
@@ -43,7 +48,8 @@ object Store {
     }
 
     fun obj(ctx: Context): JSONObject = synchronized(lock) {
-        (file(ctx).read() as? DataFile.Read.Ok)?.obj ?: JSONObject()
+        ((file(ctx).read() as? DataFile.Read.Ok)?.obj ?: JSONObject())
+            .also { cutoffHour = (it.optJSONObject("settings")?.optInt("cut", 3) ?: 3).coerceIn(1, 3) }
     }
 
     fun settings(ctx: Context): JSONObject = obj(ctx).optJSONObject("settings") ?: JSONObject()
@@ -145,7 +151,7 @@ object Store {
         obj(ctx).optJSONObject("tasks")?.optJSONObject(id)?.optBoolean("done", false) ?: true
 
     fun logicalKey(now: LocalDateTime = LocalDateTime.now()): String =
-        (if (now.hour < CUTOFF_HOUR) now.toLocalDate().minusDays(1) else now.toLocalDate()).toString()
+        (if (now.hour < cutoffHour) now.toLocalDate().minusDays(1) else now.toLocalDate()).toString()
 
     data class Left(val left: Int, val total: Int, val tasks: Int)
 

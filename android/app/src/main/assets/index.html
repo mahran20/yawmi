@@ -158,7 +158,7 @@ details ul{margin-top:6px}
 .how{list-style:none;margin:0;padding:0;display:grid;gap:12px}
 .how li{display:flex;gap:12px;align-items:flex-start}.how li>span{font-size:1.5rem;line-height:1.2}
 .how p{margin:2px 0 0;color:var(--muted)}
-.fnote{font-weight:600}.banner.clock{flex-wrap:wrap}.banner.clock span{flex:1 1 100%}.code-ok{color:var(--h-green);font-weight:600;margin:4px 0 10px}.code-warn{color:var(--h-amber);font-weight:600;margin:4px 0 10px}
+.fnote{font-weight:600}.calc summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;font-weight:600}.calc summary::after{content:"";width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin-inline-end:6px}.calc[open] summary::after{transform:rotate(-135deg)}.calc>.hint{margin:12px 0}.calc .stepper{gap:4px}.place select{width:100%}.ob .place{margin-top:14px}.ob .place+.chips{margin:12px 0}.obdawn .btn.link{color:inherit;font-size:.85rem;padding:4px 10px;min-height:36px}.banner.clock{flex-wrap:wrap}.banner.clock span{flex:1 1 100%}.code-ok{color:var(--h-green);font-weight:600;margin:4px 0 10px}.code-warn{color:var(--h-amber);font-weight:600;margin:4px 0 10px}
 .qrbox{background:#fff;border-radius:14px;padding:10px;margin:12px auto;max-width:240px}.qrbox svg{display:block;width:100%;height:auto}
 .opt.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:600}
 .dots{display:flex;gap:6px;justify-content:center}
@@ -372,7 +372,7 @@ const fromKey = k => { const [y,m,d] = k.split("-").map(Number); return new Date
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
 const clone = o => JSON.parse(JSON.stringify(o));
-const CUT = 3;
+let CUT = 3;   // the day starts at 3 AM, or 1 AM where summer Fajr comes before that (applyPlace)
 const UA = navigator.userAgent || "";
 const IS_ANDROID = /android/i.test(UA);
 const IS_IOS = /iphone|ipad|ipod/i.test(UA) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -385,7 +385,139 @@ const APK = "https://github.com/mahran20/yawmi/releases/latest/download/yawmi.ap
 const PLAY = "https://play.google.com/store/apps/details?id=com.yawmiapp";
 const SITE = "https://mahran20.github.io/yawmi/";
 const PRIVACY = SITE+"privacy.html";
-const CITIES = [["القاهرة",30.0444,31.2357],["الجيزة",30.0131,31.2089],["الإسكندرية",31.2001,29.9187],["المنصورة",31.0409,31.3785],["طنطا",30.7865,31.0004],["أسيوط",27.1810,31.1837],["الأقصر",25.6872,32.6396],["أسوان",24.0889,32.8998]];
+/* Countries: [name, method, time zone, cities [name, lat, lng, time zone if different]]; the first city is the default. */
+const PLACES = {
+  EG:["مصر","egypt","Africa/Cairo",[["القاهرة",30.0444,31.2357],["الجيزة",30.0131,31.2089],["الإسكندرية",31.2001,29.9187],["المنصورة",31.0409,31.3785],["طنطا",30.7865,31.0004],["الزقازيق",30.5877,31.502],["الإسماعيلية",30.6043,32.2722],["بورسعيد",31.2653,32.3019],["السويس",29.9737,32.5263],["دمياط",31.4165,31.8133],["الفيوم",29.31,30.8418],["بني سويف",29.0744,31.0979],["المنيا",28.0919,30.7581],["أسيوط",27.181,31.1837],["سوهاج",26.557,31.6948],["قنا",26.1642,32.7267],["الأقصر",25.6872,32.6396],["أسوان",24.0889,32.8998],["الغردقة",27.2574,33.8129],["مرسى مطروح",31.3529,27.2372],["العريش",31.1316,33.7984]]],
+  SA:["السعودية","makkah","Asia/Riyadh",[["الرياض",24.69,46.72],["جدة",21.49,39.19],["مكة",21.43,39.83],["المدينة",24.47,39.61],["الدمام",26.43,50.1],["الأحساء",25.36,49.59],["الطائف",21.27,40.42],["تبوك",28.4,36.57],["بريدة",26.33,43.97],["خميس مشيط",18.3,42.73],["أبها",18.22,42.51],["حائل",27.52,41.69],["جازان",16.89,42.55],["نجران",17.49,44.13],["عرعر",30.98,41.04],["ينبع",24.09,38.06]]],
+  AE:["الإمارات","dubai","Asia/Dubai",[["دبي",25.08,55.31],["أبوظبي",24.45,54.4],["الشارقة",25.33,55.41],["العين",24.19,55.76],["رأس الخيمة",25.79,55.94],["الفجيرة",25.12,56.34]]],
+  KW:["الكويت","kuwait","Asia/Kuwait",[["الكويت",29.37,47.97],["الجهراء",29.34,47.66],["الأحمدي",29.08,48.08]]],
+  QA:["قطر","qatar","Asia/Qatar",[["الدوحة",25.29,51.53],["الخور",25.68,51.51]]],
+  BH:["البحرين","makkah","Asia/Bahrain",[["المنامة",26.23,50.59]]],
+  OM:["عُمان","oman","Asia/Muscat",[["مسقط",23.58,58.41],["صلالة",17.02,54.09],["صحار",24.35,56.71],["نزوى",22.93,57.53],["صور",22.57,59.53]]],
+  JO:["الأردن","jordan","Asia/Amman",[["عمّان",31.96,35.95],["إربد",32.56,35.85],["الزرقاء",32.07,36.09],["العقبة",29.53,35.01],["الكرك",31.18,35.7]]],
+  PS:["فلسطين","jordan","Asia/Hebron",[["القدس",31.78,35.23],["غزة",31.5,34.47,"Asia/Gaza"],["خان يونس",31.34,34.31,"Asia/Gaza"],["رام الله",31.9,35.2],["نابلس",32.22,35.25],["الخليل",31.53,35.09],["جنين",32.46,35.3]]],
+  LB:["لبنان","mwl","Asia/Beirut",[["بيروت",33.89,35.5],["طرابلس",34.43,35.84],["صيدا",33.56,35.37]]],
+  SY:["سوريا","mwl","Asia/Damascus",[["دمشق",33.51,36.29],["حلب",36.2,37.16],["حمص",34.72,36.73],["اللاذقية",35.53,35.79],["حماة",35.13,36.76],["دير الزور",35.34,40.14]]],
+  IQ:["العراق","mwl","Asia/Baghdad",[["بغداد",33.34,44.4],["البصرة",30.51,47.78],["الموصل",36.34,43.12],["أربيل",36.19,44.01],["كركوك",35.47,44.39],["النجف",32.03,44.35]]],
+  YE:["اليمن","makkah","Asia/Aden",[["صنعاء",15.35,44.21],["عدن",12.78,45.04],["تعز",13.58,44.02],["الحديدة",14.8,42.95],["المكلا",14.54,49.12]]],
+  SD:["السودان","karachi","Africa/Khartoum",[["الخرطوم",15.55,32.53],["أم درمان",15.64,32.48],["بورتسودان",19.62,37.22],["كسلا",15.45,36.4],["القضارف",14.03,35.38]]],
+  LY:["ليبيا","mwl","Africa/Tripoli",[["طرابلس",32.89,13.19],["بنغازي",32.11,20.07],["مصراتة",32.38,15.09],["سبها",27.04,14.43]]],
+  TN:["تونس","tunisia","Africa/Tunis",[["تونس",36.82,10.17],["صفاقس",34.74,10.76],["سوسة",35.83,10.64],["القيروان",35.68,10.1],["قابس",33.88,10.1]]],
+  DZ:["الجزائر","algeria","Africa/Algiers",[["الجزائر العاصمة",36.73,3.09],["وهران",35.7,-0.64],["قسنطينة",36.37,6.61],["عنابة",36.9,7.77],["سطيف",36.19,5.41],["ورقلة",31.95,5.33],["تمنراست",22.79,5.52],["بشار",31.62,-2.22]]],
+  MA:["المغرب","morocco","Africa/Casablanca",[["الدار البيضاء",33.59,-7.61],["الرباط",34.01,-6.83],["فاس",34.03,-5.0],["مراكش",31.63,-8.0],["طنجة",35.77,-5.8],["أكادير",30.42,-9.6],["وجدة",34.68,-1.91],["العيون",27.14,-13.19,"Africa/El_Aaiun"]]],
+  MR:["موريتانيا","mwl","Africa/Nouakchott",[["نواكشوط",18.09,-15.98],["نواذيبو",20.94,-17.04]]],
+  SO:["الصومال","mwl","Africa/Mogadishu",[["مقديشو",2.04,45.34],["هرجيسا",9.56,44.06]]],
+  DJ:["جيبوتي","mwl","Africa/Djibouti",[["جيبوتي",11.59,43.15]]],
+  KM:["جزر القمر","mwl","Indian/Comoro",[["موروني",-11.7,43.26]]],
+  TR:["تركيا","turkey","Europe/Istanbul",[["إسطنبول",41.01,28.95],["أنقرة",39.92,32.85],["إزمير",38.41,27.14],["بورصة",40.2,29.06],["غازي عنتاب",37.06,37.38],["أنطاليا",36.91,30.7],["قونية",37.87,32.48],["طرابزون",41.01,39.73],["شانلي أورفا",37.17,38.79]]],
+  GB:["بريطانيا","moon","Europe/London",[["لندن",51.51,-0.13],["برمنغهام",52.48,-1.9],["مانشستر",53.48,-2.24],["ليدز",53.8,-1.55],["غلاسكو",55.87,-4.26],["إدنبرة",55.95,-3.2],["كارديف",51.48,-3.18],["بريستول",51.46,-2.6]]],
+  IE:["أيرلندا","moon","Europe/Dublin",[["دبلن",53.33,-6.25],["كورك",51.9,-8.47]]],
+  FR:["فرنسا","mwl","Europe/Paris",[["باريس",48.85,2.35],["مرسيليا",43.3,5.38],["ليون",45.75,4.85],["تولوز",43.6,1.44],["نيس",43.7,7.27],["ليل",50.63,3.06],["ستراسبورغ",48.58,7.75],["بوردو",44.84,-0.58]]],
+  DE:["ألمانيا","mwl","Europe/Berlin",[["برلين",52.52,13.41],["هامبورغ",53.55,9.99],["ميونخ",48.14,11.58],["فرانكفورت",50.12,8.68],["كولونيا",50.93,6.95],["شتوتغارت",48.78,9.18],["لايبزيغ",51.34,12.37]]],
+  IT:["إيطاليا","mwl","Europe/Rome",[["روما",41.89,12.51],["ميلانو",45.46,9.19],["تورينو",45.07,7.69],["نابولي",40.85,14.27],["بولونيا",44.49,11.34]]],
+  ES:["إسبانيا","mwl","Europe/Madrid",[["مدريد",40.42,-3.7],["برشلونة",41.39,2.16],["فالنسيا",39.47,-0.38],["غرناطة",37.19,-3.61],["إشبيلية",37.38,-5.97]]],
+  PT:["البرتغال","mwl","Europe/Lisbon",[["لشبونة",38.73,-9.15],["بورتو",41.15,-8.61]]],
+  NL:["هولندا","mwl","Europe/Amsterdam",[["أمستردام",52.37,4.89],["روتردام",51.92,4.48],["لاهاي",52.08,4.3],["أوتريخت",52.09,5.12]]],
+  BE:["بلجيكا","mwl","Europe/Brussels",[["بروكسل",50.85,4.35],["أنتويرب",51.22,4.4]]],
+  AT:["النمسا","mwl","Europe/Vienna",[["فيينا",48.21,16.37],["غراتس",47.07,15.44],["لينز",48.31,14.29]]],
+  CH:["سويسرا","mwl","Europe/Zurich",[["زيورخ",47.37,8.55],["جنيف",46.2,6.15],["برن",46.95,7.45]]],
+  SE:["السويد","mwl","Europe/Stockholm",[["ستوكهولم",59.33,18.07],["غوتنبرغ",57.71,11.97],["مالمو",55.61,13.0],["أوبسالا",59.86,17.64],["أوميو",63.83,20.26]]],
+  NO:["النرويج","mwl","Europe/Oslo",[["أوسلو",59.91,10.75],["بيرغن",60.39,5.32],["تروندهايم",63.43,10.4],["ترومسو",69.65,18.96]]],
+  DK:["الدنمارك","mwl","Europe/Copenhagen",[["كوبنهاغن",55.68,12.57],["آرهوس",56.16,10.21]]],
+  FI:["فنلندا","mwl","Europe/Helsinki",[["هلسنكي",60.17,24.94],["تامبيري",61.5,23.79]]],
+  IS:["أيسلندا","mwl","Atlantic/Reykjavik",[["ريكيافيك",64.14,-21.9]]],
+  PL:["بولندا","mwl","Europe/Warsaw",[["وارسو",52.23,21.01],["كراكوف",50.06,19.94]]],
+  CZ:["التشيك","mwl","Europe/Prague",[["براغ",50.09,14.42]]],
+  HU:["المجر","mwl","Europe/Budapest",[["بودابست",47.5,19.04]]],
+  RO:["رومانيا","mwl","Europe/Bucharest",[["بوخارست",44.43,26.11]]],
+  BG:["بلغاريا","mwl","Europe/Sofia",[["صوفيا",42.7,23.32]]],
+  GR:["اليونان","mwl","Europe/Athens",[["أثينا",37.98,23.73],["سالونيك",40.64,22.93]]],
+  CY:["قبرص","mwl","Asia/Nicosia",[["نيقوسيا",35.17,33.35],["ليماسول",34.68,33.04]]],
+  MT:["مالطا","mwl","Europe/Malta",[["فاليتا",35.9,14.51]]],
+  BA:["البوسنة","mwl","Europe/Sarajevo",[["سراييفو",43.85,18.36]]],
+  RU:["روسيا","mwl","Europe/Moscow",[["موسكو",55.75,37.62],["سانت بطرسبرغ",59.94,30.31],["قازان",55.79,49.12],["أوفا",54.74,55.97,"Asia/Yekaterinburg"],["غروزني",43.31,45.69]]],
+  UA:["أوكرانيا","mwl","Europe/Kyiv",[["كييف",50.45,30.52],["أوديسا",46.49,30.74]]],
+  US:["أمريكا","isna","America/New_York",[["نيويورك",40.71,-74.01],["لوس أنجلوس",34.05,-118.24,"America/Los_Angeles"],["شيكاغو",41.85,-87.65,"America/Chicago"],["هيوستن",29.76,-95.36,"America/Chicago"],["دالاس",32.78,-96.81,"America/Chicago"],["ديربورن",42.32,-83.18,"America/Detroit"],["واشنطن",38.9,-77.04],["فيلادلفيا",39.95,-75.16],["بوسطن",42.36,-71.06],["ميامي",25.77,-80.19],["أتلانتا",33.75,-84.39],["سان فرانسيسكو",37.77,-122.42,"America/Los_Angeles"],["سياتل",47.61,-122.33,"America/Los_Angeles"],["دنفر",39.74,-104.98,"America/Denver"],["فينيكس",33.45,-112.07,"America/Phoenix"],["جيرسي سيتي",40.73,-74.08],["مينيابوليس",44.98,-93.26,"America/Chicago"]]],
+  CA:["كندا","isna","America/Toronto",[["تورنتو",43.71,-79.4],["مونتريال",45.51,-73.59],["أوتاوا",45.41,-75.7],["كالغاري",51.05,-114.09,"America/Edmonton"],["إدمونتون",53.55,-113.47,"America/Edmonton"],["فانكوفر",49.25,-123.12,"America/Vancouver"],["وينيبيغ",49.88,-97.15,"America/Winnipeg"],["هاليفاكس",44.64,-63.58,"America/Halifax"]]],
+  AU:["أستراليا","mwl","Australia/Sydney",[["سيدني",-33.87,151.21],["ملبورن",-37.81,144.96,"Australia/Melbourne"],["بريسبان",-27.47,153.03,"Australia/Brisbane"],["بيرث",-31.95,115.86,"Australia/Perth"],["أديلايد",-34.93,138.6,"Australia/Adelaide"]]],
+  NZ:["نيوزيلندا","mwl","Pacific/Auckland",[["أوكلاند",-36.85,174.76],["ويلينغتون",-41.29,174.78]]],
+  PK:["باكستان","karachi","Asia/Karachi",[["كراتشي",24.86,67.01],["لاهور",31.56,74.35],["إسلام آباد",33.72,73.04]]],
+  IN:["الهند","karachi","Asia/Kolkata",[["نيودلهي",28.62,77.21],["مومباي",19.07,72.88],["حيدر آباد",17.38,78.46],["بنغالور",12.97,77.59]]],
+  BD:["بنغلاديش","karachi","Asia/Dhaka",[["دكا",23.71,90.41],["شيتاغونغ",22.34,91.83]]],
+  AF:["أفغانستان","karachi","Asia/Kabul",[["كابول",34.53,69.17]]],
+  IR:["إيران","mwl","Asia/Tehran",[["طهران",35.69,51.42],["الأهواز",31.32,48.68],["مشهد",36.3,59.61]]],
+  ID:["إندونيسيا","asean","Asia/Jakarta",[["جاكرتا",-6.21,106.85],["سورابايا",-7.25,112.75],["ميدان",3.58,98.67],["ماكاسار",-5.15,119.43,"Asia/Makassar"]]],
+  MY:["ماليزيا","mwl","Asia/Kuala_Lumpur",[["كوالالمبور",3.14,101.69],["جوهور باهرو",1.47,103.76],["كوتا كينابالو",5.97,116.07,"Asia/Kuching"]]],
+  SG:["سنغافورة","asean","Asia/Singapore",[["سنغافورة",1.29,103.85]]],
+  TH:["تايلاند","mwl","Asia/Bangkok",[["بانكوك",13.75,100.5],["بوكيت",7.89,98.4]]],
+  CN:["الصين","mwl","Asia/Shanghai",[["بكين",39.91,116.4],["شنغهاي",31.22,121.46],["قوانغتشو",23.12,113.25],["إييوو",29.32,120.08]]],
+  JP:["اليابان","mwl","Asia/Tokyo",[["طوكيو",35.69,139.69],["أوساكا",34.69,135.5]]],
+  KR:["كوريا الجنوبية","mwl","Asia/Seoul",[["سيول",37.57,126.98]]],
+  UZ:["أوزبكستان","mwl","Asia/Tashkent",[["طشقند",41.26,69.22],["سمرقند",39.65,66.96,"Asia/Samarkand"]]],
+  KZ:["كازاخستان","mwl","Asia/Almaty",[["ألماتي",43.25,76.91],["أستانا",51.18,71.45]]],
+  AZ:["أذربيجان","mwl","Asia/Baku",[["باكو",40.38,49.89]]],
+  GE:["جورجيا","mwl","Asia/Tbilisi",[["تبليسي",41.69,44.83]]],
+  NG:["نيجيريا","mwl","Africa/Lagos",[["لاغوس",6.45,3.39],["كانو",12.0,8.52],["أبوجا",9.06,7.5]]],
+  SN:["السنغال","mwl","Africa/Dakar",[["داكار",14.69,-17.44]]],
+  ML:["مالي","mwl","Africa/Bamako",[["باماكو",12.61,-7.98]]],
+  TD:["تشاد","mwl","Africa/Ndjamena",[["نجامينا",12.11,15.04]]],
+  KE:["كينيا","mwl","Africa/Nairobi",[["نيروبي",-1.28,36.82],["مومباسا",-4.05,39.66]]],
+  ET:["إثيوبيا","mwl","Africa/Addis_Ababa",[["أديس أبابا",9.02,38.75]]],
+  TZ:["تنزانيا","mwl","Africa/Dar_es_Salaam",[["دار السلام",-6.82,39.27]]],
+  ZA:["جنوب أفريقيا","mwl","Africa/Johannesburg",[["جوهانسبرغ",-26.2,28.04],["كيب تاون",-33.93,18.42],["ديربان",-29.86,31.03]]],
+  BR:["البرازيل","mwl","America/Sao_Paulo",[["ساو باولو",-23.55,-46.64],["ريو دي جانيرو",-22.91,-43.18]]],
+  AR:["الأرجنتين","mwl","America/Argentina/Buenos_Aires",[["بوينس آيرس",-34.61,-58.38]]],
+  MX:["المكسيك","mwl","America/Mexico_City",[["مكسيكو",19.43,-99.13]]]
+};
+/* How each authority works out its times: f/i the sun's angle for Fajr and Isha, im minutes after Maghrib instead (ir in Ramadan),
+   add the minutes its own timetable adds, up rounds so a prayer is never announced early. Checked against the published
+   timetables of the countries in CHECKED (tests/test_places.py); elsewhere the app says to compare with the mosque. */
+const METHODS = {
+  egypt:{n:"الهيئة المصرية العامة للمساحة", f:19.5, i:17.5},
+  makkah:{n:"أم القرى (السعودية)", f:18.5, im:90, ir:120, up:1},
+  mwl:{n:"رابطة العالم الإسلامي", f:18, i:17, up:1},
+  dubai:{n:"الإمارات", f:18.2, i:18.2, up:1, add:{sunrise:-3, dhuhr:2, maghrib:3}},
+  kuwait:{n:"الكويت", f:18, i:17.5, up:1},
+  qatar:{n:"قطر", f:18, im:90, up:1},
+  oman:{n:"عُمان", f:18, i:18, up:1, add:{dhuhr:5, asr:5, maghrib:5}},
+  jordan:{n:"الأردن", f:18, i:18, up:1, add:{sunrise:-6, maghrib:6}},
+  tunisia:{n:"تونس", f:18, i:18, up:1, add:{dhuhr:7, maghrib:2}},
+  algeria:{n:"الجزائر", f:18, i:17, up:1},
+  morocco:{n:"المغرب", f:19, i:17, up:1, add:{sunrise:-3, dhuhr:5, maghrib:5}},
+  turkey:{n:"ديانت (تركيا)", f:18, i:17, up:1, add:{sunrise:-6, dhuhr:4, asr:3, maghrib:6}},
+  moon:{n:"بريطانيا (قريب من جدول لندن)", f:18, i:18, moon:1, up:1, add:{fajr:-4, sunrise:-2, dhuhr:5, maghrib:3, isha:3}},
+  isna:{n:"أمريكا الشمالية (ISNA)", f:15, i:15, up:1},
+  karachi:{n:"جامعة العلوم الإسلامية، كراتشي", f:18, i:18, up:1},
+  asean:{n:"إندونيسيا وسنغافورة", f:20, i:18, up:1},
+  uoif:{n:"فرنسا، زاوية ١٢", f:12, i:12, up:1}
+};
+const CHECKED = ["EG","SA","AE","KW","QA","OM","JO","TN","DZ","MA","TR"];
+/* Moonsighting Committee: minutes between dawn and sunrise (or sunset and dusk) by latitude and season. */
+function moonMinutes(date, lat, k){
+  const y = date.getFullYear(), leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0, len = leap ? 366 : 365;
+  const doy = Math.round((Date.UTC(y, date.getMonth(), date.getDate()) - Date.UTC(y, 0, 0)) / 864e5);
+  let d = lat >= 0 ? doy + 10 : doy - (leap ? 173 : 172); if(d >= len) d -= len; if(d < 0) d += len;
+  const [a, b, c, e] = k.map(x => 75 + x / 55 * Math.abs(lat));
+  return d < 91 ? a + (b-a)/91*d : d < 137 ? b + (c-b)/46*(d-91) : d < 183 ? c + (e-c)/46*(d-137) : d < 229 ? e + (c-e)/46*(d-183) : d < 275 ? c + (b-c)/46*(d-229) : b + (a-b)/91*(d-275);
+}
+let hijriFmt = null;
+function isRamadan(date){ try{ hijriFmt = hijriFmt || new Intl.DateTimeFormat("en-u-ca-islamic-umalqura", {month:"numeric"}); return hijriFmt.format(date).startsWith("9") }catch(e){ return false } }
+function tzMinutes(tz, at){
+  const p = {}; new Intl.DateTimeFormat("en-GB", {timeZone:tz, year:"numeric", month:"numeric", day:"numeric", hour:"numeric", minute:"numeric", hourCycle:"h23"}).formatToParts(at).forEach(x => p[x.type] = +x.value);
+  return Date.UTC(p.year, p.month-1, p.day, p.hour, p.minute) / 6e4 - Math.floor(at / 6e4);
+}
+function kmBetween(a, b, c, d){ const r = Math.PI/180, h = Math.sin((c-a)*r/2)**2 + Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2; return 12742*Math.asin(Math.sqrt(h)) }
+function eachCity(fn){ for(const cc in PLACES){ const p = PLACES[cc]; p[3].forEach((c, i) => fn(cc, i, c, c[3] || p[2])) } }
+function nearestCity(lat, lng){ let best = null; eachCity((cc, i, c, tz) => { const km = kmBetween(lat, lng, c[1], c[2]); if(!best || km < best.km) best = {cc, i, km, tz} }); return best }
+/** Where a new phone probably is: the network's country, else the phone's time zone. null if neither says. */
+function guessPlace(){
+  let tz = "", cc = ""; try{ tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "" }catch(e){}
+  try{ cc = A && A.country ? String(A.country()).toUpperCase() : "" }catch(e){}
+  let hit = null;
+  if(Object.hasOwn(PLACES, cc)){ hit = {cc, i:0}; PLACES[cc][3].some((c, i) => (c[3] || PLACES[cc][2]) === tz && (hit.i = i, true)); return hit }
+  if(!cc && tz) eachCity((c2, i, c, t) => { if(!hit && t === tz) hit = {cc:c2, i} });
+  return hit;
+}
 const COLORS = ["night","green","teal","blue","purple","rose","amber","orange","gray"];
 const COLOR_NAMES = {night:"ليلي",green:"أخضر",teal:"فيروزي",blue:"أزرق",purple:"بنفسجي",rose:"وردي",amber:"عسلي",orange:"برتقالي",gray:"رمادي"};
 const ACCENTS = ["night","green","teal","blue","purple","rose"];
@@ -527,7 +659,7 @@ const LEGACY_STYLE = {prayers:["🕌","green"], dhikr:["📖","teal"], teeth:["�
 
 function defaults(){ return {
   v:5, onboarded:false,
-  settings:{ name:"", theme:{mode:"dark", accent:"night"}, fajr:{sleepHours:7, bedtime:true, challenge:null}, loc:{name:"القاهرة",lat:30.0444,lng:31.2357},
+  settings:{ name:"", theme:{mode:"dark", accent:"night"}, fajr:{sleepHours:7, bedtime:true, challenge:null}, loc:{name:"القاهرة",lat:30.0444,lng:31.2357,cc:"EG",tz:"Africa/Cairo"}, calc:{m:"auto", adj:{}}, cut:3,
     prayerNotify:{fajr:true,dhuhr:true,asr:true,maghrib:true,isha:true},
     alarm:{enabled:false,offset:15,code:null,qr:null,method:"code",photo:null},
     nightly:{enabled:true,time:"22:50"}, brief:{enabled:true,time:"08:00"}, updatesNotify:true, nudges:true, prayerWords:true, adhkar:{am:true, pm:true}, analytics:true, weekStart:6,
@@ -540,6 +672,30 @@ function validSched(s){
   if(s.type === "weekly"){ const t = Math.max(1, Math.min(7, +s.times || 1)); return t >= 7 ? null : {type:"weekly", times:t} }
   return null;
 }
+/** A saved place, made whole: older versions kept only the name and the coordinates. */
+function cleanLoc(l){
+  const lat = +l.lat, lng = +l.lng;
+  if(!(lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180)) return defaults().settings.loc;
+  const out = {name:String(l.name || "موقعي").slice(0, 40), lat, lng};
+  if(Object.hasOwn(PLACES, l.cc) && typeof l.tz === "string"){ out.cc = l.cc; out.tz = l.tz; return out }
+  const n = nearestCity(lat, lng); out.cc = n.cc; out.tz = n.km < 400 ? n.tz : ""; return out;
+}
+function cleanAdj(a){ const out = {}; for(const p of PRAYERS){ const v = Math.round(+(a && a[p])); if(v) out[p] = Math.max(-60, Math.min(60, v)) } return out }
+/** What the times are worked out with: the numbers are saved too, so the alarm (Kotlin) needs no list of its own. */
+function placeCalc(st){
+  const m = st.calc.m === "auto" ? PLACES[st.loc.cc][1] : st.calc.m, {n, ...p} = METHODS[m];
+  const y = new Date().getFullYear(), early = [5, 11].some(k => { const t = calcTimes(new Date(y, k, 21, 12), st.loc.lat, st.loc.lng, p, st.calc.adj).fajr; return t < "03:15" });
+  return {calc:{m:st.calc.m, adj:st.calc.adj, p}, cut:early ? 1 : 3};
+}
+const methodOf = () => { const c = S.settings.calc; return METHODS[c.m === "auto" ? PLACES[S.settings.loc.cc][1] : c.m] };
+/** Call after the place, the method or a correction changes. */
+function applyPlace(){ Object.assign(S.settings, placeCalc(S.settings)); CUT = S.settings.cut; ptCache = {} }
+function setPlace(cc, i){
+  const p = PLACES[cc], c = p[3][i] || p[3][0], old = S.settings.loc.cc;
+  S.settings.loc = {name:c[0], lat:c[1], lng:c[2], cc, tz:c[3] || p[2]};
+  if(cc !== old) S.settings.calc = {m:"auto", adj:{}};
+  applyPlace(); if(ob) ob.placed = true; save(true);
+}
 function normalize(o){
   const d = defaults();
   if(!o || typeof o !== "object") return d;
@@ -547,6 +703,10 @@ function normalize(o){
   o.settings = Object.assign(d.settings, s);
   const fresh = defaults().settings;
   for(const k of ["theme","loc","prayerNotify","alarm","nightly","brief","nag","fajr","adhkar"]) o.settings[k] = Object.assign(fresh[k], s[k] || {});
+  o.settings.loc = cleanLoc(s.loc && typeof s.loc === "object" ? s.loc : fresh.loc);
+  const calc = s.calc && typeof s.calc === "object" ? s.calc : {};
+  o.settings.calc = {m:Object.hasOwn(METHODS, calc.m) ? calc.m : "auto", adj:cleanAdj(calc.adj)};
+  Object.assign(o.settings, placeCalc(o.settings));
   if((o.v || 0) < 5 && o.settings.theme.accent === "green") o.settings.theme.accent = "night";
   if(!COLORS.includes(o.settings.theme.accent)) o.settings.theme.accent = "night";
   o.settings.fajr.sleepHours = Math.max(5, Math.min(9, +o.settings.fajr.sleepHours || 7));
@@ -584,7 +744,7 @@ function normalize(o){
   return o;
 }
 
-let restorePick = null, qrOpen = false, scanFor = "set", webUpd = false;
+let calcOpen = false, restorePick = null, qrOpen = false, scanFor = "set", webUpd = false;
 let S, view = "today", ptCache = {}, status = {}, upd = null, saveFailed = false, recovered = null, confirmDel = null, confirmT = null, showDue = false, saveT = null, toastT = null, sheet = null, installEvt = null;
 let ob = null;           // onboarding answers while the questionnaire is open
 let rp = {period:"week", from:"", to:""}; // reports period
@@ -607,7 +767,8 @@ function load(){
       if(old && (old.days || old.tasks)){ o = defaults(); o.groups = clone(LEGACY); o.onboarded = true; o.days = old.days || {}; o.tasks = old.tasks || {}; S = normalize(o); writeNow(); return }
     }catch(e){}
   }
-  S = normalize(o);
+  S = normalize(o); CUT = S.settings.cut;
+  if(S.onboarded && o && o.settings && !(o.settings.calc && o.settings.calc.p && raw.includes('"calc"'))) save(true);
 }
 function writeNow(){
   const s = JSON.stringify(S); let ok = true;
@@ -638,7 +799,7 @@ function applyTheme(){
 if(mq){ const h = () => { if(S && S.settings.theme.mode === "system") applyTheme() }; if(mq.addEventListener) mq.addEventListener("change", h); else if(mq.addListener) mq.addListener(h) }
 
 /* ---------- time ---------- */
-function fmt12(hm){ if(!hm) return ""; let [h,m] = hm.split(":").map(Number); const ap = h < 12 ? "ص" : "م"; h = h % 12 || 12; return ar(h+":"+pad(m))+" "+ap }
+function fmt12(hm){ if(!hm) return ""; let [h,m] = hm.split(":").map(Number); h %= 24; const ap = h < 12 ? "ص" : "م"; h = h % 12 || 12; return ar(h+":"+pad(m))+" "+ap }
 function hmOf(ms){ const d = new Date(ms); return pad(d.getHours())+":"+pad(d.getMinutes()) }
 function dayWord(ms){
   const a = new Date(ms); a.setHours(0,0,0,0); const b = new Date(); b.setHours(0,0,0,0);
@@ -651,7 +812,9 @@ function fmtDue(t){ return t.dateOnly ? "آخر يوم: "+dayWord(t.due) : fmtWh
 function fmtLeft(ms){ const t = Math.max(0, Math.ceil(ms/60000)); const h = Math.floor(t/60), m = t % 60; return h ? "بعد "+ar(h+":"+pad(m)) : "بعد "+ar(m)+" دقيقة" }
 function shortDate(d){ return d.toLocaleDateString("ar-EG",{day:"numeric",month:"short"}) }
 
-function calcTimes(date, lat, lng){
+/** The day's times as "HH:MM"; one that falls after midnight counts on ("24:10"). The same steps as PrayerTimes.kt. */
+function calcTimes(date, lat, lng, p, adj){
+  p = p || METHODS.egypt; const add = p.add || {}, by = adj || {}, lat0 = lat; lat = Math.max(-65, Math.min(65, lat));
   const d2r = x => x*Math.PI/180, r2d = x => x*180/Math.PI, fix = (a,b) => ((a % b) + b) % b;
   const y0 = date.getFullYear(), m0 = date.getMonth()+1, dd = date.getDate();
   let y = y0, m = m0; if(m <= 2){ y -= 1; m += 12 }
@@ -670,23 +833,33 @@ function calcTimes(date, lat, lng){
     const h = r2d(Math.acos(Math.max(-1, Math.min(1, x))))/15; return ccw ? n - h : n + h };
   const asrT = t => { const decl = sun(jd + t/24)[0]; return angleT(-r2d(Math.atan(1/(1+Math.tan(d2r(Math.abs(lat-decl)))))), t, false) };
   let f=5, sr=6, dh=12, as=13, mg=18, is=18;
-  for(let i=0;i<2;i++){ f=angleT(19.5,f,true); sr=angleT(0.833,sr,true); dh=noon(dh); as=asrT(as); mg=angleT(0.833,mg,false); is=angleT(17.5,is,false) }
-  const conv = (v, down) => { const h = v + tz - lng/15; let mm = down ? Math.floor(h*60) : Math.round(h*60); mm = ((mm % 1440) + 1440) % 1440; return pad(Math.floor(mm/60))+":"+pad(mm % 60) };
-  return {fajr:conv(f,true), sunrise:conv(sr), dhuhr:conv(dh), asr:conv(as), maghrib:conv(mg), isha:conv(is)};
+  for(let i=0;i<2;i++){ f=angleT(p.f,f,true); sr=angleT(0.833,sr,true); dh=noon(dh); as=asrT(as); mg=angleT(0.833,mg,false); is=angleT(p.i || 18,is,false) }
+  // Far north in summer the night never gets that dark: Fajr and Isha take a share of the night instead
+  const night = 24 - (mg - sr);
+  if(p.moon && Math.abs(lat0) >= 55){ f = sr - night/7; is = mg + night/7 }
+  else if(p.moon){ f = Math.max(f, sr - moonMinutes(date, lat0, [28.65, 19.44, 32.74, 48.1])/60); is = Math.min(is, mg + moonMinutes(date, lat0, [25.6, 2.05, -9.21, 6.14])/60) }
+  else { f = Math.max(f, sr - p.f/60*night); is = Math.min(is, mg + (p.i || 18)/60*night) }
+  const base = tz - lng/15, turn = -1440*Math.floor((dh + base)/24);
+  const mins = (v, k, how) => how((v + base)*60) + turn + (add[k] || 0) + (by[k] || 0);
+  const up = p.up ? Math.ceil : Math.round, mgm = mins(mg, "maghrib", up);
+  const out = {fajr:mins(f, "fajr", p.up ? Math.ceil : Math.floor), sunrise:mins(sr, "sunrise", p.up ? Math.floor : Math.round), dhuhr:mins(dh, "dhuhr", up), asr:mins(as, "asr", up), maghrib:mgm,
+    isha: p.im ? mgm - (by.maghrib || 0) + (p.ir && isRamadan(date) ? p.ir : p.im) + (by.isha || 0) : mins(is, "isha", up)};
+  for(const k in out){ const v = Math.max(0, out[k]); out[k] = pad(Math.floor(v/60))+":"+pad(v % 60) }
+  return out;
 }
 function ptimes(d){
   const k = keyOf(d);
   if(ptCache[k]) return ptCache[k];
   let r = null;
   if(A){ try{ r = JSON.parse(A.prayerTimes(k)) }catch(e){} }
-  if(!r || !r.fajr) r = calcTimes(d, S.settings.loc.lat, S.settings.loc.lng);
+  if(!r || !r.fajr) r = calcTimes(d, S.settings.loc.lat, S.settings.loc.lng, S.settings.calc.p, S.settings.calc.adj);
   return ptCache[k] = r;
 }
 function trackedPrayers(){ const s = new Set(); S.groups.filter(g => g.kind === "prayers").forEach(g => g.items.forEach(i => { if(PN[i.id]) s.add(i.id) })); return s }
 function nextPrayer(){
   const tracked = trackedPrayers(); if(!tracked.size) return null;
   const now = new Date();
-  for(let off = 0; off < 2; off++){
+  for(let off = -1; off < 2; off++){      // yesterday's Isha can fall after midnight
     const d = new Date(); d.setDate(d.getDate()+off); d.setHours(12,0,0,0);
     const t = ptimes(d);
     for(const p of PRAYERS){ if(!tracked.has(p)) continue; const [h,m] = t[p].split(":").map(Number); const at = new Date(d); at.setHours(h,m,0,0); if(at > now) return {p, at, hm:t[p]} }
@@ -694,17 +867,30 @@ function nextPrayer(){
   return null;
 }
 
-/** Is the place in Egypt? The box leaves out Gaza, the Negev and the far side of the Gulf of Aqaba. */
-function inEgypt(l){ return l.lat >= 22 && l.lat <= 31.7 && l.lng >= 24.7 && l.lng <= (l.lat > 29.4 ? 34.2 : l.lat < 27 ? 36.9 : 34.9) }
-/** The place is in Egypt but the phone isn't on Egypt's time: the alarm may ring at the wrong hour. */
+/** The phone isn't on the time of the place the prayers are worked out for: the alarm may ring at the wrong hour. */
 function clockOff(at){
-  try{ return inEgypt(S.settings.loc) && new Intl.DateTimeFormat("en-GB", {timeZone:"Africa/Cairo", hour:"2-digit", minute:"2-digit", hourCycle:"h23"}).format(at) !== hmOf(+at) }
-  catch(e){ return false }
+  const l = S.settings.loc, phone = -at.getTimezoneOffset();
+  if(l.cc === "MA" && (phone === 0 || phone === 60)) return false;      // Morocco left UTC+1 in September 2026; many phones don't know yet
+  try{
+    if(l.name !== MY_PLACE) return !!l.tz && tzMinutes(l.tz, at) !== phone;
+    const near = new Set(); eachCity((cc, i, c, tz) => { if(kmBetween(l.lat, l.lng, c[1], c[2]) < 400) near.add(tz) });   // near a border either side's time is fine
+    return near.size > 0 && ![...near].some(tz => tzMinutes(tz, at) === phone);
+  }catch(e){ return false }
 }
-/** The Egyptian cities' times follow the phone's own clock; say so when that clock isn't Egypt's. */
+const MY_PLACE = "موقعي";
+const countryName = () => PLACES[S.settings.loc.cc][0];
+/** The times follow the phone's own clock; say so when that clock isn't the place's. */
 function clockNote(at){
-  const n = S.settings.loc.name;
-  return clockOff(at) && CITIES.some(c => c[0] === n) ? "فجر "+n+"، بساعة موبايلك" : "بتوقيت "+n;
+  const n = S.settings.loc.name === MY_PLACE ? "مكانك" : S.settings.loc.name;
+  return clockOff(at) ? "فجر "+n+"، بساعة موبايلك" : "بتوقيت "+n;
+}
+/** Country, city, or the phone's own location. Used in the first run and in the settings. */
+function placeHTML(chosen){
+  const l = S.settings.loc, cc = chosen ? l.cc : "";
+  return `<div class="field place"><label for="place-cc">البلد</label><select id="place-cc" class="inp" data-input="place-cc">${cc ? "" : `<option value="" selected>اختار البلد</option>`}${Object.entries(PLACES).map(([k, p]) => `<option value="${k}"${k === cc ? " selected" : ""}>${p[0]}</option>`).join("")}</select></div>
+    ${cc ? `<div class="chips" role="group" aria-label="المدينة">${PLACES[cc][3].map((c, i) => `<button class="chip${l.name === c[0] ? " on" : ""}" data-act="city" data-cc="${cc}" data-i="${i}" aria-pressed="${l.name === c[0]}">${c[0]}</button>`).join("")}</div>` : ""}
+    <button class="btn ghost wide" data-act="loc-me">${chosen && l.name === MY_PLACE ? "✓ على موقعي الحالي" : "استخدم موقعي الحالي"}</button>
+    <p class="hint">مدينتك مش هنا؟ استخدم موقعك، أو اختار أقرب مدينة ليك.</p>`;
 }
 /* The Fajr alarm is on only once there is something to stop it with: a code, or the sink's photo. The same rule as AlarmRule.kt. */
 function alarmReady(){ const al = S.settings.alarm; return !!(al.code || (al.method === "photo" && al.photo)) }
@@ -873,7 +1059,7 @@ const PICKS = [
   ["teeth", "🪥", "غسيل السنان", o => o.goals.teeth, (o, x) => { o.goals.teeth = x }],
   ["home", "🏠", "البيت والأسرة", o => o.areas.home, (o, x) => { o.areas.home = x }]
 ];
-function newOb(mode){ const o = obAnswers(mode); if(mode === "first"){ o.goals = {}; o.fajrAlarm = null; o.faith.am = o.faith.pm = false } return o }
+function newOb(mode){ const o = obAnswers(mode); if(mode === "first"){ const g = guessPlace(); o.place = !g || g.cc !== "EG"; o.placed = !!g; if(g && g.cc !== S.settings.loc.cc) setPlace(g.cc, g.i); o.goals = {}; o.fajrAlarm = null; o.faith.am = o.faith.pm = false } return o }
 function obAnswers(mode){ return {mode, step:0, name:S.settings.name || "", fajr:"some", fajrAlarm:true, sleep:S.settings.fajr.sleepHours || 7, areas:{}, areaText:{}, areaDays:{work:[0,1,2,3,4], study:[0,1,2,3,4]}, otherName:"", extra:"", prayers:true, faith:{quran:true, am:true, pm:true}, train:0, supps:{}, goals:{water:true, sleep:true}, needPerms:!!A && !(status.notifications && status.exact && status.fullScreen && status.battery)} }
 function obGroups(o){
   const out = [];
@@ -917,7 +1103,7 @@ function obSky(p){
 }
 const OB_ICON = `<svg class="obicon" viewBox="17 17 74 74" aria-hidden="true"><defs><linearGradient id="obsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1F1A52"/><stop offset=".55" stop-color="#5A3F8C"/><stop offset="1" stop-color="#F29A7B"/></linearGradient></defs><rect x="-10" y="-10" width="128" height="128" fill="#0E1330"/><path d="M38,80 V50 C38,38.5 45.5,30.5 54,25 C62.5,30.5 70,38.5 70,50 V80 Z" fill="url(#obsky)"/><path d="M39,80 A15,15 0 0,1 69,80 Z" fill="#FFB38A" opacity=".3"/><path d="M43,80 A11,11 0 0,1 65,80 Z" fill="#FFB38A"/><path d="M54,38.5 L55.2,41.8 L58.5,43 L55.2,44.2 L54,47.5 L52.8,44.2 L49.5,43 L52.8,41.8 Z" fill="#FFE3C4"/><path d="M38,80 V50 C38,38.5 45.5,30.5 54,25 C62.5,30.5 70,38.5 70,50 V80 Z" fill="none" stroke="#FFD2A8" stroke-width="3" stroke-linejoin="round"/><path d="M34,80 H74" stroke="#FFD2A8" stroke-width="3.5" stroke-linecap="round"/></svg>`;
 function obSteps(o){
-  if(o.mode === "first") return ["start"].concat(A ? ["alarm"] : [], ["pick"], A && o.fajrAlarm ? ["code"].concat(alarmReady() ? ["test"] : [], o.needPerms ? ["perms"] : []) : [], ["ready"]);   // Fajr first; its setup after the list
+  if(o.mode === "first") return ["start"].concat(o.place ? ["place"] : [], A ? ["alarm"] : [], ["pick"], A && o.fajrAlarm ? ["code"].concat(alarmReady() ? ["test"] : [], o.needPerms ? ["perms"] : []) : [], ["ready"]);   // Fajr first; its setup after the list
   const alarm = A && o.fajrAlarm ? ["how", "code"].concat(alarmReady() ? ["test"] : [], o.needPerms ? ["perms"] : []) : [];
   const areas = Object.keys(AREAS).filter(x => o.areas[x]).map(x => "area:" + x);
   return ["welcome", "name", "fajr", "sleep", "bedtime"].concat(A ? ["alarm"] : [], alarm, ["life"], areas, ["prayers", "train", "supps", "goals", "review"]);
@@ -941,12 +1127,15 @@ function obHTML(){
       <input id="ob-name" class="inp big" data-input="ob-name" value="${esc(o.name)}" placeholder="اسمك (اختياري)" maxlength="30" autocomplete="off" aria-label="اسمك"></div>`;
     nav = `<button class="btn wide" data-act="ob-next">يلا</button><button class="btn link" data-act="ob-empty">ابدأ بصفحة فاضية</button>`
       + (GC ? hint("بياناتك بتفضل على جهازك. التطبيق بيعدّ بس عدد المستخدمين من غير أي معلومة عنك، وتقدر تقفل ده من الإعدادات.") : "");
+  } else if(k === "place"){
+    body = head("", "انت فين؟") + hint("عشان نحسب الفجر وباقي الصلوات على بلدك.") + placeHTML(o.placed);
+    if(!o.placed) nav = `<button class="btn wide" disabled>التالي</button>`;
   } else if(k === "pick"){
     body = head("", "عاوز تتابع إيه؟") + hint("اختار اللي يهمك دلوقتي بس. الباقي تضيفه وقت ما تحب.")
       + `<div class="opts picks">${PICKS.map(([x, e, l, get]) => opt("ob-pick", x, get(o), e, l)).join("")}</div>`;
   } else if(k === "alarm" && o.mode === "first"){
     const nf = nextFajr();
-    body = head("نبدأ بالأهم: الفجر", "منبه مش بيسكت غير لما تقوم") + `<div class="obdawn"><span>الفجر الجاي</span><b>${fmt12(nf.hm)}</b><small>${esc(clockNote(new Date()))}</small></div>
+    body = head("نبدأ بالأهم: الفجر", "منبه مش بيسكت غير لما تقوم") + `<div class="obdawn"><span>الفجر الجاي</span><b>${fmt12(nf.hm)}</b><small>${esc(clockNote(new Date()))}</small>${o.place ? "" : `<button class="btn link" data-act="ob-place">غيّر المكان</button>`}</div>
       <ol class="how steps">
         <li><span aria-hidden="true">${ICON.alarm}</span><div><strong>بيرن قبل الفجر، ومفيهوش snooze</strong></div></li>
         <li><span aria-hidden="true">${ICON.bath}</span><div><strong>بيسكت لما تقوم تمسح كود في الحمام</strong><p>زي باركود معجون السنان.</p></div></li></ol>
@@ -1243,7 +1432,7 @@ function todayHTML(){
   const greet = (h >= 4 && h < 12 ? "صباح الخير" : "مساء الخير") + (name ? " يا "+esc(name) : "");
 
   let banners = "";
-  if(A && clockOff(new Date())) banners += `<div class="banner clock"><span>ساعة موبايلك مش على توقيت مصر، فالمنبه ممكن يرن في معاد غلط</span><button class="btn sm" data-act="clock-fix">ظبّطها</button><button class="btn sm ghost" data-act="loc-me">أنا مسافر</button></div>`;
+  if(A && clockOff(new Date())) banners += `<div class="banner clock"><span>${S.settings.loc.name === MY_PLACE ? "ساعة موبايلك مش على توقيت مكانك" : "ساعة موبايلك مش على توقيت "+countryName()}، فالمنبه ممكن يرن في معاد غلط</span><button class="btn sm" data-act="clock-fix">ظبّطها</button><button class="btn sm ghost" data-act="place-go">أنا في بلد تانية</button></div>`;
   const issue = permIssue();
   if(issue && !(issue === NO_CODE && fajrTracked())) banners += `<div class="banner"><span>${issue}</span><button class="btn sm" data-act="fix">صلّحها</button></div>`;
   if(!A){
@@ -1630,8 +1819,14 @@ function settingsHTML(){
     <h3>الأسبوع بيبدأ يوم</h3><div class="seg" role="group" aria-label="بداية الأسبوع">${ws}</div></section>
 
   <section class="card" id="sec-prayer"><h2>مواقيت الصلاة</h2>
-    ${prayersOn ? `<p class="hint">محسوبة على: <strong>${esc(s.loc.name)}</strong> (الهيئة المصرية العامة للمساحة)</p>
-    <div class="chips">${CITIES.map(c => `<button class="chip${s.loc.name === c[0] ? " on" : ""}" data-act="city" data-name="${c[0]}" data-lat="${c[1]}" data-lng="${c[2]}">${c[0]}</button>`).join("")}<button class="chip${s.loc.name === "موقعي" ? " on" : ""}" data-act="loc-me">موقعي الحالي</button></div>
+    ${prayersOn ? `<p class="hint">محسوبة على: <strong>${esc(s.loc.name)}، ${countryName()}</strong>. طريقة الحساب: ${methodOf().n}.</p>
+    ${CHECKED.includes(s.loc.cc) && s.calc.m === "auto" ? "" : `<p class="hint warn">قارنها بمواقيت مسجدك أول مرة. لو فيه فرق ثابت، غيّر طريقة الحساب أو عدّل الدقايق من تحت.</p>`}
+    ${placeHTML(true)}
+    <details class="calc"${calcOpen ? " open" : ""}><summary>طريقة الحساب وتعديل الدقايق</summary>
+      <div class="field"><label for="calc-m">طريقة الحساب</label><select id="calc-m" class="inp" data-input="calc-m"><option value="auto"${s.calc.m === "auto" ? " selected" : ""}>تلقائي حسب البلد</option>${Object.entries(METHODS).map(([k, m]) => `<option value="${k}"${s.calc.m === k ? " selected" : ""}>${m.n}</option>`).join("")}</select></div>
+      <p class="hint">لو مسجدك بيأذّن بدري أو متأخر عن هنا كام دقيقة، ظبّطها. المنبه بيتحرك معاها.</p>
+      ${PRAYERS.map(p => { const v = s.calc.adj[p] || 0, t = ptimes(new Date(new Date().setHours(12,0,0,0)))[p]; return `<div class="row"><span>${PN[p]} <small class="hint">${fmt12(t)}</small></span><div class="stepper"><button class="iconbtn sm" data-act="adj-step" data-p="${p}" data-v="-1" aria-label="${PN[p]} أبدر دقيقة">−</button><strong>${v ? (v > 0 ? "+" : "−")+ar(Math.abs(v)) : ar(0)} د</strong><button class="iconbtn sm" data-act="adj-step" data-p="${p}" data-v="1" aria-label="${PN[p]} بعد دقيقة">+</button></div></div>` }).join("")}
+      ${Object.keys(s.calc.adj).length ? `<button class="btn link" data-act="adj-clear">رجّعها زي الأول</button>` : ""}</details>
     ${A ? `<h3>إشعار عند الأذان</h3><div class="chips">${PRAYERS.filter(p => trackedPrayers().has(p)).map(p => `<button class="chip${s.prayerNotify[p] ? " on" : ""}" data-act="pn" data-p="${p}" aria-pressed="${!!s.prayerNotify[p]}">${PN[p]}</button>`).join("")}</div><p class="hint">الإشعار فيه زرار «صليت ✓» يعلّم عليها من غير ما تفتح التطبيق.</p>` : ""}
     <div class="row"><span>آية أو حديث بعد كل صلاة</span>${sw("prayer-words", s.prayerWords, "آية أو حديث بعد كل صلاة")}</div>`
     : `<p class="hint">مش ظاهرة لأن مفيش قسم صلوات في مساحتك.</p><button class="btn ghost wide" data-act="add-pack" data-k="prayers">ضيف قسم الصلوات</button>`}</section>
@@ -2013,12 +2208,16 @@ function onClick(e){
     case "nag-enabled": S.settings.nag.enabled = !S.settings.nag.enabled; save(true); render(); break;
     case "nag-every": S.settings.nag.every = +v; save(true); render(); break;
     case "nag-max": S.settings.nag.max = +v; save(true); render(); break;
-    case "city": S.settings.loc = {name:b.dataset.name, lat:+b.dataset.lat, lng:+b.dataset.lng}; ptCache = {}; save(true); render(); toast("المواقيت على "+b.dataset.name); break;
+    case "city": if(Object.hasOwn(PLACES, b.dataset.cc)){ setPlace(b.dataset.cc, +b.dataset.i); render(); toast("المواقيت على "+S.settings.loc.name) } break;
     case "loc-me":
       if(A){ A.requestLocation(); toast("بجيب موقعك…") }
       else if(navigator.geolocation){ toast("بجيب موقعك…"); navigator.geolocation.getCurrentPosition(pos => window.onNativeLocation({lat:pos.coords.latitude, lng:pos.coords.longitude}), () => window.onNativeLocation(null), {timeout:15000}) }
       else toast("المتصفح ده مش بيدي الموقع");
       break;
+    case "place-go": go("settings", "sec-prayer"); break;
+    case "ob-place": ob.place = true; ob.step = 1; render(); window.scrollTo(0,0); break;
+    case "adj-step": { const c = S.settings.calc, p = b.dataset.p; c.adj = cleanAdj(Object.assign({}, c.adj, {[p]:(c.adj[p] || 0) + (+v)})); applyPlace(); save(true); render(); break }
+    case "adj-clear": S.settings.calc.adj = {}; applyPlace(); save(true); render(); toast("رجعت المواقيت زي ما هي"); break;
     case "praise-close": $("#praise").hidden = true; break;
     case "prayer-words": S.settings.prayerWords = !S.settings.prayerWords; save(true); render(); break;
     case "nudges": S.settings.nudges = !S.settings.nudges; save(true); render(); break;
@@ -2093,12 +2292,15 @@ function onChange(e){
     it.time = el.value || null; if(!it.time) delete it.ring; save(true);
     if(sheet && sheet.i === it.id) render();
     if(A) toast(el.value ? (it.ring ? "«"+(it.label || "البند")+"» هيرن الساعة " : "هفكّرك بـ«"+(it.label || "البند")+"» الساعة ")+fmt12(el.value) : "اتشال التذكير");
+  } else if(k === "place-cc"){ if(Object.hasOwn(PLACES, el.value)){ setPlace(el.value, 0); render(); toast("المواقيت على "+S.settings.loc.name) }
+  } else if(k === "calc-m"){ S.settings.calc.m = Object.hasOwn(METHODS, el.value) ? el.value : "auto"; applyPlace(); save(true); render();
   } else if(k === "alarm-offset"){ S.settings.alarm.offset = +el.value; save(true); render() }
   else if(k === "brief-time"){ if(el.value){ S.settings.brief.time = el.value; save(true); toast("الملخص الساعة "+fmt12(el.value)) } }
   else if(k === "nightly-time"){ if(el.value){ S.settings.nightly.time = el.value; save(true); toast("هفكّرك الساعة "+fmt12(el.value)) } }
   else if(k === "rp-from" || k === "rp-to"){ rp.from = ($("#rp-from") || {}).value || ""; rp.to = ($("#rp-to") || {}).value || ""; render() }
 }
 app.addEventListener("change", onChange);
+app.addEventListener("toggle", e => { if(e.target.matches && e.target.matches("details.calc")) calcOpen = e.target.open }, true);
 sheetRoot.addEventListener("change", onChange);
 
 app.addEventListener("submit", e => {
@@ -2157,8 +2359,10 @@ window.onNativeScan = code => {
 };
 window.onNativeLocation = loc => {
   if(!loc){ toast("مقدرتش أجيب موقعك. شغّل الـ Location وجرب تاني"); return }
-  S.settings.loc = {name:"موقعي", lat:+(+loc.lat).toFixed(4), lng:+(+loc.lng).toFixed(4)};
-  ptCache = {}; save(true); render(); toast("المواقيت اتظبطت على موقعك");
+  const old = S.settings.loc.cc;
+  S.settings.loc = cleanLoc({name:MY_PLACE, lat:+(+loc.lat).toFixed(4), lng:+(+loc.lng).toFixed(4)});
+  if(S.settings.loc.cc !== old) S.settings.calc = {m:"auto", adj:{}};
+  applyPlace(); if(ob) ob.placed = true; save(true); render(); toast("المواقيت اتظبطت على موقعك");
 };
 
 setInterval(() => {
@@ -2178,9 +2382,9 @@ if(!A && "serviceWorker" in navigator && location.protocol === "https:"){
   navigator.serviceWorker.register("sw.js").then(r => r.update()).catch(() => {});
 }
 $("#praise").addEventListener("click", () => { $("#praise").hidden = true });
-load(); applyTheme(); whatsNewCheck(); openFromNotification(); render(); checkUpdate(false); track(); reportCrash();
+load(); today = logicalToday(); sel = new Date(today); applyTheme(); whatsNewCheck(); openFromNotification(); render(); checkUpdate(false); track(); reportCrash();
 if(recovered) toast("رجّعت بياناتك من نسخة "+fmtSnap(recovered));
-window.__yawmi = {calcTimes, normalize, defaults, computeReport, qrImage, WORDS, ADHKAR, checkUpdate, get S(){ return S }};
+window.__yawmi = {calcTimes, PLACES, METHODS, CHECKED, normalize, defaults, computeReport, qrImage, WORDS, ADHKAR, checkUpdate, get S(){ return S }};
 })();
 </script>
 </body>

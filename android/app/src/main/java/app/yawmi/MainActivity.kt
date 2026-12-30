@@ -252,6 +252,15 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun lastCrash(): String = Crash.take(ctx)
 
+        /** The country of the mobile network (or the SIM), like "EG"; "" without one. Needs no permission. */
+        @JavascriptInterface
+        fun country(): String = try {
+            val tm = getSystemService(android.telephony.TelephonyManager::class.java)
+            tm.networkCountryIso.ifBlank { tm.simCountryIso }.uppercase(Locale.US)
+        } catch (e: Exception) {
+            ""
+        }
+
         @JavascriptInterface
         fun prayerTimes(date: String): String {
             val d = try {
@@ -259,9 +268,8 @@ class MainActivity : AppCompatActivity() {
             } catch (e: Exception) {
                 LocalDate.now()
             }
-            val (lat, lng) = Scheduler.location(Store.settings(ctx))
             val o = JSONObject()
-            PrayerTimes.compute(d, lat, lng, ZoneId.systemDefault()).forEach { (k, v) ->
+            Scheduler.times(Store.settings(ctx), d, ZoneId.systemDefault()).forEach { (k, v) ->
                 o.put(k, String.format(Locale.US, "%02d:%02d", v / 60, v % 60))
             }
             return o.toString()

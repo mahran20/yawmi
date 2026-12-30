@@ -13,13 +13,14 @@ clock() { sh cmd alarm set-time "$(( $(TZ=Africa/Cairo date -d "$1" +%s) * 1000 
 zone() { sh cmd alarm set-timezone "$1" >/dev/null; sleep 6; }
 data() { # $1: the alarm's settings
   sh am force-stop $P
-  echo "{\"v\":5,\"onboarded\":true,\"settings\":{\"alarm\":$1,\"loc\":{\"name\":\"القاهرة\",\"lat\":30.0444,\"lng\":31.2357}},\"groups\":[],\"days\":{},\"tasks\":{},\"meta\":{}}" > /tmp/data.json
+  echo "{\"v\":5,\"onboarded\":true,\"settings\":{\"alarm\":$1,\"loc\":${LOC:-$CAIRO}},\"groups\":[],\"days\":{},\"tasks\":{},\"meta\":{}}" > /tmp/data.json
   adb push /tmp/data.json /data/local/tmp/data.json >/dev/null
   sh "rm -f $D/data.json.bak; cp /data/local/tmp/data.json $D/data.json; chown \$(stat -c %u:%g $D) $D/data.json; restorecon $D/data.json; rm -f /data/data/$P/shared_prefs/sched.xml"
   sh am start -W -n $P/app.yawmi.MainActivity >/dev/null; sleep 12
   sh input keyevent KEYCODE_HOME; sleep 5
 }
 at() { [ -n "$1" ] && TZ=$2 date -d "@$1" '+%F %H:%M' || echo none; }
+CAIRO='{"name":"القاهرة","lat":30.0444,"lng":31.2357}'
 CODE='{"enabled":true,"offset":15,"code":"6221024240102","method":"code"}'
 NONE='{"enabled":true,"offset":15,"code":null,"method":"code"}'
 sh settings put global auto_time 0; sh settings put global auto_time_zone 0
@@ -48,5 +49,9 @@ check "rings" "$(ringing)" yes
 check "at" "$(sh TZ=Africa/Cairo date +%H:%M)" 05:03
 adb exec-out screencap -p > alarm.png
 check "next one is tomorrow" "$(at "$(next)" Africa/Cairo | cut -d' ' -f1)" "2027-01-01"
+# another country: the numbers the page saves are the ones the alarm uses (Riyadh, Umm al-Qura, Fajr 5:14)
+clock '2026-12-30 20:00'; zone Asia/Riyadh
+LOC='{"name":"الرياض","lat":24.69,"lng":46.72,"cc":"SA","tz":"Asia/Riyadh"},"calc":{"m":"auto","adj":{},"p":{"f":18.5,"im":90,"ir":120,"up":1}}' data "$CODE"
+check "Riyadh" "$(at "$(next)" Asia/Riyadh)" "2026-12-31 04:59"
 adb logcat -b crash -d | grep "$P" && FAILED=1
 exit $FAILED
