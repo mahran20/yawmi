@@ -31,6 +31,10 @@ clock '2026-12-31 05:02:30'; sleep 40
 check "on, no code: silent at the time" "$(ringing)" no
 
 clock '2026-12-30 23:00'; data "$CODE"
+echo "exact alarms before the user allows them (Android 14 starts with no): $(sh cmd appops get $P SCHEDULE_EXACT_ALARM)"
+sh dumpsys alarm | grep -A4 "app.yawmi.FAJR" | head -12
+sh pm grant $P android.permission.POST_NOTIFICATIONS; sh cmd appops set $P SCHEDULE_EXACT_ALARM allow; sleep 2
+data "$CODE"          # opened again after allowing it, as from the settings screen
 check "with a code, Cairo time" "$(at "$(next)" Africa/Cairo)" "2026-12-31 05:03"
 zone UTC
 check "phone on UTC: the same moment, shown as 3:03" "$(at "$(next)" UTC)" "2026-12-31 03:03"
@@ -40,6 +44,7 @@ clock '2026-12-31 05:01:30'
 check "not before its time" "$(ringing)" no
 for _ in $(seq 12); do sleep 10; [ "$(ringing)" = yes ] && break; done
 check "rings" "$(ringing)" yes
+[ "$(ringing)" = yes ] || { sh dumpsys alarm | grep -B2 -A6 "app.yawmi.FAJR" | head -30; adb logcat -d | grep -iE "yawmi|AlarmManager" | tail -30; }
 check "at" "$(sh TZ=Africa/Cairo date +%H:%M)" 05:03
 adb exec-out screencap -p > alarm.png
 check "next one is tomorrow" "$(at "$(next)" Africa/Cairo | cut -d' ' -f1)" "2027-01-01"
