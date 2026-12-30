@@ -318,6 +318,12 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        /** The phone's date and time screen, to turn on automatic time and time zone. */
+        @JavascriptInterface
+        fun openDateSettings() {
+            open(Intent(Settings.ACTION_DATE_SETTINGS))
+        }
+
         @SuppressLint("BatteryLife")
         @JavascriptInterface
         fun requestBattery() {

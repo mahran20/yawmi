@@ -21,9 +21,10 @@ FAKE_ANDROID = """
     save: json => { window.__calls.push("save"); if(get("saveOk", "1") !== "1") return false; JSON.parse(json); ss.setItem("disk", json); return true },
     snapshots: () => JSON.stringify(Object.keys(snaps()).sort().reverse()),
     restore: d => { const s = snaps()[d]; if(!s) return false; ss.setItem("disk", s); return true },
+    openDateSettings: () => window.__calls.push("dateSettings"),
     startAt: () => { const w = get("startAt", ""); ss.removeItem("startAt"); return w },
     lastCrash: () => { const c = get("crash", ""); ss.removeItem("crash"); return c },
-    status: () => JSON.stringify({notifications:true, exact:true, fullScreen:true, battery:true, camera:true, version:"test", versionCode:7, selfUpdate:get("selfUpdate", "1") === "1"}),
+    status: () => JSON.stringify({notifications:true, exact:true, fullScreen:true, battery:true, camera:true, nextAlarm:+get("nextAlarm", "0"), version:"test", versionCode:7, selfUpdate:get("selfUpdate", "1") === "1"}),
     prayerTimes: () => "",
     shareImage: d => window.__calls.push("shareImage:"+d.slice(0, 22)), printImage: d => window.__calls.push("printImage:"+d.slice(0, 22)),
     scanCode: () => window.__calls.push("scan"), photoSetup: () => window.__calls.push("photoSetup"), testAlarm: () => window.__calls.push("testAlarm"),
@@ -45,8 +46,8 @@ def browser():
 class App:
     """One app session: a page plus the errors and analytics pings it produced."""
 
-    def __init__(self, browser, android=False, scheme="light", width=360, preset=None):
-        self.ctx = browser.new_context(viewport={"width": width, "height": 740}, timezone_id="Africa/Cairo",
+    def __init__(self, browser, android=False, scheme="light", width=360, preset=None, tz="Africa/Cairo"):
+        self.ctx = browser.new_context(viewport={"width": width, "height": 740}, timezone_id=tz,
                                        locale="ar-EG", color_scheme=scheme)
         self.errors, self.pings, self.requests = [], [], []
         if preset:
@@ -142,7 +143,7 @@ class App:
         self.click("[data-act=ob-next]")  # bedtime
         if p.is_visible("[data-act=ob-alarm]"):  # the alarm steps, in the Android app only
             self.pick("[data-act=ob-alarm][data-v='1']")
-            for _ in range(3):  # how it works, the code, the test
+            while self.ob_step() != "life":  # how it works, then the code (and the test, once there is one)
                 self.click("[data-act=ob-next]")
         self.click("[data-act=ob-area][data-v=work]"); self.click("[data-act=ob-next]")
         self.click("[data-act=ob-next]")  # the work area

@@ -168,7 +168,7 @@ details ul{margin-top:6px}
 .how{list-style:none;margin:0;padding:0;display:grid;gap:12px}
 .how li{display:flex;gap:12px;align-items:flex-start}.how li>span{font-size:1.5rem;line-height:1.2}
 .how p{margin:2px 0 0;color:var(--muted)}
-.code-ok{color:var(--h-green);font-weight:600;margin:4px 0 10px}.code-warn{color:var(--h-amber);font-weight:600;margin:4px 0 10px}
+.fnote{font-weight:600}.banner.clock{flex-wrap:wrap}.banner.clock span{flex:1 1 100%}.code-ok{color:var(--h-green);font-weight:600;margin:4px 0 10px}.code-warn{color:var(--h-amber);font-weight:600;margin:4px 0 10px}
 .qrbox{background:#fff;border-radius:14px;padding:10px;margin:12px auto;max-width:240px}.qrbox svg{display:block;width:100%;height:auto}
 .opt.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:600}
 .dots{display:flex;gap:6px;justify-content:center}
@@ -704,15 +704,23 @@ function nextPrayer(){
   return null;
 }
 
+/** Is the place in Egypt? The box leaves out Gaza, the Negev and the far side of the Gulf of Aqaba. */
+function inEgypt(l){ return l.lat >= 22 && l.lat <= 31.7 && l.lng >= 24.7 && l.lng <= (l.lat > 29.4 ? 34.2 : l.lat < 27 ? 36.9 : 34.9) }
+/** The place is in Egypt but the phone isn't on Egypt's time: the alarm may ring at the wrong hour. */
+function clockOff(at){
+  try{ return inEgypt(S.settings.loc) && new Intl.DateTimeFormat("en-GB", {timeZone:"Africa/Cairo", hour:"2-digit", minute:"2-digit", hourCycle:"h23"}).format(at) !== hmOf(+at) }
+  catch(e){ return false }
+}
 /** The Egyptian cities' times follow the phone's own clock; say so when that clock isn't Egypt's. */
 function clockNote(at){
   const n = S.settings.loc.name;
-  try{
-    const p = new Intl.DateTimeFormat("en-GB", {timeZone:"Africa/Cairo", hour:"2-digit", minute:"2-digit", hourCycle:"h23"}).format(at);
-    if(CITIES.some(c => c[0] === n) && p !== hmOf(+at)) return "فجر "+n+"، بساعة موبايلك";
-  }catch(e){}
-  return "بتوقيت "+n;
+  return clockOff(at) && CITIES.some(c => c[0] === n) ? "فجر "+n+"، بساعة موبايلك" : "بتوقيت "+n;
 }
+/* The Fajr alarm is on only once there is something to stop it with: a code, or the sink's photo. The same rule as AlarmRule.kt. */
+function alarmReady(){ const al = S.settings.alarm; return !!(al.code || (al.method === "photo" && al.photo)) }
+function alarmArmed(){ return S.settings.alarm.enabled && alarmReady() }
+/** Turned on but with no code. Right after an update it still rings for two days (status.nextAlarm says so). */
+function noCodeText(){ return status.nextAlarm ? "المنبه هيقف قريب. سجّل كود عشان يفضل شغال" : "المنبه لسه مش شغال، محتاج كود" }
 
 /* ---------- schedules ---------- */
 function schedOf(g, i){ return (i && i.sched) || g.sched || null }
@@ -749,7 +757,7 @@ function nextFajr(){
 }
 function bedtimeFor(nf){
   const al = S.settings.alarm;
-  const wake = new Date(nf.at.getTime() - (A && al.enabled ? al.offset : 10) * 60000);
+  const wake = new Date(nf.at.getTime() - (A && alarmArmed() ? al.offset : 10) * 60000);
   return new Date(wake.getTime() - S.settings.fajr.sleepHours * 3600e3);
 }
 function challengeInfo(){
@@ -774,7 +782,8 @@ function fajrLineHTML(){
   let n = 0; const dots = [];
   for(let i = 6; i >= 0; i--){ const x = new Date(cal); x.setDate(x.getDate()-i); const f = fajrState(keyOf(x)); if(f) n++; dots.push(`<i class="${f === "late" ? "late" : f ? "ok" : ""}"></i>`) }
   const invite = A && !al.enabled && n < 3;      // someone new: the alarm is what this card is for
-  const noCode = A && al.enabled && !al.code && !(al.method === "photo" && al.photo);
+  const noCode = A && al.enabled && !alarmReady();
+  if(noCode) sub.unshift(noCodeText());
   const end = invite ? `<button class="fbtn" data-act="fajr-alarm-on">شغّل المنبه</button>`
     : noCode ? `<button class="fbtn" data-act="go-code">سجّل الكود</button>`
     : !st ? `<button class="fbtn" data-act="fajr-open" data-k="${ck}">صليته</button>`
@@ -806,13 +815,13 @@ function fajrHeroHTML(){
   const btns = [];
   if(now >= todayFajr && !st) btns.push(`<button class="fbtn" data-act="fajr-open" data-k="${ck}">صليت الفجر</button>`);
   if(A && !al.enabled) btns.push(`<button class="fbtn${btns.length ? " ghost" : ""}" data-act="fajr-alarm-on">شغّل منبه الفجر</button>`);
-  else if(A && !al.code && !(al.method === "photo" && al.photo)) btns.push(`<button class="fbtn${btns.length ? " ghost" : ""}" data-act="go-code">سجّل كود المنبه</button>`);
+  else if(A && !alarmReady()) btns.push(`<button class="fbtn${btns.length ? " ghost" : ""}" data-act="go-code">سجّل كود المنبه</button>`);
   if(!ch) btns.push(`<button class="fbtn ghost" data-act="chal-start">ابدأ تحدّي ٤٠ يوم فجر</button>`);
   const chal = ch ? (ch.done ? `<div class="fchal"><span>خلصت تحدّي الـ٤٠ يوم: صليت <b>${ar(ch.prayed)}</b> من ٤٠ 🌅</span><button class="fbtn ghost" data-act="chal-start">ابدأ تحدّي جديد</button></div>` : `<div class="fchal"><span>تحدّي ٤٠ يوم: اليوم ${ar(ch.day)} · صليت ${ar(ch.prayed)}</span><div class="bar"><span style="width:${Math.round(ch.prayed/40*100)}%"></span></div></div>`) : "";
   const np = nextPrayer();
   const npLine = !fajrIsNear() ? `<button class="fbtn ghost" data-act="fajr-more">صغّر الكارت</button>` : np && np.p !== "fajr" ? `<div class="nextp">الصلاة الجاية: ${PN[np.p]} ${fmt12(np.hm)} · ${fmtLeft(np.at - Date.now())}</div>` : "";
   return `<section class="fajr" aria-label="الفجر"><div class="r1"><div><span class="lbl">${TAGLINE}</span><span class="big">الفجر ${fmt12(nf.hm)}</span></div><span class="left">${fmtLeft(nf.at - now)}</span></div>
-    <div>${line}</div>
+    <div>${line}</div>${A && al.enabled && !alarmReady() ? `<div class="fnote">${noCodeText()}</div>` : ""}
     <div class="fstrip"><div class="fdots" role="img" aria-label="الفجر آخر ١٤ يوم: ${ar(prayed14)} من ١٤">${dots.join("")}</div><div class="cap" aria-hidden="true"><span>آخر ١٤ يوم</span><span>${ar(prayed14)} من ١٤</span></div></div>
     <div class="fmeta">${meta.map(m => `<span>${m}</span>`).join("")}<span>نام قبل <b>${fmt12(hmOf(bt))}</b> عشان تنام ${ar(S.settings.fajr.sleepHours)} ساعات</span></div>
     ${chal}${btns.length ? `<div class="fbtns">${btns.join("")}</div>` : ""}${npLine}</section>`;
@@ -828,16 +837,16 @@ function dayOf(ms){ const d = new Date(ms); d.setHours(12,0,0,0); return d }
 // the app's day an item was added on: after midnight but before the day starts still counts as the day before
 function bornDay(ms){ const d = new Date(ms); if(d.getHours() < CUT) d.setDate(d.getDate()-1); d.setHours(12,0,0,0); return d }
 
-const NO_CODE = "منبه الفجر شغال من غير كود. سجّل الكود";
+const NO_CODE = "منبه الفجر لسه مش شغال. سجّل الكود";
 function permIssue(){
   if(!A) return null;
-  const al = S.settings.alarm;
+  const al = S.settings.alarm, armed = alarmArmed();
   const anyReminder = hasPrayers() || S.settings.nightly.enabled || al.enabled || S.groups.some(g => g.items.some(i => i.time)) || Object.values(S.tasks).some(t => !t.done && t.due);
   if(anyReminder && !status.notifications) return "الإشعارات مقفولة، مش هيوصلك أي تذكير";
-  if((al.enabled || Object.values(S.tasks).some(t => !t.done && t.ring) || S.groups.some(g => g.items.some(i => i.ring && i.time))) && !status.exact) return "المنبه مش هيرن في معاده بالظبط. فعّل «المنبهات والتذكيرات»";
-  if(al.enabled && !status.fullScreen) return "منبه الفجر مش هيظهر والشاشة مقفولة";
-  if(al.enabled && !al.code) return NO_CODE;
-  if(al.enabled && !status.battery) return "الموبايل ممكن يوقف المنبه عشان يوفر البطارية";
+  if((armed || Object.values(S.tasks).some(t => !t.done && t.ring) || S.groups.some(g => g.items.some(i => i.ring && i.time))) && !status.exact) return "المنبه مش هيرن في معاده بالظبط. فعّل «المنبهات والتذكيرات»";
+  if(armed && !status.fullScreen) return "منبه الفجر مش هيظهر والشاشة مقفولة";
+  if(al.enabled && !alarmReady()) return NO_CODE;
+  if(armed && !status.battery) return "الموبايل ممكن يوقف المنبه عشان يوفر البطارية";
   return null;
 }
 
@@ -918,8 +927,8 @@ function obSky(p){
 }
 const OB_ICON = `<svg class="obicon" viewBox="17 17 74 74" aria-hidden="true"><defs><linearGradient id="obsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1F1A52"/><stop offset=".55" stop-color="#5A3F8C"/><stop offset="1" stop-color="#F29A7B"/></linearGradient></defs><rect x="-10" y="-10" width="128" height="128" fill="#0E1330"/><path d="M38,80 V50 C38,38.5 45.5,30.5 54,25 C62.5,30.5 70,38.5 70,50 V80 Z" fill="url(#obsky)"/><path d="M39,80 A15,15 0 0,1 69,80 Z" fill="#FFB38A" opacity=".3"/><path d="M43,80 A11,11 0 0,1 65,80 Z" fill="#FFB38A"/><path d="M54,38.5 L55.2,41.8 L58.5,43 L55.2,44.2 L54,47.5 L52.8,44.2 L49.5,43 L52.8,41.8 Z" fill="#FFE3C4"/><path d="M38,80 V50 C38,38.5 45.5,30.5 54,25 C62.5,30.5 70,38.5 70,50 V80 Z" fill="none" stroke="#FFD2A8" stroke-width="3" stroke-linejoin="round"/><path d="M34,80 H74" stroke="#FFD2A8" stroke-width="3.5" stroke-linecap="round"/></svg>`;
 function obSteps(o){
-  if(o.mode === "first") return ["start"].concat(A ? ["alarm"] : [], ["pick"], A && o.fajrAlarm ? ["code", "test"].concat(o.needPerms ? ["perms"] : []) : [], ["ready"]);   // Fajr first; its setup after the list
-  const alarm = A && o.fajrAlarm ? ["how", "code", "test"].concat(o.needPerms ? ["perms"] : []) : [];
+  if(o.mode === "first") return ["start"].concat(A ? ["alarm"] : [], ["pick"], A && o.fajrAlarm ? ["code"].concat(alarmReady() ? ["test"] : [], o.needPerms ? ["perms"] : []) : [], ["ready"]);   // Fajr first; its setup after the list
+  const alarm = A && o.fajrAlarm ? ["how", "code"].concat(alarmReady() ? ["test"] : [], o.needPerms ? ["perms"] : []) : [];
   const areas = Object.keys(AREAS).filter(x => o.areas[x]).map(x => "area:" + x);
   return ["welcome", "name", "fajr", "sleep", "bedtime"].concat(A ? ["alarm"] : [], alarm, ["life"], areas, ["prayers", "train", "supps", "goals", "review"]);
 }
@@ -983,9 +992,10 @@ function obHTML(){
         <li><span aria-hidden="true">${ICON.sunrise}</span><div><strong>فلازم تقوم</strong><p>ولما توصل الحمام وتغسل وشك، بتكون صحيت خلاص.</p></div></li></ol>`;
   } else if(k === "code"){
     body = head("منبه الفجر", "الكود اللي هيسكّت المنبه") + codeCardHTML("ob");
+    if(!alarmReady()) nav = `<button class="btn link" data-act="ob-next">بعدين، من غير منبه دلوقتي</button>`;
   } else if(k === "test"){
     body = head("منبه الفجر", "جرّبه دلوقتي") + `<div class="ring" aria-hidden="true"><span>${ar(20)}</span></div><button class="btn ghost wide" data-act="test-alarm">جرّب المنبه بعد ٢٠ ثانية</button>`
-      + hint("دوس، واقفل الشاشة، واستنى لحد ما يرن، وسكّته بالكود. كده تنام وانت متطمّن.") + hint("مش جاهز دلوقتي؟ كمّل، وسجّل الكود بعدين من الإعدادات ← منبه الفجر.");
+      + hint("دوس، واقفل الشاشة، واستنى لحد ما يرن، وسكّته بالكود. كده تنام وانت متطمّن.") + hint("مش جاهز دلوقتي؟ كمّل، وجرّبه بعدين من الإعدادات ← منبه الفجر.");
   } else if(k === "perms"){
     const st = status;
     body = head("منبه الفجر", "الأذونات") + `<div class="permlist">${permRow("الإشعارات", st.notifications, "perm-notif")}${permRow("المنبهات والتذكيرات في معادها بالظبط", st.exact, "perm-exact")}${permRow("المنبه يظهر والشاشة مقفولة", st.fullScreen, "perm-full")}${permRow("مايتوقفش عشان توفير البطارية", st.battery, "perm-battery")}</div>`
@@ -1019,13 +1029,13 @@ function obHTML(){
     if(o.faith.am) rem.push("أذكار الصباح بعد الفجر، والمساء بعد العصر");
     rem.push("ملخص الصبح، ومراجعة قصيرة بالليل");
     body = head("", `مساحتك جاهزة${o.name ? " يا "+esc(o.name) : ""}`)
-      + `<div class="obfajr"><span class="gicon" aria-hidden="true">${ICON.sunrise}</span><div><strong>الفجر الجاي ${fmt12(nextFajr().hm)}</strong><p>نام قبل ${fmt12(hmOf(bedtimeFor(nextFajr())))} عشان تصحى مرتاح.${A ? (o.fajrAlarm ? " والمنبه هيصحّيك." : " والمنبه مستنيك في كارت الفجر.") : ""}</p></div></div>`
+      + `<div class="obfajr"><span class="gicon" aria-hidden="true">${ICON.sunrise}</span><div><strong>الفجر الجاي ${fmt12(nextFajr().hm)}</strong><p>نام قبل ${fmt12(hmOf(bedtimeFor(nextFajr())))} عشان تصحى مرتاح.${A ? (o.fajrAlarm && alarmReady() ? " والمنبه هيصحّيك." : o.fajrAlarm ? " المنبه لسه مش شغال: سجّل الكود من كارت الفجر." : " والمنبه مستنيك في كارت الفجر.") : ""}</p></div></div>`
       + `<div class="chips obsecs">${gs.map(g => `<span class="chip" style="${cvar(g.color)}"><span class="ii" aria-hidden="true">${ico(g.icon)}</span> ${esc(g.title)}</span>`).join("")}</div>`
       + (A ? `<section class="card"><div class="head"><h2><span class="ii" aria-hidden="true">${ICON.bell}</span> هنفكّرك بـ</h2></div><ul class="remlist">${rem.map(r => `<li>${r}</li>`).join("")}</ul>${hint("وتقدر تقفل أي واحد فيهم من الإعدادات.")}</section>` : "");
     nav = `<button class="btn wide" data-act="ob-finish" data-v="add">يلا نبدأ</button>`;
   } else {
     const gs = obGroups(o);
-    const fajrLine = `<div class="obfajr"><span class="gicon" aria-hidden="true">${ICON.sunrise}</span><div><strong>الفجر</strong><p>${A && o.fajrAlarm ? (S.settings.alarm.code || S.settings.alarm.photo ? "منبه بيصحّيك · " : "منبه بيصحّيك (سجّل الكود من الإعدادات) · ") : ""}تذكير تنام ${ar(o.sleep)} ساعات · سلسلة وتحدّي ٤٠ يوم</p></div></div>`;
+    const fajrLine = `<div class="obfajr"><span class="gicon" aria-hidden="true">${ICON.sunrise}</span><div><strong>الفجر</strong><p>${A && o.fajrAlarm ? (alarmReady() ? "منبه بيصحّيك · " : "المنبه لسه مش شغال، محتاج كود · ") : ""}تذكير تنام ${ar(o.sleep)} ساعات · سلسلة وتحدّي ٤٠ يوم</p></div></div>`;
     body = head("", `مساحتك جاهزة${o.name ? " يا "+esc(o.name) : ""}`) + fajrLine + `<section class="card"><div class="review">${gs.length ? gs.map(g => `<div class="rg" style="${cvar(g.color)}"><span class="gicon" aria-hidden="true">${ico(g.icon)}</span><div><strong>${esc(g.title)}</strong><p>${g.items.map(i => esc(i.label)+(i.sched && i.sched.type === "weekly" ? " ("+schedText(i.sched)+")" : "")).join("، ")}${g.sched ? " · "+schedText(g.sched) : ""}</p></div></div>`).join("") : `<p class="empty">ماختارتش حاجة. هتبدأ بصفحة فاضية وتبني بنفسك.</p>`}</div></section>`
       + hint("تقدر تعدّل أي حاجة من زرار القلم ✏️.");
     nav = o.mode === "rebuild"
@@ -1243,6 +1253,7 @@ function todayHTML(){
   const greet = (h >= 4 && h < 12 ? "صباح الخير" : "مساء الخير") + (name ? " يا "+esc(name) : "");
 
   let banners = "";
+  if(A && clockOff(new Date())) banners += `<div class="banner clock"><span>ساعة موبايلك مش على توقيت مصر، فالمنبه ممكن يرن في معاد غلط</span><button class="btn sm" data-act="clock-fix">ظبّطها</button><button class="btn sm ghost" data-act="loc-me">أنا مسافر</button></div>`;
   const issue = permIssue();
   if(issue && !(issue === NO_CODE && fajrTracked())) banners += `<div class="banner"><span>${issue}</span><button class="btn sm" data-act="fix">صلّحها</button></div>`;
   if(!A){
@@ -1593,7 +1604,7 @@ function qrImage(text){
 function codeCardHTML(mode){
   if(!A) return "";
   const al = S.settings.alarm, mine = al.qr && al.code === al.qr, byPhoto = al.method === "photo" && al.photo;
-  const state = byPhoto ? `<p class="code-ok">✓ صورة الحوض متسجلة (تجريبي). المنبه هيسكت لما تصوّر نفس المكان.</p>` : al.code ? `<p class="code-ok">✓ ${mine ? "الـ QR بتاعك متسجل" : "الباركود متسجل"}. المنبه مش هيسكت غير بيه.</p>` : `<p class="code-warn">مفيش كود متسجل لسه. من غيره المنبه هيطلب منك تحل مسائل حساب بس.</p>`;
+  const state = byPhoto ? `<p class="code-ok">✓ صورة الحوض متسجلة (تجريبي). المنبه هيسكت لما تصوّر نفس المكان.</p>` : al.code ? `<p class="code-ok">✓ ${mine ? "الـ QR بتاعك متسجل" : "الباركود متسجل"}. المنبه مش هيسكت غير بيه.</p>` : `<p class="code-warn">مفيش كود متسجل لسه. المنبه مش هيشتغل غير لما تسجله.</p>`;
   const qr = qrOpen && al.qr ? `<div class="qrbox">${qrSvg(al.qr)}</div>
       <div class="navrow"><button class="btn ghost" data-act="qr-print">اطبعه</button><button class="btn ghost" data-act="qr-share">ابعته لنفسك</button></div>
       <button class="btn wide" data-act="scan" data-v="verify">علّقته؟ امسحه عشان تتأكد إنه بيتقري</button>
@@ -1647,6 +1658,7 @@ function settingsHTML(){
   <section class="card" id="sec-alarm"><div class="head"><h2>منبه الفجر</h2>${sw("alarm-enabled", s.alarm.enabled, "منبه الفجر")}</div>
     <p class="hint">بيرن بأعلى صوت، ومفيهوش snooze، ومش بيسكت غير لما تقوم تمسح الكود اللي في الحمام.</p>
     <div class="field"><label for="alarm-offset">يرن قبل أذان الفجر بـ</label><select id="alarm-offset" data-input="alarm-offset">${offsets}</select></div>
+    ${s.alarm.enabled && !alarmReady() ? `<p class="code-warn">${noCodeText()}</p>` : ""}
     ${s.alarm.enabled && st.nextAlarm ? `<p class="hint">المنبه الجاي: ${fmtWhen(st.nextAlarm)}</p>` : ""}
     <button class="btn ghost wide" data-act="test-alarm">جرّب المنبه بعد ٢٠ ثانية</button>
     <p class="hint">دوس، واقفل الشاشة، واستنى. لو الكاميرا مش شغالة وقتها تقدر تسكته بحل ٣ مسائل حساب.</p></section>
@@ -1914,7 +1926,7 @@ function onClick(e){
       if(act === "fajr-set"){ const n = fajrStreak(); if(S.settings.prayerWords){ praise("fajr"); if(n >= 2) $("#praise strong").textContent += " · "+ar(n)+" أيام فجر ورا بعض 🌅" } else toast(n >= 2 ? ar(n)+" أيام فجر ورا بعض 🌅" : "تقبّل الله 🌅") }
       break;
     }
-    case "fajr-alarm-on": if(A){ S.settings.alarm.enabled = true; save(true); go("settings", "sec-alarm"); toast(S.settings.alarm.code ? "المنبه اتظبط" : "سجّل كود المنبه عشان يشتغل صح") } break;
+    case "fajr-alarm-on": if(A){ S.settings.alarm.enabled = true; save(true); go("settings", alarmReady() ? "sec-alarm" : "sec-code"); toast(alarmReady() ? "المنبه اتظبط" : "سجّل الكود عشان المنبه يشتغل") } break;
     case "chal-start": S.settings.fajr.challenge = {start:keyOf(today)}; save(true); render(); toast("بدأ تحدّي ٤٠ يوم فجر. ربنا يعينك 🌅"); ping("/challenge/start"); break;
     case "chal-stop": if(confirmDel !== "__chal"){ armConfirm("__chal"); break } confirmDel = null; S.settings.fajr.challenge = null; save(true); render(); break;
     case "sleep-step": S.settings.fajr.sleepHours = Math.max(5, Math.min(9, S.settings.fajr.sleepHours + (+v))); save(true); render(); break;
@@ -1940,7 +1952,8 @@ function onClick(e){
     case "task-kind": { const t = S.tasks[sheet.id]; if(!t || !TASK_KINDS[v]) break; t.kind = v; save(true); render(); break }
     case "task-clear-due": { const t = S.tasks[sheet.id]; if(!t) break; t.due = null; t.dateOnly = false; t.ring = false; sheet = null; save(true); render(); toast("اتشال المعاد"); break }
     case "toggle-due": showDue = !showDue; render(); if(showDue) focusSel("#new-date"); break;
-    case "fix": { const al = S.settings.alarm; go("settings", status.notifications && al.enabled && !al.code ? "sec-alarm" : "sec-perms"); break }
+    case "fix": go("settings", permIssue() === NO_CODE ? "sec-code" : "sec-perms"); break;
+    case "clock-fix": if(A && A.openDateSettings) A.openDateSettings(); toast("شغّل «التاريخ والوقت التلقائي» و«المنطقة الزمنية التلقائية»"); break;
     case "update": if(A) A.openUrl(status.selfUpdate === false ? PLAY : APK); else window.open(APK); if(sheet && sheet.type === "update"){ sheet = null; render() } break;
     case "upd-open": sheet = {type:"update"}; render(); break;
     case "web-reload": location.reload(); break;
@@ -2022,7 +2035,7 @@ function onClick(e){
     case "pn": { const p = b.dataset.p; S.settings.prayerNotify[p] = !S.settings.prayerNotify[p]; save(true); render(); break }
     case "alarm-enabled": {
       const al = S.settings.alarm; al.enabled = !al.enabled; save(true); render();
-      if(al.enabled) toast(al.code ? "المنبه اتظبط" : "سجّل الكود عشان المنبه يشتغل صح");
+      if(al.enabled) toast(alarmReady() ? "المنبه اتظبط" : "سجّل الكود عشان المنبه يشتغل");
       break;
     }
     case "brief-enabled": S.settings.brief.enabled = !S.settings.brief.enabled; save(true); render(); break;
@@ -2043,7 +2056,7 @@ function onClick(e){
     case "qr-print": if(A && S.settings.alarm.qr) A.printImage(qrImage(S.settings.alarm.qr)); break;
     case "qr-share": if(A && S.settings.alarm.qr) A.shareImage(qrImage(S.settings.alarm.qr)); break;
     case "go-code": go("settings", "sec-code"); break;
-    case "test-alarm": if(A){ A.testAlarm(20); toast("المنبه هيرن بعد ٢٠ ثانية. اقفل الشاشة.") } break;
+    case "test-alarm": if(A && !alarmReady()){ go("settings", "sec-code"); toast("سجّل الكود الأول، وبعدها جرّب المنبه") } else if(A){ A.testAlarm(20); toast("المنبه هيرن بعد ٢٠ ثانية. اقفل الشاشة.") } break;
     case "perm-notif": if(A) A.requestNotifications(); break;
     case "perm-exact": if(A) A.openExactAlarmSettings(); break;
     case "perm-full": if(A) A.openFullScreenSettings(); break;

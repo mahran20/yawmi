@@ -46,6 +46,10 @@ class ReminderReceiver : BroadcastReceiver() {
         var silent = false
         when (kind) {
             "tick" -> return
+            "setup" -> {
+                if (!AlarmRule.needsCode(Store.settings(ctx).optJSONObject("alarm"))) return
+                Scheduler.setupNudged(ctx)
+            }
             "prayer" -> {
                 if (Store.isChecked(ctx, date, item)) return
                 action = "صليت ✓"
@@ -119,7 +123,7 @@ class ReminderReceiver : BroadcastReceiver() {
                 if (Brief.adhkarLeft(data, day, which)) read = which
             }
         }
-        val channel = if (kind == "prayer") Notifs.CH_PRAYER else Notifs.CH_REMIND
+        val channel = if (kind == "prayer" || kind == "setup") Notifs.CH_PRAYER else Notifs.CH_REMIND
         Notifs.post(ctx, code % 10000, channel, title, text, action, kind, item, date, read, silent)
         if (kind == "item" || kind == "task") {
             Scheduler.scheduleNag(ctx, kind, item, date, baseTitle, baseText, code, attempt)
@@ -151,6 +155,12 @@ class AlarmReceiver : BroadcastReceiver() {
             return
         }
         val test = intent.getBooleanExtra("test", false)
+        val alarm = Store.settings(ctx).optJSONObject("alarm")
+        // an alarm queued before the code was removed, or by an older version
+        if (!test && AlarmRule.needsCode(alarm) && System.currentTimeMillis() > Scheduler.codeGrace(ctx, alarm) + 60_000L) {
+            Scheduler.rescheduleAll(ctx)
+            return
+        }
         try {
             ContextCompat.startForegroundService(
                 ctx, Intent(ctx, AlarmService::class.java).putExtra("mode", "fajr").putExtra("test", test)

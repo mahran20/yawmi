@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import androidx.core.app.NotificationManagerCompat
 import org.json.JSONObject
 import java.time.Instant
 import java.time.LocalDate
@@ -19,6 +20,7 @@ import kotlin.math.abs
  * so the next occurrences are always queued.
  *
  * Request code ranges:
+ *   4150 Fajr alarm needs a code ·
  *   999 tick · 1000 Fajr alarm · 1001 test alarm · 2000+ adhan · 2100 morning adhkar · 2101 evening adhkar · 3000+ items · 4000 nightly · 4100 bedtime
  *   4200 morning brief · 4600 come-back note · 4700 weekly summary · 4800 update check · (notification ids only: 4300 update available · 4310 updated · 4400 tip · 4500 prayer word)
  *   5000+ task reminders · 6000 Fajr follow-up · 8000+ task and item rings · 9000+ snoozed rings · 30000+ repeat reminders
@@ -34,6 +36,7 @@ object Scheduler {
     const val CODE_TEST = 1001
     const val CODE_ADHKAR = 2100
     const val CODE_NIGHTLY = 4000
+    const val CODE_SETUP = 4150
     const val CODE_BRIEF = 4200
     const val CODE_COMEBACK = 4600
     const val CODE_WEEKLY = 4700
@@ -85,6 +88,36 @@ object Scheduler {
     fun nextAlarm(ctx: Context): Long =
         ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).getLong("nextAlarm", 0L)
 
+    /**
+     * Until when an alarm with no code still rings: only for people who had it that way before this
+     * rule and updated. Decided once per phone, and they are told right away.
+     */
+    @Synchronized
+    fun codeGrace(ctx: Context, alarm: JSONObject?): Long {
+        val p = prefs(ctx)
+        if (p.contains("codeGrace")) return p.getLong("codeGrace", 0L)
+        if (alarm == null) return 0L      // nothing saved yet, or unreadable right now: decide later
+        val updated = try {
+            val pi = ctx.packageManager.getPackageInfo(ctx.packageName, 0)
+            pi.lastUpdateTime > pi.firstInstallTime
+        } catch (e: Exception) {
+            false
+        }
+        val until = AlarmRule.graceUntil(alarm, updated, System.currentTimeMillis())
+        p.edit().putLong("codeGrace", until).apply()
+        if (until > 0L) Notifs.post(
+            ctx, CODE_SETUP, Notifs.CH_PRAYER, "منبه الفجر محتاج كود",
+            "من غير كود هيقف بعد يومين. افتح يومي وسجّل كود من الحمام، زي باركود معجون السنان.",
+            null, "setup", "", ""
+        )
+        return until
+    }
+
+    fun setupNudged(ctx: Context) {
+        val p = prefs(ctx)
+        p.edit().putInt("setupNudges", p.getInt("setupNudges", 0) + 1).apply()
+    }
+
     private fun millis(date: LocalDate, minutes: Int, zone: ZoneId): Long =
         date.atTime(minutes / 60, minutes % 60).atZone(zone).toInstant().toEpochMilli()
 
@@ -120,13 +153,31 @@ object Scheduler {
         // Fajr alarm
         var nextAlarm = 0L
         val alarm = st.optJSONObject("alarm")
-        if (alarm != null && alarm.optBoolean("enabled", false)) {
+        val grace = codeGrace(ctx, alarm)
+        if (alarm != null && AlarmRule.enabled(alarm)) {
             val off = alarm.optInt("offset", 15) * 60_000L
             var t = millis(today, pt0.getValue("fajr"), zone) - off
             if (t <= soon) t = millis(tomorrow, pt1.getValue("fajr"), zone) - off
-            setAlarmClock(ctx, am, t, CODE_ALARM, false)
-            codes.add(CODE_ALARM)
-            nextAlarm = t
+            if (AlarmRule.rings(alarm, t, grace)) {
+                setAlarmClock(ctx, am, t, CODE_ALARM, false)
+                codes.add(CODE_ALARM)
+                nextAlarm = t
+            }
+        }
+        // Turned on but no code: say so in the evening, a few times at most
+        if (AlarmRule.needsCode(alarm)) {
+            if (prefs.getInt("setupNudges", 0) < AlarmRule.MAX_NUDGES) {
+                var t = millis(today, LocalTime.of(21, 0), zone)
+                if (t <= soon) t = millis(tomorrow, LocalTime.of(21, 0), zone)
+                remind(
+                    ctx, am, CODE_SETUP, t, "setup", "", "",
+                    "منبه الفجر محتاج كود", "افتح يومي وسجّل كود من الحمام، زي باركود معجون السنان، عشان يصحّيك."
+                )
+                codes.add(CODE_SETUP)
+            }
+        } else {
+            prefs.edit().remove("setupNudges").apply()
+            NotificationManagerCompat.from(ctx).cancel(CODE_SETUP)
         }
         prefs.edit().putLong("nextAlarm", nextAlarm).apply()
 
@@ -228,7 +279,7 @@ object Scheduler {
         val fajrSt = st.optJSONObject("fajr")
         if (tracked.contains("fajr") && (fajrSt == null || fajrSt.optBoolean("bedtime", true))) {
             val hours = (fajrSt?.optInt("sleepHours", 7) ?: 7).coerceIn(5, 9)
-            val alarmOn = alarm != null && alarm.optBoolean("enabled", false)
+            val alarmOn = AlarmRule.armed(alarm)
             val lead = if (alarmOn) alarm!!.optInt("offset", 15) else 10
             for (d in listOf(tomorrow, tomorrow.plusDays(1))) {
                 val pt = PrayerTimes.compute(d, lat, lng, zone)

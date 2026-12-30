@@ -264,7 +264,7 @@ def test_web_onboarding_has_no_alarm_step(app):
 def test_alarm_step_explains_and_makes_a_qr(app):
     a = app(android=True)
     a.ob_to("how")
-    assert a.page.is_visible(".how") and a.page.get_attribute(".obbar", "aria-valuemax") == "14"
+    assert a.page.is_visible(".how") and a.page.get_attribute(".obbar", "aria-valuemax") == "13"
     a.ob_to("code")
     assert "مفيش كود متسجل" in a.page.text_content(".obbody")
     a.click("[data-act=qr-make]")
@@ -593,11 +593,18 @@ def test_short_first_run_alarm_later_or_now(app):
     assert b.ob_step() == "alarm" and b.page.is_visible(".obdawn b")  # Fajr comes before everything else
     b.no_overflow()
     b.pick("[data-act=ob-alarm][data-v='1']")
-    for step in ("pick", "code", "test", "ready"):
+    for step in ("pick", "code", "ready"):                            # nothing to test without a code
         assert b.ob_step() == step
         if step != "ready":
             b.click("[data-act=ob-next]")
-    assert "المنبه هيصحّيك" in b.page.text_content(".obfajr")
+    assert "لسه مش شغال" in b.page.text_content(".obfajr")
+    b.click("[data-act=ob-back]")
+    b.js("window.onNativeScan('6221024240102')")
+    for step in ("code", "test", "ready"):
+        assert b.ob_step() == step
+        if step != "ready":
+            b.click("[data-act=ob-next]")
+    assert "والمنبه هيصحّيك" in b.page.text_content(".obfajr")
     for _ in range(4):
         b.click("[data-act=ob-back]")
     b.pick("[data-act=ob-alarm][data-v='0']")  # changed their mind
@@ -901,3 +908,58 @@ def test_fajr_label_is_honest_about_the_clock(app, browser):
     p.click("[data-act=ob-next]")
     assert "بساعة موبايلك" in p.text_content(".obdawn small")
     ctx.close()
+
+
+# ---------- the alarm needs a code, and the phone's clock ----------
+
+def test_alarm_without_a_code_is_not_on(app):
+    a = app(android=True)
+    a.start(alarm="1")                                                # wanted it, skipped the code
+    assert a.S()["settings"]["alarm"]["enabled"] is True
+    assert "لسه مش شغال" in a.page.text_content(".fajr") and a.page.is_visible("[data-act=go-code]")
+    a.no_overflow()
+    a.click("[data-act=go-code]")
+    assert "لسه مش شغال" in a.page.text_content("#sec-alarm")
+    a.click("[data-act=test-alarm]")
+    assert "testAlarm" not in a.js("window.__calls") and "سجّل الكود الأول" in a.toast()
+    a.js("window.onNativeScan('6221024240102')")
+    assert "لسه مش شغال" not in a.page.text_content("#sec-alarm")
+    a.click("[data-act=test-alarm]")
+    assert "testAlarm" in a.js("window.__calls")
+    a.click("[data-act=back]")
+    assert "لسه مش شغال" not in a.page.text_content(".fajr")
+
+
+def test_sink_photo_counts_as_a_code(app):
+    a = app(android=True)
+    a.start(alarm="1")
+    a.js("window.onNativeChange({kind:'photo', labels:['Sink','Tap'], at:1})")
+    assert "لسه مش شغال" not in a.page.text_content(".fajr") and not a.page.is_visible("[data-act=go-code]")
+
+
+def test_updated_phone_is_told_before_the_alarm_stops(app):
+    a = app(android=True, preset={"nextAlarm": "1798600000000"})      # still rings for two days
+    a.start(alarm="1")
+    assert "هيقف قريب" in a.page.text_content(".fajr")
+
+
+@pytest.mark.parametrize("tz,off", [("Africa/Cairo", False), ("UTC", True), ("Europe/Paris", True), ("Asia/Riyadh", True)])
+def test_clock_that_is_not_egypts_is_flagged(app, tz, off):
+    a = app(android=True, tz=tz)
+    a.js(AT % "12:00")                                                # winter: Cairo is UTC+2
+    a.start()
+    assert a.page.is_visible(".banner.clock") is off
+    a.no_overflow()
+    if off:
+        a.click("[data-act=clock-fix]")
+        assert "dateSettings" in a.js("window.__calls") and "التلقائي" in a.toast()
+        a.js("window.onNativeLocation({lat:24.71, lng:46.67})")       # really in Riyadh: no warning
+        assert not a.page.is_visible(".banner.clock")
+        a.js("window.onNativeLocation({lat:31.2, lng:29.92})")        # Alexandria, by location
+        assert a.page.is_visible(".banner.clock")
+
+
+def test_web_never_warns_about_the_clock(app):
+    a = app(tz="UTC")
+    a.start()
+    assert not a.page.is_visible(".banner.clock")

@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# On an emulator with root: the Fajr alarm really rings, at Fajr in Cairo minus 15 minutes, only when there is
+# a code to stop it with, and moves by itself when the phone's time zone is corrected.
+set -u
+P=com.yawmiapp.preview; D=/data/data/$P/files; FAILED=0
+adb root; sleep 3; adb wait-for-device
+sh() { adb shell "$@" | tr -d '\r'; }
+check() { if [ "$2" = "$3" ]; then echo "OK   $1: $2"; else echo "FAIL $1: got '$2', expected '$3'"; FAILED=1; fi; }
+# the app's own next alarm clock, as epoch seconds ("" if none)
+next() { sh "cat /data/data/$P/shared_prefs/sched.xml" | grep -oP 'name="nextAlarm" value="\K[0-9]+' | sed 's/000$//;s/^0$//'; }
+ringing() { sh dumpsys activity services $P | grep -q 'AlarmService' && echo yes || echo no; }
+clock() { sh cmd alarm set-time "$(( $(TZ=Africa/Cairo date -d "$1" +%s) * 1000 ))" >/dev/null; sleep 6; }
+zone() { sh cmd alarm set-timezone "$1" >/dev/null; sleep 6; }
+data() { # $1: the alarm's settings
+  sh am force-stop $P
+  echo "{\"v\":5,\"onboarded\":true,\"settings\":{\"alarm\":$1,\"loc\":{\"name\":\"القاهرة\",\"lat\":30.0444,\"lng\":31.2357}},\"groups\":[],\"days\":{},\"tasks\":{},\"meta\":{}}" > /tmp/data.json
+  adb push /tmp/data.json /data/local/tmp/data.json >/dev/null
+  sh "rm -f $D/data.json.bak; cp /data/local/tmp/data.json $D/data.json; chown \$(stat -c %u:%g $D) $D/data.json; restorecon $D/data.json; rm -f /data/data/$P/shared_prefs/sched.xml"
+  sh am start -W -n $P/app.yawmi.MainActivity >/dev/null; sleep 12
+  sh input keyevent KEYCODE_HOME; sleep 5
+}
+at() { [ -n "$1" ] && TZ=$2 date -d "@$1" '+%F %H:%M' || echo none; }
+CODE='{"enabled":true,"offset":15,"code":"6221024240102","method":"code"}'
+NONE='{"enabled":true,"offset":15,"code":null,"method":"code"}'
+sh settings put global auto_time 0; sh settings put global auto_time_zone 0
+zone Africa/Cairo; clock '2026-12-30 23:00'
+
+data "$NONE"
+check "on, no code: nothing is set" "$(at "$(next)" Africa/Cairo)" none
+clock '2026-12-31 05:02:30'; sleep 40
+check "on, no code: silent at the time" "$(ringing)" no
+
+clock '2026-12-30 23:00'; data "$CODE"
+check "with a code, Cairo time" "$(at "$(next)" Africa/Cairo)" "2026-12-31 05:03"
+zone UTC
+check "phone on UTC: the same moment, shown as 3:03" "$(at "$(next)" UTC)" "2026-12-31 03:03"
+zone Africa/Cairo
+check "zone corrected" "$(at "$(next)" Africa/Cairo)" "2026-12-31 05:03"
+clock '2026-12-31 05:01:30'
+check "not before its time" "$(ringing)" no
+for _ in $(seq 12); do sleep 10; [ "$(ringing)" = yes ] && break; done
+check "rings" "$(ringing)" yes
+check "at" "$(sh TZ=Africa/Cairo date +%H:%M)" 05:03
+adb exec-out screencap -p > alarm.png
+check "next one is tomorrow" "$(at "$(next)" Africa/Cairo | cut -d' ' -f1)" "2027-01-01"
+adb logcat -b crash -d | grep "$P" && FAILED=1
+exit $FAILED
