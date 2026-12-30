@@ -1176,7 +1176,7 @@ function obHTML(){
     body = `<div class="obhello">${OB_ICON}<h1>أهلاً بيك في يومي</h1><p class="tag-line">${TAGLINE}</p>
       <p class="lead">${A ? "بيصحّيك للفجر بمنبه مش بيسكت غير لما تقوم من السرير، وبعدها بيمشي معاك باقي يومك." : "بيساعدك تحافظ على الفجر، وبعدها بيمشي معاك باقي يومك."}</p>
       <input id="ob-name" class="inp big" data-input="ob-name" value="${esc(o.name)}" placeholder="اسمك (اختياري)" maxlength="30" autocomplete="off" aria-label="اسمك"></div>`;
-    nav = `<button class="btn wide" data-act="ob-next">يلا</button><button class="btn link" data-act="ob-empty">ابدأ بصفحة فاضية</button>`
+    nav = `<button class="btn wide" data-act="ob-next">يلا</button>`
       + (GC ? hint("بياناتك بتفضل على جهازك. التطبيق بيعدّ بس عدد المستخدمين من غير أي معلومة عنك، وتقدر تقفل ده من الإعدادات.") : "");
   } else if(k === "place"){
     body = head("", "انت فين؟") + hint("عشان نحسب الفجر وباقي الصلوات على بلدك.") + placeHTML(o.placed);
@@ -1185,7 +1185,7 @@ function obHTML(){
     body = head("", "عاوز تتابع إيه؟") + hint("اختار من دول، أو ضيف حاجة تناسب حياتك انت. وكله بيتغيّر بعدين.")
       + `<div class="opts picks">${PICKS.map(([x, e, l, get]) => opt("ob-pick", x, get(o), e, l)).join("")}${o.mine.map((m, i) => `<button class="opt on mine" data-act="ob-mine-del" data-v="${i}" aria-label="شيل ${esc(m.label)}"><span class="e" aria-hidden="true">${ico(m.icon)}</span><span class="t">${esc(m.label)}<small>${m.sched ? schedText(m.sched) : "كل يوم"}</small></span><span class="x" aria-hidden="true">✕</span></button>`).join("")}</div>`
       + (o.draft ? mineHTML(o) : o.mine.length < 12 ? `<button class="addmine" data-act="ob-mine-new"><span aria-hidden="true">+</span><span class="t"><strong>ضيف حاجة من عندك</strong><small>أي حاجة في يومك مش موجودة فوق</small></span></button>` : "");
-    if(o.draft) nav = "";
+    nav = o.draft ? "" : next + `<button class="btn link" data-act="ob-empty">ابدأ بصفحة فاضية</button>`;   // here, after the alarm: on the first screen it skipped Fajr altogether
   } else if(k === "alarm" && o.mode === "first"){
     const nf = nextFajr();
     body = head("نبدأ بالأهم: الفجر", "منبه مش بيسكت غير لما تقوم") + `<div class="obdawn"><span>الفجر الجاي</span><b>${fmt12(nf.hm)}</b><small>${esc(clockNote(new Date()))}</small>${o.place ? "" : `<button class="btn link" data-act="ob-place">غيّر المكان</button>`}</div>
@@ -2189,6 +2189,7 @@ function sheetTarget(){ if(!sheet || sheet.type === "task") return null; const g
 function onClick(e){
   const b = e.target.closest("[data-act]"); if(!b || b.disabled) return;
   const act = b.dataset.act, id = b.dataset.id, v = b.dataset.v;
+  if(ob && e.detail > 1 && ["ob-alarm","ob-empty","ob-finish","ob-meth"].includes(act)) return;   // a double tap must not answer the next screen too
   switch(act){
     /* onboarding */
     case "ob-start": flush(); sheet = null; ob = newOb(S.onboarded ? "rebuild" : "first"); render(); window.scrollTo(0,0); break;
@@ -2225,8 +2226,9 @@ function onClick(e){
     case "ob-empty": case "ob-finish": {
       const n = $("#ob-name"); if(n) ob.name = n.value.trim().slice(0,30);
       if(ob.name) S.settings.name = ob.name;
-      const gs = act === "ob-empty" ? [] : obGroups(ob);
-      if(act !== "ob-empty"){ S.settings.fajr.sleepHours = ob.sleep; if(A && ob.fajrAlarm) S.settings.alarm.enabled = true }
+      const blank = act === "ob-empty", gs = !blank ? obGroups(ob) : A && ob.fajrAlarm ? [mkGroup({id:"prayers", kind:"prayers", title:"الفجر", icon:"🌅", color:"night", items:[{id:"fajr", label:"الفجر"}]})] : [];   // a blank page keeps the Fajr card for the alarm they chose
+      if(!blank) S.settings.fajr.sleepHours = ob.sleep;
+      if(A && ob.fajrAlarm) S.settings.alarm.enabled = true;
       if(v === "replace") S.groups = gs;
       else { gs.forEach(g => { if(g.kind === "prayers" && hasPrayers()) return; if(findG(g.id)) g.id = uid("g"); S.groups.push(g) }) }
       const first = !S.onboarded;

@@ -32,7 +32,7 @@ def test_onboarding_builds_the_day(app):
 
 def test_empty_start(app):
     a = app()
-    a.click("[data-act=ob-empty]")
+    a.empty()
     s = a.S()
     assert s["onboarded"] and s["groups"] == []
     assert a.page.is_visible("[data-act=ob-start]")

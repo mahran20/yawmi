@@ -100,11 +100,20 @@ class App:
     def ob_step(self):
         return self.js("document.querySelector('.ob') && document.querySelector('.ob').dataset.step")
 
+    def empty(self):
+        """A blank page: offered on the list, after the alarm question."""
+        while self.ob_step() != "pick":
+            if self.ob_step() == "alarm":
+                self.pick("[data-act=ob-alarm][data-v='0']")
+            else:
+                self.click("[data-act=ob-next]")
+        self.click("[data-act=ob-empty]")
+
     def detailed(self, name=""):
         """The full questionnaire: opened from inside the app, after an empty start."""
         if name:
             self.page.fill("#ob-name", name)
-        self.click("[data-act=ob-empty]")
+        self.empty()
         self.click("[data-act=ob-start]")
 
     def start(self, name="", picks=(), alarm="0"):

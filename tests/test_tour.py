@@ -9,6 +9,13 @@ def _finish(a):
     a.page.wait_for_timeout(300)
 
 
+def _reopen(app, a):
+    """The app opened again on what it saved. A plain reload can lose the fake disk in Chromium."""
+    a.js("dispatchEvent(new Event('visibilitychange'))")
+    a.page.wait_for_timeout(300)
+    return app(android=True, preset={"disk": a.js("sessionStorage.getItem('disk')")})
+
+
 def _fits(a):
     b = a.page.locator("#tour .tip").bounding_box()
     assert b["y"] >= 0 and b["y"] + b["height"] <= 740
@@ -27,13 +34,11 @@ def test_tour_runs_once_and_survives_a_redraw(app):
         if n == 1:
             a.page.evaluate("onNativeStatus()")            # the notification permission answer redraws the page
             assert a.page.text_content("#tour h2") == seen[1]
-            a.reload()                                     # closed half way: starts again, not lost
-            assert a.page.text_content("#tour h2") == seen[0]
-            a.click("[data-act=tour-next]")
+            b = _reopen(app, a)                            # closed half way: starts again, not lost
+            assert b.page.text_content("#tour h2") == seen[0]
         a.click("[data-act=tour-next]" if n < 3 else "#tour [data-act=tour-end]")
     assert len(set(seen)) == 4 and not a.page.query_selector("#tour > *")
-    a.reload()
-    assert not a.page.query_selector("#tour > *")
+    assert not _reopen(app, a).page.query_selector("#tour > *")
     a.click("[data-act=edit]")                             # the page underneath answers again
 
 
