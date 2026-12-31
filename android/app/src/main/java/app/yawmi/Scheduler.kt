@@ -169,7 +169,8 @@ object Scheduler {
         if (alarm != null && AlarmRule.enabled(alarm)) {
             val off = alarm.optInt("offset", 15) * 60_000L
             var t = millis(today, pt0.getValue("fajr"), zone) - off
-            if (t <= soon) t = millis(tomorrow, pt1.getValue("fajr"), zone) - off
+            // "now", not "soon": rescheduling in the last seconds before it must not push it to tomorrow
+            if (t <= now) t = millis(tomorrow, pt1.getValue("fajr"), zone) - off
             if (AlarmRule.rings(alarm, t, grace)) {
                 setAlarmClock(ctx, am, t, CODE_ALARM, false)
                 codes.add(CODE_ALARM)
