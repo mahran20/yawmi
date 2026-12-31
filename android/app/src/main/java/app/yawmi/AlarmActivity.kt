@@ -342,7 +342,7 @@ class AlarmActivity : AppCompatActivity() {
             if (done) return@shoot
             when {
                 labels == null -> status.text = "مقدرتش أصوّر. جرب تاني."
-                PhotoCheck.matches(photoRef, labels) -> dismiss()
+                PhotoCheck.matches(photoRef, labels) -> dismiss("photo")
                 else -> status.text = "مش شبه المكان اللي سجلته. صوّر الحوض من نفس الزاوية والنور مفتوح."
             }
         }
@@ -350,7 +350,7 @@ class AlarmActivity : AppCompatActivity() {
 
     private fun onScan(value: String?) {
         if (done || value == null) return
-        if (value == code) dismiss() else status.text = "ده مش نفس الكود. امسح الحاجة اللي سجلتها."
+        if (value == code) dismiss("code") else status.text = "ده مش نفس الكود. امسح الحاجة اللي سجلتها."
     }
 
     private fun showMath() {
@@ -382,7 +382,7 @@ class AlarmActivity : AppCompatActivity() {
         if (raw.toIntOrNull() == answer) {
             solved++
             if (solved >= 3) {
-                dismiss()
+                dismiss("math")
                 return
             }
             status.text = "صح. فاضل ${Notifs.ar(3 - solved)}"
@@ -393,13 +393,14 @@ class AlarmActivity : AppCompatActivity() {
         }
     }
 
-    private fun dismiss() {
+    private fun dismiss(how: String) {
         done = true
         stopRing()
         if (!test) {
             val now = java.time.LocalDateTime.now()
             Store.setWake(this, now.toLocalDate().toString(), String.format(java.util.Locale.US, "%02d:%02d", now.hour, now.minute))
             Scheduler.followUp(this)
+            AlarmLog.add(this, how)
         }
         scanner?.pause()
         scanner?.visibility = View.GONE

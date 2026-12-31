@@ -132,11 +132,11 @@ def test_only_known_hosts_are_contacted(app):
     a.onboard()
     tour(a)
     hosts = {u.split("/")[2] for u in a.requests}
-    assert hosts <= {"mahran.goatcounter.com"}, hosts
+    assert hosts <= {"mahran.goatcounter.com", "us.i.posthog.com"}, hosts
 
 
 def test_pings_carry_nothing_personal(app):
-    a = app(android=True)
+    a = app(android=True, key="")
     a.onboard(name="مهران السري")
     a.js("window.__yawmi.S.tasks = {t9: {text: 'دكتور الأسنان', done: false}}")
     tour(a)
@@ -148,7 +148,7 @@ def test_pings_carry_nothing_personal(app):
 
 
 def test_pings_stop_when_stats_are_off(app):
-    a = app(android=True)
+    a = app(android=True, key="")
     a.onboard()
     a.click("header [data-act=settings]")
     a.click("[data-act=analytics]")  # the switch saves at once

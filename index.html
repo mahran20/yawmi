@@ -570,6 +570,11 @@ const WHATS_NEW = {"22": ["أيقونات أوضح للتركيز والمكمل
 const WORDS = {"openers": ["تقبّل الله 🤍", "عاش، ربنا يتقبّل منك", "ربنا يتقبّل يا بطل", "تقبّل الله منّا ومنك"], "words": [{"t": "﴿إن الصلاة كانت على المؤمنين كتابا موقوتا﴾", "s": "النساء: ١٠٣"}, {"t": "﴿حافظوا على الصلوات والصلاة الوسطى وقوموا لله قانتين﴾", "s": "البقرة: ٢٣٨"}, {"t": "﴿إن الصلاة تنهى عن الفحشاء والمنكر ولذكر الله أكبر﴾", "s": "العنكبوت: ٤٥"}, {"t": "﴿قد أفلح المؤمنون﴾ ﴿الذين هم في صلاتهم خاشعون﴾", "s": "المؤمنون: ١-٢"}, {"t": "﴿واستعينوا بالصبر والصلاة﴾", "s": "البقرة: ٤٥"}, {"t": "﴿وأقم الصلاة طرفي النهار وزلفا من الليل إن الحسنات يذهبن السيئات﴾", "s": "هود: ١١٤"}, {"t": "﴿وقرآن الفجر إن قرآن الفجر كان مشهودا﴾", "s": "الإسراء: ٧٨", "p": ["fajr"]}, {"t": "سُئل النبي ﷺ: أي العمل أحب إلى الله؟ قال: «الصلاة على وقتها»", "s": "متفق عليه"}, {"t": "«من صلى البردين دخل الجنة» (البردين: الفجر والعصر)", "s": "متفق عليه", "p": ["fajr", "asr"]}, {"t": "«من صلى الصبح فهو في ذمة الله»", "s": "رواه مسلم", "p": ["fajr"]}, {"t": "«لن يلج النار أحد صلى قبل طلوع الشمس وقبل غروبها»", "s": "رواه مسلم", "p": ["fajr", "asr"]}, {"t": "«من صلى العشاء في جماعة فكأنما قام نصف الليل، ومن صلى الصبح في جماعة فكأنما صلى الليل كله»", "s": "رواه مسلم", "p": ["fajr", "isha"]}, {"t": "«ركعتا الفجر خير من الدنيا وما فيها»", "s": "رواه مسلم", "p": ["fajr"]}, {"t": "«الصلوات الخمس، والجمعة إلى الجمعة، كفارة لما بينهن ما لم تُغشَ الكبائر»", "s": "رواه مسلم"}, {"t": "«أقرب ما يكون العبد من ربه وهو ساجد، فأكثروا الدعاء»", "s": "رواه مسلم"}, {"t": "«مثل الصلوات الخمس كمثل نهر جارٍ غمرٍ على باب أحدكم يغتسل منه كل يوم خمس مرات»", "s": "رواه مسلم"}, {"t": "«إن أول ما يحاسب به العبد يوم القيامة من عمله صلاته»", "s": "رواه الترمذي والنسائي"}, {"t": "«والصلاة نور»", "s": "رواه مسلم"}]};
 /* Anonymous usage counter (GoatCounter). Sends only a path like /active/iphone, never names, items or history. */
 const GC = "https://mahran.goatcounter.com/count";
+/* Usage steps (PostHog, its US servers, project "Yawmi", IP addresses dropped): which steps people reach and where they stop. See "usage steps" below for all that is
+   ever sent. The key can only add events, not read them. Empty: nothing goes to PostHog and the counter above is used. */
+const PH = {host:"https://us.i.posthog.com", key:"phc_BECacUVCgi2QnY9bcq7AyWKvoXLTsC8bbFupSjHLcBWm"};
+/* Europe, the UK and Switzerland: off until the user turns it on. */
+const ASK_FIRST = "AT BE BG HR CY CZ DK EE FI FR DE GR HU IS IE IT LV LI LT LU MT NL NO PL PT RO SK SI ES SE GB CH".split(" ");
 const EMOJIS = ["🌅","🕌","📿","📖","🤲","☀️","🌙","🌅","⭐","🪥","🦷","💧","🥛","🥗","🍎","💊","🥤","🏋️","🏃","🚶","🧘","⚽","🚴","😴","🛏️","📚","✍️","🧠","🎧","💻","💼","📞","💰","🛒","🧹","🧺","👨‍👩‍👧","❤️","🎯","✅","🔥","🌱","☕","🚭","📵","🧴","🪴","🗓️","🎨"];
 /* Tabler outline icons, drawn like the five hand-made ones below. */
 const TI = p => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
@@ -752,6 +757,7 @@ function normalize(o){
   // v14: the Fajr look became the default; anyone still on the old default moves to it once (one tap back in settings)
   if(o.settings.fajrLook !== true){ if(o.settings.theme.mode === "system") o.settings.theme.mode = "dark"; o.settings.fajrLook = true }
   if(typeof o.settings.analytics !== "boolean") o.settings.analytics = true;
+  if(o.settings.analyticsYes !== undefined && typeof o.settings.analyticsYes !== "boolean") delete o.settings.analyticsYes;
   if(typeof o.settings.prayerWords !== "boolean") o.settings.prayerWords = true;
   if(typeof o.settings.updatesNotify !== "boolean") o.settings.updatesNotify = true;
   if(typeof o.settings.nudges !== "boolean") o.settings.nudges = true;
@@ -1201,7 +1207,7 @@ function obHTML(){
       <p class="lead">${A ? "بيصحّيك للفجر بمنبه مش بيسكت غير لما تقوم من السرير، وبعدها بيمشي معاك باقي يومك." : "بيساعدك تحافظ على الفجر، وبعدها بيمشي معاك باقي يومك."}</p>
       <input id="ob-name" class="inp big" data-input="ob-name" value="${esc(o.name)}" placeholder="اسمك (اختياري)" maxlength="30" autocomplete="off" aria-label="اسمك"></div>`;
     nav = `<button class="btn wide" data-act="ob-next">يلا</button>`
-      + (GC ? hint("بياناتك بتفضل على جهازك. التطبيق بيعدّ بس عدد المستخدمين من غير أي معلومة عنك، وتقدر تقفل ده من الإعدادات.") : "");
+      + (GC ? hint(statsHint()) : "");
   } else if(k === "place"){
     body = head("", "انت فين؟") + hint("عشان نحسب الفجر وباقي الصلوات على بلدك.") + placeHTML(o.placed);
     if(!o.placed) nav = `<button class="btn wide" disabled>التالي</button>`;
@@ -1223,7 +1229,7 @@ function obHTML(){
       ${o.mode === "rebuild" ? "" : `<p class="lead">${A ? "يومي بيصحّيك للفجر بمنبه مش بيسكت غير لما تقوم من السرير وتمسح كود متعلّق في الحمام، ويتابع معاك باقي يومك." : "يومي بيساعدك تصحى للفجر وتحافظ عليه، ويتابع معاك باقي يومك."}</p>`}
       ${hint("هسألك كام سؤال سريع، وبعدها أبنيلك مساحة على مقاسك. كل حاجة تقدر تغيّرها بعدين.")}</div>`;
     nav = next + (o.mode === "rebuild" ? `<button class="btn link" data-act="ob-cancel">إلغاء</button>` : `<button class="btn link" data-act="ob-empty">ابدأ بصفحة فاضية</button>`)
-      + (GC && o.mode !== "rebuild" ? hint("بياناتك بتفضل على جهازك. التطبيق بيعدّ بس عدد المستخدمين من غير أي معلومة عنك، وتقدر تقفل ده من الإعدادات.") : "");
+      + (GC && o.mode !== "rebuild" ? hint(statsHint()) : "");
   } else if(k === "name"){
     body = head("", "اسمك إيه؟") + `<input id="ob-name" class="inp big" data-input="ob-name" value="${esc(o.name)}" placeholder="اسمك (اختياري)" maxlength="30" autocomplete="off" aria-label="اسمك">`;
   } else if(k === "fajr"){
@@ -1340,6 +1346,7 @@ function tileHTML(g, i, on, pt){
 }
 /** Tick or untick an item on a day; count habits go up by one each time. */
 function toggleItem(id, day){
+  ev("first_tick", null, "tick");      // that something was ticked, not what
   const k = keyOf(day); const d = S.days[k] || (S.days[k] = {date:k, checks:{}}); d.checks = d.checks || {};
   const it = itemById(id);
   if(it && it.target > 1){
@@ -1986,7 +1993,7 @@ function settingsHTML(){
     <p class="hint">لو موبايلك شاومي أو ريلمي أو أوبو: من إعدادات التطبيق فعّل «التشغيل التلقائي» (Autostart) كمان.</p></section>`
   : `<section class="card"><h2>المنبهات والتذكيرات</h2><p class="hint">متاحين في تطبيق الأندرويد بس. ${IS_IOS ? "الآيفون مابيسمحش لتطبيقات الويب ترن منبه أو تبعت تذكير في معاد." : "نسخة الويب مابتقدرش ترن منبه أو تبعت تذكير والصفحة مقفولة."}</p>${IS_ANDROID ? `<button class="btn wide" data-act="update">نزّل تطبيق الأندرويد</button>` : ""}</section>`}
 
-  ${GC ? `<section class="card"><div class="head"><h2>إحصائيات مجهولة</h2>${sw("analytics", s.analytics, "إحصائيات مجهولة")}</div><p class="hint">لما تكون شغالة، التطبيق بيبعت مرة في اليوم إنه «اتفتح على ${platform() === "laptop" ? "لابتوب" : platform() === "iphone" ? "آيفون" : "أندرويد"}»، ولو حصل عطل بيبعت نوعه بس عشان نصلحه. من غير اسمك ولا بنودك ولا أي حاجة عنك.</p></section>` : ""}
+  ${PH.key ? `<section class="card"><div class="head"><h2>إحصائيات الاستخدام</h2>${sw("analytics", statsOn(), "إحصائيات الاستخدام")}</div><p class="hint">بتعرّفنا الناس بتقف فين في التطبيق عشان نسهّله: وصلت لأنهي خطوة، والمنبه سكت بإيه، ونوع العطل لو حصل. بتتبعت برقم عشوائي مش مربوط باسمك. عمرنا ما بنبعت اللي كتبته، ولا صلواتك وأذكارك، ولا مكانك. لو قفلتها، الرقم بيتمسح من موبايلك.</p></section>` : GC ? `<section class="card"><div class="head"><h2>إحصائيات مجهولة</h2>${sw("analytics", s.analytics, "إحصائيات مجهولة")}</div><p class="hint">لما تكون شغالة، التطبيق بيبعت مرة في اليوم إنه «اتفتح على ${platform() === "laptop" ? "لابتوب" : platform() === "iphone" ? "آيفون" : "أندرويد"}»، ولو حصل عطل بيبعت نوعه بس عشان نصلحه. من غير اسمك ولا بنودك ولا أي حاجة عنك.</p></section>` : ""}
 
   <section class="card"><h2>بياناتك</h2><p class="hint">بياناتك محفوظة على الجهاز ده بس، ومحدش غيرك يقدر يشوفها. عشان تنقلها لجهاز تاني: انسخ نسخة احتياطية هنا والصقها هناك.</p>
     ${A ? `<p class="hint">التطبيق بيعمل نسخة احتياطية تلقائي على Google Drive بتاع موبايلك، لو «النسخ الاحتياطي» شغال في إعدادات الموبايل.</p><button class="btn ghost wide" data-act="share-backup">ابعت نسخة احتياطية (واتساب، Drive…)</button>` : ""}
@@ -2004,7 +2011,7 @@ function platform(){ return A ? "android-app" : IS_IOS ? "iphone" : IS_ANDROID ?
 /* The preview build (package …preview) is only for trying a branch: it is never counted. */
 function isPreview(){ return /-preview$/.test((status && status.version) || "") }
 function ping(path){
-  if(!GC || isPreview() || !S.settings.analytics || navigator.onLine === false) return;
+  if(PH.key || !GC || isPreview() || !S.settings.analytics || navigator.onLine === false) return;
   try{ const img = new Image(); img.src = GC+"?p="+encodeURIComponent(path)+"&t=yawmi&rnd="+Math.random().toString(36).slice(2) }catch(e){}
 }
 /* Anonymous error counts: only the error type, the app version and the line, never a message or data. */
@@ -2014,16 +2021,62 @@ function reportError(kind, where){
   let sent = {}; try{ sent = JSON.parse(localStorage.getItem("errSent") || "{}") }catch(e){}
   if(sent[key] === today) return;
   sent[key] = today; try{ localStorage.setItem("errSent", JSON.stringify(sent)) }catch(e){}
-  if(S) ping("/error/"+appVer()+"/"+kind+"@"+where);
+  if(S){ ping("/error/"+appVer()+"/"+kind+"@"+where); ev("error", {kind, where}) }
 }
 window.addEventListener("error", e => { const er = e.error; reportError(((er && er.name) || "Error").replace(/\W/g, "").slice(0, 30), (e.lineno || 0)+":"+(e.colno || 0)) });
 window.addEventListener("unhandledrejection", e => { const r = e.reason; reportError(((r && r.name) || "Rejection").replace(/\W/g, "").slice(0, 30), "promise") });
 function reportCrash(){
   if(!A || !A.lastCrash) return;
   let c = ""; try{ c = A.lastCrash() }catch(e){}
-  if(c) ping("/crash/"+appVer()+"/"+c.replace(/[^\w.:@ -]/g, "").slice(0, 100));
+  if(c){ c = c.replace(/[^\w.:@ -]/g, "").slice(0, 60); ping("/crash/"+appVer()+"/"+c); ev("crash", {where:c}) }
+}
+/* ---------- usage steps (PostHog) ---------- */
+/* Everything that is sent, and nothing else: app_open (once a day), onboarding_step, alarm_choice, code_saved (which way, not
+   the code), onboarding_done (with the permissions), tour_end, alarm_test, alarm_ended (scan, photo, math or nobody came),
+   first_task, first_task_done, first_tick, screen_open, challenge_start, error, crash. Never what the user wrote, which prayer
+   or adhkar was ticked, the place or the code. Values are short Latin words, numbers or yes/no, so typed text can't pass.
+   Kept apart from the user's data ("usage" in localStorage), so a backup or a move to another phone doesn't carry the number. */
+function statsOn(){ return S.settings.analytics && (!PH.key || !ASK_FIRST.includes(S.settings.loc.cc) || S.settings.analyticsYes === true) }
+function statsHint(){
+  if(!PH.key) return "بياناتك بتفضل على جهازك. التطبيق بيعدّ بس عدد المستخدمين من غير أي معلومة عنك، وتقدر تقفل ده من الإعدادات.";
+  return "اللي بتكتبه بيفضل على جهازك. " + (statsOn() ? "التطبيق بيبعت بس الخطوات اللي وصلتلها، من غير اسمك، عشان نسهّله. وتقدر تقفل ده من الإعدادات." : "ومش بنبعت أي إحصائيات غير لو شغّلتها من الإعدادات.");
+}
+function uuid(){ const b = crypto.getRandomValues(new Uint8Array(16)); b[6] = b[6] & 15 | 64; b[8] = b[8] & 63 | 128; const h = [...b].map(x => (x + 256).toString(16).slice(1)).join(""); return [h.slice(0,8), h.slice(8,12), h.slice(12,16), h.slice(16,20), h.slice(20)].join("-") }
+function usage(){ let u = null; try{ u = JSON.parse(localStorage.getItem("usage") || "null") }catch(e){} return u && typeof u.id === "string" && Array.isArray(u.q) && u.once ? u : {id:uuid(), q:[], once:{}} }
+function usageSave(u){ try{ localStorage.setItem("usage", JSON.stringify(u)) }catch(e){} }
+function usageForget(){ try{ localStorage.removeItem("usage") }catch(e){} }
+let phT = null, phBusy = false;
+/** [once]: a name to send it only the first time, or the first time that day (day = true). */
+function ev(name, props, once, day, at){
+  if(!PH.key || !S || isPreview() || !statsOn()) return;
+  const u = usage(), stamp = day ? keyOf(new Date()) : 1;
+  if(once){ if(u.once[once] === stamp) return; u.once[once] = stamp }
+  const p = {$process_person_profile:false, $geoip_disable:true, app:appVer(), on:platform()};
+  for(const [k, x] of Object.entries(props || {})) if(typeof x === "boolean" || Number.isFinite(x) || (typeof x === "string" && /^[\w:.@ -]{1,60}$/.test(x))) p[k] = x;
+  u.q.push({event:name, uuid:uuid(), distinct_id:u.id, timestamp:new Date(at || Date.now()).toISOString(), properties:p});
+  u.q = u.q.slice(-200); usageSave(u);
+  clearTimeout(phT); phT = setTimeout(usageSend, 1500);
+}
+/** Sends what is waiting; without a connection it waits for the next time. */
+function usageSend(){
+  if(!PH.key || phBusy || navigator.onLine === false || !S || !statsOn()) return;
+  const q = usage().q; if(!q.length) return;
+  phBusy = true;
+  fetch(PH.host+"/batch/", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({api_key:PH.key, batch:q})}).then(r => {
+    if(!r.ok && r.status !== 400) return;
+    const sent = q.map(x => x.uuid), u = usage();
+    if(localStorage.getItem("usage")){ u.q = u.q.filter(x => !sent.includes(x.uuid)); usageSave(u) }
+  }).catch(() => {}).then(() => { phBusy = false });
+}
+function usageOpen(){
+  const m = S.meta || (S.meta = {}); if(!m.installAt){ m.installAt = Date.now(); save(true) }
+  ev("app_open", {day:Math.max(0, Math.floor((Date.now() - m.installAt) / 864e5))}, "open", true);
+  let log = []; try{ log = A && A.alarmLog ? JSON.parse(A.alarmLog() || "[]") : [] }catch(e){}
+  for(const x of Array.isArray(log) ? log : []) if(x && ["code","photo","math","timeout"].includes(x.how)) ev("alarm_ended", {how:x.how}, "", false, +x.at || 0);
+  usageSend();
 }
 function track(){
+  if(PH.key){ usageOpen(); return }
   if(!GC || !S.settings.analytics || navigator.onLine === false) return;
   const m = S.meta || (S.meta = {}); m.sent = Array.isArray(m.sent) ? m.sent : [];
   const now = Date.now(), k = keyOf(new Date());
@@ -2048,6 +2101,7 @@ function render(){
   KEEP.forEach(id => { const el = document.getElementById(id); if(el) keep[id] = el.type === "checkbox" ? el.checked : el.value });
   status = getStatus();
   if(!S.onboarded && !ob) ob = newOb("first");
+  if(ob && ob.mode === "first"){ const k = obSteps(ob)[ob.step]; ev("onboarding_step", {step:k}, "step:"+k) }
   const v = ob ? "ob" : view;
   app.innerHTML = v === "ob" ? obHTML() : v === "settings" ? settingsHTML() : v === "edit" ? editHTML() : v === "reports" ? reportsHTML() : todayHTML();
   sheetRoot.innerHTML = sheetHTML();
@@ -2066,7 +2120,7 @@ const TOUR = [
 function tourForUpdated(){ if(S.onboarded && !ob && S.meta.tour === undefined){ S.meta.tour = S.groups.length ? 0 : 1; save(true) } }
 const tourStops = () => TOUR.filter(x => app.querySelector(x.sel));
 function tourNext(){ if(!tour) return; tour.n++; if(tour.n >= tourStops().length) tourEnd(); else tourDraw() }
-function tourEnd(){ tour = null; fajrOpen = false; S.meta.tour = 1; save(true); render(); window.scrollTo(0, 0) }
+function tourEnd(){ if(tour) ev("tour_end", {finished:tour.n >= tourStops().length - 1, stop:tour.n + 1}, "tour"); tour = null; fajrOpen = false; S.meta.tour = 1; save(true); render(); window.scrollTo(0, 0) }
 function tourDraw(){
   const root = $("#tour"), on = !!tour && !ob && !sheet && view === "today", stops = on ? tourStops() : [];
   app.inert = !!stops.length; document.documentElement.classList.toggle("touring", !!stops.length);
@@ -2244,7 +2298,7 @@ function onClick(e){
     case "ob-start": flush(); sheet = null; ob = newOb(S.onboarded ? "rebuild" : "first"); render(); window.scrollTo(0,0); break;
     case "ob-next": { const n = $("#ob-name"); if(n) ob.name = n.value.trim().slice(0,30); ob.step = Math.min(obSteps(ob).length - 1, ob.step + 1); render(); window.scrollTo(0,0); break }
     case "ob-fajr": ob.fajr = v; render(); obAuto(); break;
-    case "ob-alarm": ob.fajrAlarm = v === "1"; render(); obAuto(); break;
+    case "ob-alarm": ob.fajrAlarm = v === "1"; if(ob.mode === "first") ev("alarm_choice", {now:v === "1"}, "alarm"); render(); obAuto(); break;
     case "ob-meth": ob.meth = Object.hasOwn(GUIDES, v) ? v : ""; qrOpen = false; render(); window.scrollTo(0,0); break;
     case "ob-mine-new": ob.draft = {label:"", when:"daily", days:[], times:3}; render(); { const e = $("#mine-label"); e.focus({preventScroll:true}); e.scrollIntoView({block:"center"}) } break;
     case "ob-mine-idea": ob.draft.label = MINE_IDEAS[+v] || ""; render(); break;
@@ -2291,7 +2345,7 @@ function onClick(e){
       if(first && gs.length){ S.meta.steps = {}; S.meta.tour = 0; tour = {n:0} }
       else if(first) S.meta.tour = 1;      // a blank page has nothing to show around
       S.onboarded = true; ob = null; view = "today"; ptCache = {}; save(true); render(); window.scrollTo(0,0); tourDraw();
-      if(first){ ping("/start/"+(gs.length ? "smart" : "empty")); gs.forEach(g => ping("/group/"+(g.pack || g.icon || "custom"))) }
+      if(first){ ping("/start/"+(gs.length ? "smart" : "empty")); gs.forEach(g => ping("/group/"+(g.pack || g.icon || "custom"))); ev("onboarding_done", {blank, alarm:S.settings.alarm.enabled, code:alarmReady(), notifications:!!status.notifications, exact:!!status.exact, lockscreen:!!status.fullScreen, camera:!!status.camera, battery:!!status.battery}, "done") }
       if(A && !status.notifications && gs.length) A.requestNotifications();
       break;
     }
@@ -2335,7 +2389,7 @@ function onClick(e){
       break;
     }
     case "fajr-alarm-on": if(A){ S.settings.alarm.enabled = true; save(true); go("settings", alarmReady() ? "sec-alarm" : "sec-code"); toast(alarmReady() ? "المنبه اتظبط" : "سجّل الكود عشان المنبه يشتغل") } break;
-    case "chal-start": S.settings.fajr.challenge = {start:keyOf(today)}; save(true); render(); toast("بدأ تحدّي ٤٠ يوم فجر. ربنا يعينك 🌅"); ping("/challenge/start"); break;
+    case "chal-start": S.settings.fajr.challenge = {start:keyOf(today)}; save(true); render(); toast("بدأ تحدّي ٤٠ يوم فجر. ربنا يعينك 🌅"); ping("/challenge/start"); ev("challenge_start"); break;
     case "chal-stop": if(confirmDel !== "__chal"){ armConfirm("__chal"); break } confirmDel = null; S.settings.fajr.challenge = null; save(true); render(); break;
     case "sleep-step": S.settings.fajr.sleepHours = Math.max(5, Math.min(9, S.settings.fajr.sleepHours + (+v))); save(true); render(); break;
     case "bedtime": S.settings.fajr.bedtime = !S.settings.fajr.bedtime; save(true); render(); break;
@@ -2345,11 +2399,9 @@ function onClick(e){
     case "share-backup": { flush(); const bk = Object.assign({}, S); delete bk.meta; if(A && A.share) A.share(JSON.stringify(bk)); else copyText(JSON.stringify(bk), "اتنسخت"); break }
     case "prev": sel.setDate(sel.getDate()-1); render(); break;
     case "next": if(keyOf(sel) !== keyOf(today)){ sel.setDate(sel.getDate()+1); render() } break;
-    case "settings": go("settings"); break;
-    case "edit": go("edit"); break;
-    case "reports": go("reports"); break;
+    case "settings": case "edit": case "reports": ev("screen_open", {screen:act}, "screen:"+act, true); go(act); break;
     case "back": goBack(); break;
-    case "task-check": { const t = S.tasks[id]; if(!t) break; t.done = !t.done; t.doneAt = t.done ? Date.now() : null; save(true); render(); break }
+    case "task-check": { const t = S.tasks[id]; if(!t) break; t.done = !t.done; t.doneAt = t.done ? Date.now() : null; if(t.done) ev("first_task_done", null, "taskdone"); save(true); render(); break }
     case "task-del": { const t = S.tasks[id]; if(!t) break; delete S.tasks[id]; if(sheet && sheet.type === "task") sheet = null; save(true); render(); toast("التاسك اتمسح", () => { S.tasks[id] = t; save(true); render() }); break }
     case "task-open": flush(); sheet = {type:"task", id}; render(); break;
     case "task-save": {
@@ -2364,7 +2416,7 @@ function onClick(e){
     case "tour-next": tourNext(); break;
     case "tour-end": tourEnd(); break;
     case "tour-start": sheet = null; view = "today"; sel = new Date(today); fajrOpen = true; tour = {n:0}; render(); break;
-    case "guide": flush(); if(tour) tourEnd(); sheet = {type:"guide"}; render(); break;
+    case "guide": flush(); if(tour) tourEnd(); sheet = {type:"guide"}; ev("screen_open", {screen:"guide"}, "screen:guide", true); render(); break;
     case "guide-go": guideGo(v); break;
     case "toggle-due": showDue = !showDue; dueQ = null; render(); if(showDue) focusSel("#new-date"); break;
     case "fix": go("settings", permIssue() === NO_CODE ? "sec-code" : "sec-perms"); break;
@@ -2462,7 +2514,7 @@ function onClick(e){
     case "adk-pm": S.settings.adhkar.pm = !S.settings.adhkar.pm; save(true); render(); break;
     case "updates-notify": S.settings.updatesNotify = !S.settings.updatesNotify; save(true); render(); break;
     case "nightly-enabled": S.settings.nightly.enabled = !S.settings.nightly.enabled; save(true); render(); break;
-    case "analytics": S.settings.analytics = !S.settings.analytics; save(true); render(); break;
+    case "analytics": { const on = !statsOn(); S.settings.analytics = on; if(PH.key){ S.settings.analyticsYes = on; if(!on) usageForget() } save(true); render(); break }
     case "scan": if(A){ scanFor = v === "verify" ? "verify" : "set"; A.scanCode() } break;
     case "qr-make": {
       const al = S.settings.alarm;
@@ -2470,7 +2522,7 @@ function onClick(e){
       if(alarmReady() && !(al.method === "code" && al.code === al.qr) && confirmDel !== "__qr"){ armConfirm("__qr"); toast("المنبه بيسكت دلوقتي بحاجة تانية. دوس تاني لو عاوز تغيّرها للـ QR"); break }
       confirmDel = null;
       if(!al.qr) al.qr = newQr();
-      if(al.code !== al.qr || al.method !== "code"){ al.code = al.qr; al.method = "code"; save(true); toast("ده الكود بتاعك. اطبعه وعلّقه في الحمام") }
+      if(al.code !== al.qr || al.method !== "code"){ al.code = al.qr; al.method = "code"; codeSaved("qr"); save(true); toast("ده الكود بتاعك. اطبعه وعلّقه في الحمام") }
       qrOpen = true; render();
       if(A && A.requestCamera && !status.camera) A.requestCamera();   // making a code never opens the camera, and the alarm needs it
       break;
@@ -2496,8 +2548,8 @@ function onClick(e){
     }
     case "reset": {
       if(confirmDel !== "__reset"){ armConfirm("__reset"); break }
-      confirmDel = null; const theme = S.settings.theme, meta = S.meta, an = S.settings.analytics;
-      S = defaults(); S.settings.theme = theme; S.meta = meta; S.settings.analytics = an; ob = null;
+      confirmDel = null; const theme = S.settings.theme, meta = S.meta, an = S.settings.analytics, yes = S.settings.analyticsYes;
+      S = defaults(); S.settings.theme = theme; S.meta = meta; S.settings.analytics = an; if(yes !== undefined) S.settings.analyticsYes = yes; usageForget(); ob = null;
       save(true); applyTheme(); render(); window.scrollTo(0,0); break;
     }
     case "check-update": checkUpdate(true); break;
@@ -2553,12 +2605,13 @@ app.addEventListener("submit", e => {
   S.tasks[uid("t")] = Object.assign({text, kind:newKind || guessKind(text), done:false, createdAt:Date.now(), doneAt:null}, r);
   inp.value = ""; ["new-date","new-time"].forEach(i => { const x = document.getElementById(i); if(x) x.value = "" }); showDue = false; newKind = ""; dueQ = null;
   save(true); render(); focusSel("#newtask");
+  ev("first_task", {due:!!r.due}, "task");
   if(r.due) toast(dueSaid(r));
   else if(first) toast("اتضافت. لما تخلصها، دوس على المربع اللي جنبها");
 });
 app.addEventListener("focusin", e => { if(e.target.id === "newtask" && !taskMore){ taskMore = true; $("#sec-tasks").classList.add("full") } });
 
-document.addEventListener("visibilitychange", () => { if(document.visibilityState === "hidden") flush() });
+document.addEventListener("visibilitychange", () => { if(document.visibilityState === "hidden"){ flush(); usageSend() } });
 // Escape closes a sheet on laptops, like the back button on phones
 document.addEventListener("keydown", e => { if(e.key === "Escape" && sheet){ sheet = null; render() } else if(e.key === "Escape" && tour) tourEnd() });
 
@@ -2580,7 +2633,7 @@ function testAlarm(){
     toast("قبل التجربة فعّل: " + miss.map(k => TEST_NEEDS[k]).join("، ")); return;
   }
   if(!status.camera && A.requestCamera){ testAfterCamera = true; A.requestCamera(); return }
-  A.testAlarm(20); toast("المنبه هيرن بعد ٢٠ ثانية. اقفل الشاشة.");
+  A.testAlarm(20); ev("alarm_test"); toast("المنبه هيرن بعد ٢٠ ثانية. اقفل الشاشة.");
 }
 window.onNativeStatus = () => {
   render();
@@ -2600,17 +2653,18 @@ window.onNativeChange = ev => {
   if(ev.kind === "check"){ const d = day(ev.date); (d.checks = d.checks || {})[ev.item] = true; const it = itemById(ev.item); if(it && it.target > 1) (d.counts = d.counts || {})[ev.item] = it.target }
   else if(ev.kind === "count"){ const d = day(ev.date); d.counts = d.counts || {}; d.counts[ev.item] = Math.max(d.counts[ev.item] || 0, ev.n); if(ev.done) (d.checks = d.checks || {})[ev.item] = true }
   else if(ev.kind === "wake"){ const d = day(ev.date); d.fajr = Object.assign(d.fajr || {}, {wake:ev.hm}) }
-  else if(ev.kind === "photo"){ S.settings.alarm.method = "photo"; S.settings.alarm.photo = {labels:ev.labels, at:ev.at}; qrOpen = false; if(!obCoded()) toast("صورة الحوض اتسجلت. المنبه هيسكت بيها") }
+  else if(ev.kind === "photo"){ S.settings.alarm.method = "photo"; S.settings.alarm.photo = {labels:ev.labels, at:ev.at}; qrOpen = false; codeSaved("photo"); if(!obCoded()) toast("صورة الحوض اتسجلت. المنبه هيسكت بيها") }
   else if(ev.kind === "task"){ const t = S.tasks[ev.id]; if(t && !t.done){ t.done = true; t.doneAt = ev.at } }
   else return;
   if(ev.kind === "photo" || (!ob && !sheet)) render();
 };
 function obCoded(){ if(!ob || ob.mode !== "first" || obSteps(ob)[ob.step] !== "code") return false; ob.meth = ""; ob.step++; render(); window.scrollTo(0,0); return true }
+function codeSaved(way){ ev("code_saved", {way}, "code:"+way) }
 window.onNativeScan = code => {
   const verify = scanFor === "verify"; scanFor = "set";
   if(!code){ toast("ماتسجلش كود"); return }
   if(verify){ toast(code === S.settings.alarm.code ? "تمام، الكود بيتقري. المنبه هيسكت بيه" : "ده مش الكود المتسجل. امسح الـ QR اللي طبعته"); return }
-  S.settings.alarm.code = code; S.settings.alarm.method = "code"; if(code !== S.settings.alarm.qr) qrOpen = false; save(true); render();
+  S.settings.alarm.code = code; S.settings.alarm.method = "code"; codeSaved(code === S.settings.alarm.qr ? "qr" : "barcode"); if(code !== S.settings.alarm.qr) qrOpen = false; save(true); render();
   if(!obCoded()) toast("الكود اتسجل. المنبه مش هيسكت غير بيه");
 };
 window.onNativeLocation = loc => {

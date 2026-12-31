@@ -95,11 +95,11 @@ Most of us miss Fajr because we sleep late, not because we lack willpower. Yawmi
 
 - **Does your app collect or share any of the required user data types?** Yes
 - **Is all of the user data collected by your app encrypted in transit?** Yes (HTTPS)
-- **Do you provide a way for users to request that their data is deleted?** Yes (الإحصائيات مجهولة، ومفيش بيانات شخصية متخزنة على سيرفر. وتقدر تقفلها من الإعدادات)
+- **Do you provide a way for users to request that their data is deleted?** يتراجع قبل الإرسال: قفل الإحصائيات بيوقف الإرسال ويمسح الرقم من الموبايل، بس مش بيمسح اللي اتبعت قبل كده
 - **Data types collected:**
   - **App activity → App interactions:** Collected · Not shared · Optional (users can turn it off) · Purpose: **Analytics**
   - **App info and performance → Crash logs, Diagnostics:** Collected · Not shared · Optional · Purpose: **Analytics** (نوع العطل ومكانه في الكود ورقم النسخة بس)
-  - **Device or other IDs:** Not collected
+  - **Device or other IDs:** Collected · Not shared · Optional · Purpose: **Analytics** (رقم عشوائي للتثبيت مع إحصائيات PostHog، من النسخة اللي بعد ٢٢)
   - **Location:** Not collected (الموقع بيتحسب عليه المواقيت على الجهاز ومش بيطلع منه)
   - **Photos/videos:** Not collected (الكاميرا للمسح بس)
   - **Personal info / Health:** Not collected (كل اللي بتكتبه على الجهاز بس)

@@ -1,6 +1,7 @@
 """Shared test harness: the page in headless Chromium, with or without a fake Android bridge."""
 import json
 import pathlib
+import re
 import subprocess
 import sys
 
@@ -24,8 +25,9 @@ FAKE_ANDROID = """
     country: () => get("country", ""),
     openDateSettings: () => window.__calls.push("dateSettings"),
     startAt: () => { const w = get("startAt", ""); ss.removeItem("startAt"); return w },
+    alarmLog: () => { const c = get("alarmLog", ""); ss.removeItem("alarmLog"); return c },
     lastCrash: () => { const c = get("crash", ""); ss.removeItem("crash"); return c },
-    status: () => JSON.stringify({notifications:get("notif", "1") === "1", exact:true, fullScreen:true, battery:true, camera:get("camera", "1") === "1", nextAlarm:+get("nextAlarm", "0"), version:"test", versionCode:7, selfUpdate:get("selfUpdate", "1") === "1"}),
+    status: () => JSON.stringify({notifications:get("notif", "1") === "1", exact:true, fullScreen:true, battery:true, camera:get("camera", "1") === "1", nextAlarm:+get("nextAlarm", "0"), version:get("version", "test"), versionCode:7, selfUpdate:get("selfUpdate", "1") === "1"}),
     prayerTimes: () => "",
     shareImage: d => window.__calls.push("shareImage:"+d.slice(0, 22)), printImage: d => window.__calls.push("printImage:"+d.slice(0, 22)),
     scanCode: () => window.__calls.push("scan"), photoSetup: () => window.__calls.push("photoSetup"), testAlarm: () => window.__calls.push("testAlarm"),
@@ -47,10 +49,11 @@ def browser():
 class App:
     """One app session: a page plus the errors and analytics pings it produced."""
 
-    def __init__(self, browser, android=False, scheme="light", width=360, preset=None, tz="Africa/Cairo"):
+    def __init__(self, browser, android=False, scheme="light", width=360, preset=None, tz="Africa/Cairo", key="phc_test", offline=False):
         self.ctx = browser.new_context(viewport={"width": width, "height": 740}, timezone_id=tz,
                                        locale="ar-EG", color_scheme=scheme)
         self.errors, self.pings, self.requests = [], [], []
+        self.key, self.batches, self.offline = key, [], offline      # [key]: the PostHog key the page has; "" is the older counter
         if preset:
             # native-side state as it is when the app starts (set before the page loads; writing
             # sessionStorage right before a reload can race with Chromium's storage sync)
@@ -68,8 +71,19 @@ class App:
     def _net(self, route):
         url = route.request.url
         if url.startswith("file:"):
+            if url == PAGE:
+                html = pathlib.Path(ROOT / "android/app/src/main/assets/index.html").read_text(encoding="utf-8")
+                html, n = re.subn(r'key:"phc_\w+"}', f'key:"{self.key}"' + "}", html)      # never the real one from a test
+                assert n == 1
+                return route.fulfill(status=200, content_type="text/html; charset=utf-8", body=html)
             return route.continue_()
         self.requests.append(url)
+        if "posthog" in url:
+            if self.offline:
+                return route.abort()
+            if route.request.method == "POST":
+                self.batches.append(json.loads(route.request.post_data))
+            return route.fulfill(status=200, headers={"Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*"}, body='{"status":1}')
         if "goatcounter" in url:
             self.pings.append(url)
             return route.fulfill(status=204, body="")

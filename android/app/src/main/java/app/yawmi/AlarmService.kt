@@ -180,7 +180,10 @@ class AlarmService : Service() {
         if (timedOut) {
             // nobody came: close its screen too, or it stays lit with the camera on
             onTimeout?.invoke()
-            if (mode == "fajr" && !test) Scheduler.followUp(this)
+            if (mode == "fajr" && !test) {
+                Scheduler.followUp(this)
+                AlarmLog.add(this, "timeout")
+            }
         }
         if (timedOut && mode == "task" && taskId.isNotEmpty() && !Store.ringDone(this, taskId, taskDate)) {
             val kind = if (taskDate.isEmpty()) "task" else "item"

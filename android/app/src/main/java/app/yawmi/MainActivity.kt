@@ -271,6 +271,10 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun lastCrash(): String = Crash.take(ctx)
 
+        /** How the Fajr alarm ended since the last time the page asked, once. */
+        @JavascriptInterface
+        fun alarmLog(): String = AlarmLog.take(ctx)
+
         /** The country of the mobile network (or the SIM), like "EG"; "" without one. Needs no permission. */
         @JavascriptInterface
         fun country(): String = try {

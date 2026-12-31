@@ -149,7 +149,7 @@ def test_prayer_times_match_the_alarm(app):
 
 
 def test_errors_are_counted_without_details(app):
-    a = app()
+    a = app(key="")
     a.onboard()
     a.js("setTimeout(() => { null.x }, 0)")
     a.page.wait_for_timeout(150)
@@ -159,7 +159,7 @@ def test_errors_are_counted_without_details(app):
 
 
 def test_no_pings_when_stats_are_off(app):
-    a = app()
+    a = app(key="")
     a.onboard()
     a.js("(() => { window.__yawmi.S.settings.analytics = false })()")
     a.pings.clear()
@@ -227,10 +227,10 @@ def test_restore_from_settings(app):
 
 
 def test_crash_from_last_run_is_counted(app):
-    first = app(android=True)
+    first = app(android=True, key="")
     first.onboard()
     doc = first.js("sessionStorage.getItem('disk')")
-    a = app(android=True, preset={"disk": doc, "crash": "NullPointerException at Store.kt:42"})
+    a = app(android=True, key="", preset={"disk": doc, "crash": "NullPointerException at Store.kt:42"})
     assert any("%2Fcrash%2Fv7%2FNullPointerException" in p for p in a.pings)
 
 
@@ -769,7 +769,7 @@ def test_home_shows_something_to_tick_and_tasks_early(app):
 
 
 def test_preview_build_is_not_counted(app):
-    a = app(android=True)
+    a = app(android=True, key="")
     assert a.js("window.__yawmi && true")
     a.js("(() => { const s = window.Android.status; window.Android.status = () => JSON.stringify(Object.assign(JSON.parse(s()), {version:'5.2.1-preview'})) })()")
     a.js("window.onNativeResume()")
