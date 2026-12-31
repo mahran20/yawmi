@@ -14,12 +14,13 @@ ringing() { sh dumpsys activity services $P | grep -q 'AlarmService' && echo yes
 clock() { sh cmd alarm set-time "$(( $(TZ=Africa/Cairo date -d "$1" +%s) * 1000 ))" >/dev/null; sleep 6; }
 said() { sh dumpsys notification --noredact | grep -q "$1" && echo yes || echo no; }
 has() { sh uiautomator dump /sdcard/u.xml >/dev/null 2>&1; sh cat /sdcard/u.xml | grep -q "$1" && echo yes || echo no; }
-same() { adb pull $D/data.json /tmp/now.json >/dev/null 2>&1; python3 tools/saves_diff.py "$1" /tmp/now.json | head -5; }
+same() { rm -f /tmp/now.json; adb pull $D/data.json /tmp/now.json >/dev/null 2>&1 || { echo "can't read the data"; return; }; python3 tools/saves_diff.py "$1" /tmp/now.json | head -5; }
 sh settings put global auto_time 0; sh settings put global auto_time_zone 0; sh cmd alarm set-timezone Africa/Cairo >/dev/null
 sh svc wifi disable; sh svc data disable      # version 22 would count these visits in the statistics
 
 # $1: a save from tests/saves. Installs version 22 with it, opens it once, then puts this version over it.
 update_with() {
+  adb shell true || { echo "FAIL the emulator itself stopped, run it again"; exit 1; }
   adb uninstall $P >/dev/null 2>&1
   clock '2027-01-01 20:00'
   adb install "$OLD" >/dev/null || { echo "FAIL version 22 doesn't install"; exit 1; }
@@ -44,14 +45,6 @@ check "with a code: Android has it" "$(planned)" yes
 check "with a code: data before opening" "$(same tests/saves/v22-busy.json)" "nothing lost"
 check "permissions stay" "$(sh dumpsys package $P | grep -E 'POST_NOTIFICATIONS: granted=true|CAMERA: granted=true' | wc -l)" 2
 check "exact alarms stay allowed" "$(sh cmd appops get $P SCHEDULE_EXACT_ALARM | grep -c allow)" 1
-T=$(next); clock "$(TZ=Africa/Cairo date -d "@$((T - 60))" '+%F %T')"
-check "not before its time" "$(ringing)" no
-for _ in $(seq 14); do sleep 8; [ "$(ringing)" = yes ] && break; done
-check "with a code: rings, never opened since the update" "$(ringing)" yes
-sh input keyevent KEYCODE_WAKEUP; sh wm dismiss-keyguard; sleep 2
-sh am start -n $P/app.yawmi.MainActivity >/dev/null; sleep 12
-check "opening the app leads to the scanner" "$(has 'امسح الكود اللي سجلته')" yes
-adb exec-out screencap -p > upgrade-ring.png
 sh am force-stop $P; clock '2027-01-02 12:00'
 sh am start -W -n $P/app.yawmi.MainActivity >/dev/null; sleep 12; sh input keyevent KEYCODE_HOME; sleep 4
 check "with a code: data after opening" "$(same tests/saves/v22-busy.json)" "nothing lost"
@@ -70,6 +63,17 @@ clock '2027-01-04 12:00'; check "no code: then it stops" "$(at "$(next)")" none
 update_with tests/saves/v22-empty.json "alarm off" no
 check "alarm off: stays off" "$(at "$(next)")" none
 check "alarm off: no message about a code" "$(said 'منبه الفجر محتاج كود')" no
+# The ring itself, last: a phone that was updated and not opened, at Fajr
+update_with tests/saves/v22-busy.json "at Fajr" yes
+T=$(next); clock "$(TZ=Africa/Cairo date -d "@$((T - 60))" '+%F %T')"
+check "at Fajr: not before its time" "$(ringing)" no
+for _ in $(seq 14); do sleep 8; [ "$(ringing)" = yes ] && break; done
+check "at Fajr: rings, never opened since the update" "$(ringing)" yes
+sh input keyevent KEYCODE_WAKEUP; sh wm dismiss-keyguard; sleep 2
+sh am start -n $P/app.yawmi.MainActivity >/dev/null; sleep 12
+check "at Fajr: opening the app leads to the scanner" "$(has 'امسح الكود اللي سجلته')" yes
+adb exec-out screencap -p > upgrade-ring.png
+adb shell true || { echo "FAIL the emulator itself stopped, run it again"; exit 1; }
 echo "--- crashes"; adb logcat -b crash -d | tail -30
 adb logcat -b crash -d | grep -q "$P" && FAILED=1
 exit $FAILED
