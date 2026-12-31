@@ -4,7 +4,12 @@ import json
 import sys
 
 
+OWN = {".meta.lastPing"}      # the app's own note of the last day it was opened, not something of the user's
+
+
 def lost(old, new, path=""):
+    if path in OWN:
+        return []
     if isinstance(old, dict) and isinstance(new, dict):
         return [x for k, v in old.items() for x in (lost(v, new[k], f"{path}.{k}") if k in new else [f"{path}.{k} is gone"])]
     if isinstance(old, list) and isinstance(new, list) and len(old) == len(new):
