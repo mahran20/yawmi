@@ -70,3 +70,16 @@ def test_web_users_keep_theirs(app):
     a.js(f"localStorage.setItem('yawmi', {json.dumps(SAVES['v22-busy'])})")
     a.reload()
     assert a.ob_step() is None and lost(json.loads(SAVES["v22-busy"]), a.S()) == []
+
+
+def test_the_news_comes_first_then_the_tour(app):
+    a = app(android=True, preset={"disk": SAVES["v22-busy"], "selfUpdate": "0"})
+    a.js("sessionStorage.setItem('disk', %s); localStorage.setItem('seenVer', '22')" % json.dumps(SAVES["v22-busy"]))
+    a.reload()
+    news = a.page.text_content(".sheet .news")
+    assert a.page.locator(".sheet .news li").count() == 5 and "أذكار" in news and "الإحصائيات" in news
+    assert not a.page.is_visible("#tour .tip"), "one thing at a time"
+    a.no_overflow()
+    a.click(".sheet [data-act=sheet-close] >> nth=0")
+    a.page.wait_for_timeout(200)
+    assert not a.page.is_visible(".sheet .news") and a.page.is_visible("#tour .tip")
