@@ -1,0 +1,10 @@
+name: Debug usage
+on:
+  push:
+    branches: [debug-upgrade]
+jobs:
+  t:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install playwright==1.56.0 pytest && python -m playwright install --with-deps chromium && python tools/dbg_usage.py
