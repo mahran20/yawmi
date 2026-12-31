@@ -53,6 +53,7 @@ without migrating it there.
 |---|---|---|
 | `tests/test_web.py` | the page in headless Chromium, as the web app and with a fake Android bridge: onboarding, every screen in both themes, bad and old data, import, count habits, native changes, failed saves, snapshot recovery, crash and error counts, update check, web copy in sync | `pip install pytest playwright && python -m playwright install chromium && pytest tests` |
 | `tests/test_security.py` | hostile saved data, backups and scan results never run code; only GoatCounter is contacted (Play build); pings carry nothing personal and stop when stats are off; only system entry points are exported | same as above |
+| `tests/test_upgrade.py` | someone who already uses version 22 opens this version: nothing of theirs is lost (`tests/saves/`, made by version 22 itself) | same as above |
 | `android/app/src/test` | prayer times, schedules, day boundary, storage recovery and snapshots | `cd android && gradle testDebugUnitTest` |
 
 Any JavaScript error during a web test fails it.
@@ -60,6 +61,8 @@ Any JavaScript error during a web test fails it.
 | Tool | What it does |
 |---|---|
 | `tools/smoke.sh`, `tools/alarm-check.sh` | on an Android emulator, for every pull request: the app opens; the Fajr alarm rings and can be stopped over a PIN lock, with permissions missing, and next to other reminders |
+| `tools/upgrade-check.sh` | on an emulator, for every pull request: this version is installed over version 22; data, code and permissions stay, and Fajr rings without the app being opened |
+| `tools/make-upgrade-saves.py` | the saves in `tests/saves/`; run it on each released version |
 | `tools/build-preview.py OUT.html` | the public preview page: the real page in one file, with a pretend phone |
 | `tools/make-places.py` | the PLACES list (needs `geonamescache`) |
 | `tools/make-places-test.py` | the rows that `PrayerTimesTest.kt` compares with the page |
