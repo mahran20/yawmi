@@ -48,6 +48,20 @@ check "rings" "$(ringing)" yes
 [ "$(ringing)" = yes ] || { sh dumpsys alarm | grep -B2 -A6 "app.yawmi.FAJR" | head -30; adb logcat -d | grep -iE "yawmi|AlarmManager" | tail -30; }
 check "at" "$(sh TZ=Africa/Cairo date +%H:%M)" 05:03
 adb exec-out screencap -p > alarm.png
+# no camera permission (a code made in the app never asked for it): the alarm asks, and then scans. Math stays one tap away.
+ui() { sh uiautomator dump /sdcard/u.xml >/dev/null 2>&1; sh cat /sdcard/u.xml; }
+has() { ui | grep -q "$1" && echo yes || echo no; }
+tap() { local b; b=$(ui | grep -oP "text=\"$1\"[^>]*bounds=\"\K[^\"]+" | head -1); [ -n "$b" ] || { echo "nothing to tap: $1"; ui | grep -oP 'text="[^"]+"' | head -20; return; }
+  sh input tap $(echo "$b" | tr '[],' '   ' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}'); sleep 5; }
+sh input keyevent KEYCODE_WAKEUP; sh wm dismiss-keyguard; sleep 2
+sh am start -n $P/app.yawmi.AlarmActivity >/dev/null; sleep 5
+check "no camera: says so" "$(has 'الكاميرا مقفولة على يومي')" yes
+tap "افتح الكاميرا"
+check "Android asks" "$(has 'While using the app')" yes
+tap "While using the app"
+check "allowed: the scanner opens" "$(has 'امسح الكود اللي سجلته')" yes
+check "still ringing" "$(ringing)" yes
+adb exec-out screencap -p > alarm-camera.png
 check "next one is tomorrow" "$(at "$(next)" Africa/Cairo | cut -d' ' -f1)" "2027-01-01"
 # another country: the numbers the page saves are the ones the alarm uses (Riyadh, Umm al-Qura, Fajr 5:14)
 clock '2026-12-30 20:00'; zone Asia/Riyadh

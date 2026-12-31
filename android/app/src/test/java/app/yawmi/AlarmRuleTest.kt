@@ -26,6 +26,14 @@ class AlarmRuleTest {
         assertFalse(AlarmRule.needsCode(photo))
     }
 
+    @Test fun needsTheCameraOnlyWhenItWillRing() {
+        assertTrue(AlarmRule.needsCamera(code, false))
+        assertTrue(AlarmRule.needsCamera(photo, false))
+        assertFalse(AlarmRule.needsCamera(code, true))
+        assertFalse(AlarmRule.needsCamera(noCode, false))
+        assertFalse(AlarmRule.needsCamera(off, false))
+    }
+
     @Test fun offIsOff() {
         assertFalse(AlarmRule.rings(off, now, Long.MAX_VALUE))
         assertFalse(AlarmRule.needsCode(off))

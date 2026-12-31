@@ -27,6 +27,9 @@ object AlarmRule {
 
     fun needsCode(alarm: JSONObject?): Boolean = enabled(alarm) && !ready(alarm)
 
+    /** It has something to scan or photograph, but the camera isn't allowed: only math could stop it. */
+    fun needsCamera(alarm: JSONObject?, allowed: Boolean): Boolean = armed(alarm) && !allowed
+
     /** May it ring at [t]? */
     fun rings(alarm: JSONObject?, t: Long, graceUntil: Long): Boolean =
         enabled(alarm) && (ready(alarm) || t <= graceUntil)

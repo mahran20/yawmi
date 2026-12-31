@@ -50,6 +50,10 @@ class ReminderReceiver : BroadcastReceiver() {
                 if (!AlarmRule.needsCode(Store.settings(ctx).optJSONObject("alarm"))) return
                 Scheduler.setupNudged(ctx)
             }
+            "camera" -> {
+                if (!AlarmRule.needsCamera(Store.settings(ctx).optJSONObject("alarm"), Scheduler.cameraAllowed(ctx))) return
+                Scheduler.setupNudged(ctx, "cameraNudges")
+            }
             "prayer" -> {
                 if (Store.isChecked(ctx, date, item)) return
                 action = "صليت ✓"
@@ -123,7 +127,7 @@ class ReminderReceiver : BroadcastReceiver() {
                 if (Brief.adhkarLeft(data, day, which)) read = which
             }
         }
-        val channel = if (kind == "prayer" || kind == "setup") Notifs.CH_PRAYER else Notifs.CH_REMIND
+        val channel = if (kind == "prayer" || kind == "setup" || kind == "camera") Notifs.CH_PRAYER else Notifs.CH_REMIND
         Notifs.post(ctx, code % 10000, channel, title, text, action, kind, item, date, read, silent)
         if (kind == "item" || kind == "task") {
             Scheduler.scheduleNag(ctx, kind, item, date, baseTitle, baseText, code, attempt)

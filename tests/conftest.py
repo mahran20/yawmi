@@ -25,11 +25,11 @@ FAKE_ANDROID = """
     openDateSettings: () => window.__calls.push("dateSettings"),
     startAt: () => { const w = get("startAt", ""); ss.removeItem("startAt"); return w },
     lastCrash: () => { const c = get("crash", ""); ss.removeItem("crash"); return c },
-    status: () => JSON.stringify({notifications:true, exact:true, fullScreen:true, battery:true, camera:true, nextAlarm:+get("nextAlarm", "0"), version:"test", versionCode:7, selfUpdate:get("selfUpdate", "1") === "1"}),
+    status: () => JSON.stringify({notifications:true, exact:true, fullScreen:true, battery:true, camera:get("camera", "1") === "1", nextAlarm:+get("nextAlarm", "0"), version:"test", versionCode:7, selfUpdate:get("selfUpdate", "1") === "1"}),
     prayerTimes: () => "",
     shareImage: d => window.__calls.push("shareImage:"+d.slice(0, 22)), printImage: d => window.__calls.push("printImage:"+d.slice(0, 22)),
     scanCode: () => window.__calls.push("scan"), photoSetup: () => window.__calls.push("photoSetup"), testAlarm: () => window.__calls.push("testAlarm"),
-    setBars(){}, share(){}, copy(){}, openUrl: u => window.__calls.push("open:"+u), requestNotifications(){}, openExactAlarmSettings(){},
+    setBars(){}, share(){}, copy(){}, openUrl: u => window.__calls.push("open:"+u), requestNotifications(){}, requestCamera: () => window.__calls.push("requestCamera"), openExactAlarmSettings(){},
     openFullScreenSettings(){}, requestBattery(){}, requestLocation(){}
   };
 })();

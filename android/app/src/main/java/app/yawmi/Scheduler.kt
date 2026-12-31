@@ -1,5 +1,8 @@
 package app.yawmi
 
+import androidx.core.content.ContextCompat
+import android.content.pm.PackageManager
+import android.Manifest
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
@@ -37,6 +40,7 @@ object Scheduler {
     const val CODE_ADHKAR = 2100
     const val CODE_NIGHTLY = 4000
     const val CODE_SETUP = 4150
+    const val CODE_CAMERA = 4151
     const val CODE_BRIEF = 4200
     const val CODE_COMEBACK = 4600
     const val CODE_WEEKLY = 4700
@@ -119,10 +123,13 @@ object Scheduler {
         return until
     }
 
-    fun setupNudged(ctx: Context) {
+    fun setupNudged(ctx: Context, key: String = "setupNudges") {
         val p = prefs(ctx)
-        p.edit().putInt("setupNudges", p.getInt("setupNudges", 0) + 1).apply()
+        p.edit().putInt(key, p.getInt(key, 0) + 1).apply()
     }
+
+    fun cameraAllowed(ctx: Context): Boolean =
+        ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
 
     private fun millis(date: LocalDate, minutes: Int, zone: ZoneId): Long =
         date.plusDays((minutes / 1440).toLong()).atTime(minutes % 1440 / 60, minutes % 60).atZone(zone).toInstant().toEpochMilli()
@@ -183,6 +190,20 @@ object Scheduler {
         } else {
             prefs.edit().remove("setupNudges").apply()
             NotificationManagerCompat.from(ctx).cancel(CODE_SETUP)
+        }
+        // Before the night, check the camera is still allowed: Android takes it back after "only this time" or long disuse
+        if (cameraAllowed(ctx)) {
+            prefs.edit().remove("cameraNudges").apply()
+            NotificationManagerCompat.from(ctx).cancel(CODE_CAMERA)
+        }
+        if (AlarmRule.armed(alarm) && prefs.getInt("cameraNudges", 0) < AlarmRule.MAX_NUDGES) {
+            var t = millis(today, LocalTime.of(21, 0), zone)
+            if (t <= soon) t = millis(tomorrow, LocalTime.of(21, 0), zone)
+            remind(
+                ctx, am, CODE_CAMERA, t, "camera", "", "",
+                "الكاميرا مقفولة على يومي", "من غيرها مش هتعرف تمسح الكود الفجر. افتح يومي واسمح بيها."
+            )
+            codes.add(CODE_CAMERA)
         }
         prefs.edit().putLong("nextAlarm", nextAlarm).apply()
 

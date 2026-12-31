@@ -75,6 +75,12 @@ class MainActivity : AppCompatActivity() {
         js("window.onNativeStatus&&window.onNativeStatus()")
     }
 
+    private val camLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        // refused for good: Android doesn't ask again, only the settings can allow it
+        if (!granted && !shouldShowRequestPermissionRationale(Manifest.permission.CAMERA)) openAppDetails()
+        js("window.onNativeStatus&&window.onNativeStatus()")
+    }
+
     private val locLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) sendLocation() else js("window.onNativeLocation&&window.onNativeLocation(null)")
     }
@@ -310,6 +316,12 @@ class MainActivity : AppCompatActivity() {
                     openNotifSettings()
                 }
             }
+        }
+
+        /** The alarm scans while it rings, and a code made in the app never opened the camera before that. */
+        @JavascriptInterface
+        fun requestCamera() {
+            runOnUiThread { camLauncher.launch(Manifest.permission.CAMERA) }
         }
 
         @JavascriptInterface

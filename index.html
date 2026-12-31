@@ -1041,6 +1041,7 @@ function dayOf(ms){ const d = new Date(ms); d.setHours(12,0,0,0); return d }
 // the app's day an item was added on: after midnight but before the day starts still counts as the day before
 function bornDay(ms){ const d = new Date(ms); if(d.getHours() < CUT) d.setDate(d.getDate()-1); d.setHours(12,0,0,0); return d }
 
+const CAM_HINT = "لما الموبايل يسألك عن الكاميرا، اختار «أثناء استخدام التطبيق». لو اخترت «هذه المرة فقط» هتتقفل قبل الفجر.";
 const NO_CODE = "منبه الفجر لسه مش شغال. سجّل الكود";
 function permIssue(){
   if(!A) return null;
@@ -1049,6 +1050,7 @@ function permIssue(){
   if(anyReminder && !status.notifications) return "الإشعارات مقفولة، مش هيوصلك أي تذكير";
   if((armed || Object.values(S.tasks).some(t => !t.done && t.ring) || S.groups.some(g => g.items.some(i => i.ring && i.time))) && !status.exact) return "المنبه مش هيرن في معاده بالظبط. فعّل «المنبهات والتذكيرات»";
   if(armed && !status.fullScreen) return "منبه الفجر مش هيظهر والشاشة مقفولة";
+  if(armed && !status.camera) return "الكاميرا مقفولة، ومن غيرها مش هتعرف تسكّت المنبه بالمسح";
   if(al.enabled && !alarmReady()) return NO_CODE;
   if(armed && !status.battery) return "الموبايل ممكن يوقف المنبه عشان يوفر البطارية";
   return null;
@@ -1088,7 +1090,7 @@ const PICKS = [
   ["home", "🏠", "البيت والأسرة", o => o.areas.home, (o, x) => { o.areas.home = x }]
 ];
 function newOb(mode){ const o = obAnswers(mode); if(mode === "first"){ const g = guessPlace(); o.place = !g || g.cc !== "EG"; o.placed = !!g; if(g && g.cc !== S.settings.loc.cc) setPlace(g.cc, g.i); o.goals = {}; o.fajrAlarm = null; o.faith.am = o.faith.pm = false } return o }
-function obAnswers(mode){ return {mode, meth:"", mine:[], draft:null, step:0, name:S.settings.name || "", fajr:"some", fajrAlarm:true, sleep:S.settings.fajr.sleepHours || 7, areas:{}, areaText:{}, areaDays:{work:[0,1,2,3,4], study:[0,1,2,3,4]}, otherName:"", extra:"", prayers:true, faith:{quran:true, am:true, pm:true}, train:0, supps:{}, goals:{water:true, sleep:true}, needPerms:!!A && !(status.notifications && status.exact && status.fullScreen && status.battery)} }
+function obAnswers(mode){ return {mode, meth:"", mine:[], draft:null, step:0, name:S.settings.name || "", fajr:"some", fajrAlarm:true, sleep:S.settings.fajr.sleepHours || 7, areas:{}, areaText:{}, areaDays:{work:[0,1,2,3,4], study:[0,1,2,3,4]}, otherName:"", extra:"", prayers:true, faith:{quran:true, am:true, pm:true}, train:0, supps:{}, goals:{water:true, sleep:true}, needPerms:!!A && !(status.notifications && status.exact && status.fullScreen && status.battery && status.camera)} }
 /* The three ways to stop the alarm, each explained on its own screen before the camera opens. */
 const PHONE = (x, y, inner) => `<g transform="translate(${x} ${y})"><rect width="62" height="108" rx="12" fill="#10153A" stroke="#FFD2A8" stroke-width="2.5"/><path d="M25 7h12" stroke="#FFD2A8" stroke-width="2.5" stroke-linecap="round"/>${inner}</g>`;
 const FRAME = `<path d="M12 40V32h8M42 32h8v8M50 70v8h-8M20 78h-8v-8" fill="none" stroke="#8fe0b9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -1107,7 +1109,7 @@ const GUIDES = {
   qr:{t:"كود QR تطبعه وتعلّقه", s:"لو عندك طابعة أو مكتبة قريبة.", h:"اعمل كود وعلّقه في الحمام", act:"qr-make", go:"اعمل الكود",
     art:art(`<rect x="34" y="14" width="92" height="104" rx="6" fill="#FFF6EE"/><rect x="64" y="8" width="32" height="12" rx="3" fill="#F29A7B"/>${QRART(50, 34, 2.5, "#1F1A52")}<rect x="54" y="102" width="52" height="6" rx="3" fill="#E9D8F2"/>${PHONE(162, 11, FRAME + QRART(19, 43, 1, "#FFE3C4"))}`),
     steps:[["اعمل الكود", "كود خاص بيك، بدوسة واحدة."],["اطبعه", "أو ابعته لنفسك واطبعه في أي مكتبة."],["علّقه في الحمام", "الفجر امسحه والمنبه هيسكت."]],
-    note:"المنبه هيطلب الكود ده من أول فجر، فعلّقه قبل ما تنام."}
+    note:"هنطلب إذن الكاميرا عشان تمسحه بيها الفجر. وعلّقه قبل ما تنام."}
 };
 /* Something of the user's own on the first list: a name, when, and an icon guessed from the words. */
 const ICON_WORDS = [["💊",/دوا|دواء|علاج|فيتامين|حباي/],["📚",/قرا|كتاب|صفح|رواية/],["🎓",/كورس|درس|مذاكر|كلية|جامعة|امتحان/],["💼",/شغل|شيفت|اجتماع|عميل|دوام/],["📞",/كلّ?م|اتصل|مكالم/],["👨‍👩‍👧",/عيال|ولاد|أهل|ماما|بابا|مراتي|جوزي|بيت/],["🏃",/جري|رياض|تمرين|جيم|سباح|كورة/],["🚶",/مشي|أمشي/],["💰",/فلوس|مصروف|ادخ|توفير/],["🧹",/تنضيف|ترتيب|غسيل|طبخ/],["🎨",/رسم|موسيق|تصوير|هواي/],["✍️",/اكتب|كتابة|يوميات/],["🥗",/أكل|دايت|فطار|سكر/],["🪴",/زرع|نبات/],["📵",/سوشيال|موبايل|تدخين/]];
@@ -1258,7 +1260,7 @@ function obHTML(){
       + hint("دوس، واقفل الشاشة، واستنى لحد ما يرن، وسكّته بالكود. كده تنام وانت متطمّن.") + hint("مش جاهز دلوقتي؟ كمّل، وجرّبه بعدين من الإعدادات ← منبه الفجر.");
   } else if(k === "perms"){
     const st = status;
-    body = head("منبه الفجر", "الأذونات") + `<div class="permlist">${permRow("الإشعارات", st.notifications, "perm-notif")}${permRow("المنبهات والتذكيرات في معادها بالظبط", st.exact, "perm-exact")}${permRow("المنبه يظهر والشاشة مقفولة", st.fullScreen, "perm-full")}${permRow("مايتوقفش عشان توفير البطارية", st.battery, "perm-battery")}</div>`
+    body = head("منبه الفجر", "الأذونات") + `<div class="permlist">${permRow("الإشعارات", st.notifications, "perm-notif")}${permRow("المنبهات والتذكيرات في معادها بالظبط", st.exact, "perm-exact")}${permRow("المنبه يظهر والشاشة مقفولة", st.fullScreen, "perm-full")}${permRow("الكاميرا، عشان تسكّت المنبه بيها", st.camera, "perm-camera")}${permRow("مايتوقفش عشان توفير البطارية", st.battery, "perm-battery")}</div>` + (st.camera ? "" : hint(CAM_HINT))
       + hint("لو موبايلك شاومي أو ريلمي أو أوبو: من إعدادات التطبيق فعّل «التشغيل التلقائي» (Autostart) كمان.");
   } else if(k === "life"){
     body = head("", "يومك فيه إيه كمان؟") + hint("اختار اللي ينطبق عليك واكتب حاجاتك بكلامك. مفيش قالب لازم تمشي عليه، ولو مش عاوز حاجة من دول عدّي.")
@@ -1961,6 +1963,7 @@ function settingsHTML(){
     ${permRow("الإشعارات", st.notifications, "perm-notif")}
     ${permRow("المنبهات والتذكيرات في معادها بالظبط", st.exact, "perm-exact")}
     ${permRow("المنبه يظهر والشاشة مقفولة", st.fullScreen, "perm-full")}
+    ${permRow("الكاميرا، عشان تسكّت المنبه بيها", st.camera, "perm-camera")}${st.camera ? "" : `<p class="hint">${CAM_HINT}</p>`}
     ${permRow("مايتوقفش عشان توفير البطارية", st.battery, "perm-battery")}
     <p class="hint">لو موبايلك شاومي أو ريلمي أو أوبو: من إعدادات التطبيق فعّل «التشغيل التلقائي» (Autostart) كمان.</p></section>`
   : `<section class="card"><h2>المنبهات والتذكيرات</h2><p class="hint">متاحين في تطبيق الأندرويد بس. ${IS_IOS ? "الآيفون مابيسمحش لتطبيقات الويب ترن منبه أو تبعت تذكير في معاد." : "نسخة الويب مابتقدرش ترن منبه أو تبعت تذكير والصفحة مقفولة."}</p>${IS_ANDROID ? `<button class="btn wide" data-act="update">نزّل تطبيق الأندرويد</button>` : ""}</section>`}
@@ -2422,13 +2425,16 @@ function onClick(e){
       if(qrOpen){ qrOpen = false; render(); break }
       if(!al.qr) al.qr = newQr();
       if(al.code !== al.qr || al.method !== "code"){ al.code = al.qr; al.method = "code"; save(true); toast("ده الكود بتاعك. اطبعه وعلّقه في الحمام") }
-      qrOpen = true; render(); break;
+      qrOpen = true; render();
+      if(A && A.requestCamera && !status.camera) A.requestCamera();   // making a code never opens the camera, and the alarm needs it
+      break;
     }
     case "photo-setup": if(A && A.photoSetup) A.photoSetup(); break;
     case "qr-print": if(A && S.settings.alarm.qr) A.printImage(qrImage(S.settings.alarm.qr)); break;
     case "qr-share": if(A && S.settings.alarm.qr) A.shareImage(qrImage(S.settings.alarm.qr)); break;
     case "go-code": go("settings", "sec-code"); break;
-    case "test-alarm": if(A && !alarmReady()){ go("settings", "sec-code"); toast("سجّل الكود الأول، وبعدها جرّب المنبه") } else if(A){ A.testAlarm(20); toast("المنبه هيرن بعد ٢٠ ثانية. اقفل الشاشة.") } break;
+    case "test-alarm": if(A && !alarmReady()){ go("settings", "sec-code"); toast("سجّل الكود الأول، وبعدها جرّب المنبه") } else if(A) testAlarm(); break;
+    case "perm-camera": if(A && A.requestCamera) A.requestCamera(); break;
     case "perm-notif": if(A) A.requestNotifications(); break;
     case "perm-exact": if(A) A.openExactAlarmSettings(); break;
     case "perm-full": if(A) A.openFullScreenSettings(); break;
@@ -2518,7 +2524,16 @@ function openFromNotification(){
   if((w === "am" || w === "pm") && S.onboarded && adhkarItem(w)){ view = "today"; sel = new Date(today); adhkarOpen(w) }
 }
 window.onNativeBack = goBack;
-window.onNativeStatus = () => render();
+let testAfterCamera = false;
+/* The test must look like Fajr: with no camera it would only show math. */
+function testAlarm(){
+  if(!status.camera && A.requestCamera){ testAfterCamera = true; A.requestCamera(); return }
+  A.testAlarm(20); toast("المنبه هيرن بعد ٢٠ ثانية. اقفل الشاشة.");
+}
+window.onNativeStatus = () => {
+  render();
+  if(testAfterCamera){ testAfterCamera = false; if(status.camera) testAlarm(); else toast("اسمح بالكاميرا الأول، عشان تعرف تسكّت المنبه") }
+};
 window.onNativeResume = () => {
   flush(); load(); ptCache = {}; applyTheme();
   const t = logicalToday();
