@@ -48,31 +48,69 @@ object Notifs {
                 ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) ==
                 PackageManager.PERMISSION_GRANTED)
 
+    /**
+     * The notification of a task or an item keeps one number of its own. (They used to share a counter,
+     * so a second reminder erased the first one from the screen.)
+     */
+    fun idFor(kind: String, item: String, other: Int): Int =
+        if ((kind == "task" || kind == "item") && item.isNotEmpty()) 1_000_000 + (item.hashCode() and 0xFFFFFF) else other
+
+    /** Is Fajr's own channel blocked in the phone's settings? Then the alarm would ring with no screen. */
+    fun alarmBlocked(ctx: Context): Boolean =
+        ctx.getSystemService(NotificationManager::class.java).getNotificationChannel(CH_ALARM)?.importance == NotificationManager.IMPORTANCE_NONE
+
+    /** Takes away reminders for what has been done since, in the app or on the widget. */
+    fun tidy(ctx: Context, data: org.json.JSONObject) {
+        try {
+            for (n in ctx.getSystemService(NotificationManager::class.java).activeNotifications) {
+                val x = n.notification.extras
+                val item = x.getString("yItem") ?: continue
+                val date = x.getString("yDate") ?: ""
+                val done = if (x.getString("yKind") == "task") data.optJSONObject("tasks")?.optJSONObject(item)?.optBoolean("done", false) ?: true
+                else data.optJSONObject("days")?.optJSONObject(date)?.optJSONObject("checks")?.optBoolean(item, false) == true
+                if (done) NotificationManagerCompat.from(ctx).cancel(n.id)
+            }
+        } catch (e: Exception) {
+            // tidying must never break saving
+        }
+    }
+
     private fun openApp(ctx: Context, code: Int): PendingIntent = PendingIntent.getActivity(
-        ctx, 20000 + code,
+        ctx, 200_000_000 + code,
         Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
+
+    /** Opens the app on the morning ("am") or evening ("pm") adhkar. */
+    private fun openAdhkar(ctx: Context, code: Int, which: String): PendingIntent = PendingIntent.getActivity(
+        ctx, 400_000_000 + code,   // apart from openApp: extras alone don't make a PendingIntent different
+        Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra(MainActivity.EXTRA_ADHKAR, which),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
 
     /** When a ring can't start: a high-priority notification instead, for a task or an item. */
     fun ringFallback(ctx: Context, id: String, text: String, date: String) {
-        if (date.isEmpty()) post(ctx, 4500, CH_PRAYER, "تذكير", text, "خلصت ✓", "task", id, "")
-        else post(ctx, 4500, CH_PRAYER, "تذكير", text, "اتعمل ✓", "item", id, date)
+        val nid = idFor(if (date.isEmpty()) "task" else "item", id, 4500)
+        if (date.isEmpty()) post(ctx, nid, CH_PRAYER, "تذكير", text, "خلصت ✓", "task", id, "")
+        else post(ctx, nid, CH_PRAYER, "تذكير", text, "اتعمل ✓", "item", id, date)
     }
 
     fun alarmActivityIntent(ctx: Context, mode: String, test: Boolean, task: String = "", text: String = "", date: String = ""): PendingIntent =
         PendingIntent.getActivity(
-            ctx, if (mode == "task") 7002 else 7000,
-            Intent(ctx, AlarmActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION)
-                .putExtra("mode", mode).putExtra("test", test).putExtra("task", task).putExtra("text", text).putExtra("date", date),
+            ctx, if (mode == "task") 7002 else 7000, alarmScreen(ctx, mode, test, task, text, date),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+
+    fun alarmScreen(ctx: Context, mode: String, test: Boolean, task: String, text: String, date: String): Intent =
+        Intent(ctx, AlarmActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION)
+            .putExtra("mode", mode).putExtra("test", test).putExtra("task", task).putExtra("text", text).putExtra("date", date)
 
     @SuppressLint("MissingPermission")
     fun post(
         ctx: Context, code: Int, channel: String, title: String, text: String,
-        action: String?, kind: String, item: String, date: String
+        action: String?, kind: String, item: String, date: String,
+        read: String? = null, silent: Boolean = false
     ) {
         if (!canPost(ctx)) return
         ensureChannels(ctx)
@@ -82,18 +120,21 @@ object Notifs {
             .setContentTitle(title)
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
-            .setContentIntent(openApp(ctx, code))
+            .setContentIntent(if (read != null && kind == "adhkar") openAdhkar(ctx, code, read) else openApp(ctx, code))
             .setAutoCancel(true)
+            .setSilent(silent)
             .setPriority(
                 if (channel == CH_PRAYER) NotificationCompat.PRIORITY_HIGH
                 else NotificationCompat.PRIORITY_DEFAULT
             )
+        if (read != null) b.addAction(0, if (kind == "adhkar") "اقراها" else "اقرا ${Adhkar.NAMES[read]}", openAdhkar(ctx, code, read))
         if (action != null) {
+            b.addExtras(android.os.Bundle().apply { putString("yKind", kind); putString("yItem", item); putString("yDate", date) })
             val mark = Intent(ctx, ReminderReceiver::class.java).setAction(Scheduler.ACT_MARK)
                 .putExtra("kind", kind).putExtra("item", item).putExtra("date", date)
                 .putExtra("nid", code)
             val pi = PendingIntent.getBroadcast(
-                ctx, 10000 + code, mark,
+                ctx, 100_000_000 + code, mark,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             b.addAction(0, action, pi)
@@ -111,7 +152,7 @@ object Notifs {
         if (!canPost(ctx)) return
         ensureChannels(ctx)
         val open = PendingIntent.getActivity(
-            ctx, 20000 + code,
+            ctx, 500_000_000 + code,
             Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )

@@ -32,7 +32,7 @@ def test_onboarding_builds_the_day(app):
 
 def test_empty_start(app):
     a = app()
-    a.click("[data-act=ob-empty]")
+    a.empty()
     s = a.S()
     assert s["onboarded"] and s["groups"] == []
     assert a.page.is_visible("[data-act=ob-start]")
@@ -149,7 +149,7 @@ def test_prayer_times_match_the_alarm(app):
 
 
 def test_errors_are_counted_without_details(app):
-    a = app()
+    a = app(key="")
     a.onboard()
     a.js("setTimeout(() => { null.x }, 0)")
     a.page.wait_for_timeout(150)
@@ -159,7 +159,7 @@ def test_errors_are_counted_without_details(app):
 
 
 def test_no_pings_when_stats_are_off(app):
-    a = app()
+    a = app(key="")
     a.onboard()
     a.js("(() => { window.__yawmi.S.settings.analytics = false })()")
     a.pings.clear()
@@ -227,10 +227,10 @@ def test_restore_from_settings(app):
 
 
 def test_crash_from_last_run_is_counted(app):
-    first = app(android=True)
+    first = app(android=True, key="")
     first.onboard()
     doc = first.js("sessionStorage.getItem('disk')")
-    a = app(android=True, preset={"disk": doc, "crash": "NullPointerException at Store.kt:42"})
+    a = app(android=True, key="", preset={"disk": doc, "crash": "NullPointerException at Store.kt:42"})
     assert any("%2Fcrash%2Fv7%2FNullPointerException" in p for p in a.pings)
 
 
@@ -263,9 +263,8 @@ def test_web_onboarding_has_no_alarm_step(app):
 
 def test_alarm_step_explains_and_makes_a_qr(app):
     a = app(android=True)
-    assert "تمسح كود" in a.page.text_content(".lead")
     a.ob_to("how")
-    assert a.page.is_visible(".how") and a.page.get_attribute(".obbar", "aria-valuemax") == "14"
+    assert a.page.is_visible(".how") and a.page.get_attribute(".obbar", "aria-valuemax") == "13"
     a.ob_to("code")
     assert "مفيش كود متسجل" in a.page.text_content(".obbody")
     a.click("[data-act=qr-make]")
@@ -378,8 +377,8 @@ def test_version_matches_the_android_build():
 def test_onboarding_uses_your_own_words(app):
     a = app()
     p = a.page
-    a.click("[data-act=ob-next]")
-    p.fill("#ob-name", "سارة"); a.click("[data-act=ob-next]")
+    a.detailed("سارة")
+    a.click("[data-act=ob-next]"); a.click("[data-act=ob-next]")
     assert a.page.is_visible(".ob.dark")  # the night sky at the start
     a.ob_to("life")
     a.click("[data-act=ob-area][data-v=study]")
@@ -398,12 +397,12 @@ def test_onboarding_uses_your_own_words(app):
     p.fill("#ob-extra", "أقرا ١٠ صفحات")
     a.click("[data-act=ob-next]")
     assert a.ob_step() == "review" and a.page.is_visible(".ob.light")  # sunrise at the end
-    a.click("[data-act=ob-finish]")
+    a.click("[data-act=ob-finish][data-v=add]")
     groups = {g["title"]: g for g in a.S()["groups"]}
     assert [i["label"] for i in groups["المذاكرة"]["items"]] == ["ساعة أحياء", "حل مسائل كيميا"]
     assert groups["المذاكرة"]["sched"] == {"type": "days", "days": [0, 1, 2, 3]}
     assert [i["label"] for i in groups["الجيم"]["items"]] == ["سكوات", "بنش"]
-    assert [i["label"] for i in groups["مشروعي"]["items"]] == ["ساعة على المشروع"]
+    assert groups["مشروعي"]["items"] == [] and groups["مشروعي"]["ask"] == "project"  # left blank: asked later, nothing invented
     assert "أقرا ١٠ صفحات" in [i["label"] for i in groups["عاداتي"]["items"]]
 
 
@@ -422,7 +421,7 @@ def test_single_choice_screens_move_on_by_themselves(app):
     a = app()
     a.ob_to("fajr")
     a.pick("[data-act=ob-fajr][data-v=often]")
-    assert a.ob_step() == "sleep" and a.S()["onboarded"] is False
+    assert a.ob_step() == "sleep"
     a.pick("[data-act=ob-sleep][data-v='8']")
     assert a.ob_step() == "bedtime" and "مش لوحدك" in a.page.text_content(".obbody")
     # going back cancels a pending move
@@ -501,6 +500,8 @@ def test_fajr_strip_shows_14_days(app):
       localStorage.setItem('yawmi', JSON.stringify(o)) })()""")
     a.reload()
     assert a.page.is_visible(".fajr")
+    if a.page.is_visible(".fajr.line"):                      # by day the card is one line until it's tapped
+        a.click("[data-act=fajr-more]")
     assert a.page.locator(".fdots span").count() == 14
     assert a.page.locator(".fdots span.ok").count() >= 3
     assert "من ١٤" in a.page.inner_text(".fstrip .cap")
@@ -558,3 +559,436 @@ def test_ring_without_time_is_dropped_on_load(app):
     a.js("""(() => { const S = window.__yawmi.S; const it = S.groups.find(g => g.kind !== 'prayers').items[0]; it.ring = true; it.time = null; localStorage.setItem('yawmi', JSON.stringify(S)) })()""")
     a.reload()
     assert not any(i.get("ring") for g in a.S()["groups"] for i in g["items"])
+
+
+# ---------- short first run, adhkar, next steps ----------
+
+def test_short_first_run_on_the_web(app):
+    a = app()
+    assert a.ob_step() == "start"
+    a.page.fill("#ob-name", "سارة"); a.click("[data-act=ob-next]")
+    assert a.ob_step() == "pick" and a.page.get_attribute(".obbar", "aria-valuemax") == "2"
+    a.no_overflow()
+    a.click("[data-act=ob-pick][data-v=water]"); a.click("[data-act=ob-pick][data-v=work]")
+    a.click("[data-act=ob-pick][data-v=quran]")  # on by default: this turns it off
+    a.click("[data-act=ob-next]")
+    assert a.ob_step() == "ready" and "سارة" in a.page.text_content("h1")
+    a.click("[data-act=ob-finish]")
+    s = a.S()
+    labels = [i["label"] for g in s["groups"] for i in g["items"]]
+    assert s["onboarded"] and s["settings"]["name"] == "سارة"
+    assert labels == ["الفجر", "الظهر", "العصر", "المغرب", "العشاء", "شرب مية كفاية"]                # nothing is invented for work: the app asks
+    assert next(g for g in s["groups"] if g["title"] == "الشغل")["ask"] == "work"
+    assert not any("/fajr/" in p for p in map(__import__("urllib.parse").parse.unquote, a.pings))  # no personal answer is sent
+
+
+def test_short_first_run_alarm_later_or_now(app):
+    a = app(android=True)
+    a.start()
+    assert a.S()["settings"]["alarm"]["enabled"] is False
+    assert a.page.is_visible("[data-act=fajr-alarm-on]")  # still one tap away on the Fajr card
+    b = app(android=True)
+    assert "للفجر بمنبه" in b.page.text_content(".lead")
+    b.click("[data-act=ob-next]")
+    assert b.ob_step() == "alarm" and b.page.is_visible(".obdawn b")  # Fajr comes before everything else
+    b.no_overflow()
+    b.pick("[data-act=ob-alarm][data-v='1']")
+    for step in ("code", "pick", "ready"):                            # nothing to test without a code
+        assert b.ob_step() == step
+        if step != "ready":
+            b.click("[data-act=ob-next]")
+    assert "لسه مش شغال" in b.page.text_content(".obfajr")
+    b.click("[data-act=ob-back]")
+    b.click("[data-act=ob-back]")
+    b.js("window.onNativeScan('6221024240102')")
+    for step in ("test", "pick", "ready"):
+        assert b.ob_step() == step
+        if step != "ready":
+            b.click("[data-act=ob-next]")
+    assert "والمنبه هيصحّيك" in b.page.text_content(".obfajr")
+    for _ in range(4):
+        b.click("[data-act=ob-back]")
+    b.pick("[data-act=ob-alarm][data-v='0']")  # changed their mind
+    b.click("[data-act=ob-next]"); assert b.ob_step() == "ready"
+    b.click("[data-act=ob-finish]")
+    assert b.S()["settings"]["alarm"]["enabled"] is False
+
+
+AT = "(hm => { const R = Date, [h, m] = hm.split(':'), off = new R(2026, 11, 28, +h, +m).getTime() - R.now(); window.Date = class extends R { constructor(...x){ x.length ? super(...x) : super(R.now() + off) } static now(){ return R.now() + off } } })('%s')"
+
+
+def at(app, hm, **kw):
+    a = app(**kw)
+    a.ctx.add_init_script(AT % hm)
+    a.reload()
+    return a
+
+
+def test_adhkar_reader_counts_and_ticks(app):
+    a = at(app, "07:30")
+    a.start(picks=("adhkar",))
+    assert "أذكار الصباح" in a.page.text_content(".nowcard")
+    a.click("[data-act=adk-open]")
+    n = a.js("window.__yawmi.ADHKAR.am.length")
+    a.click("[data-act=adk-tap]")                      # once is enough for the first
+    for _ in range(2):
+        a.click("[data-act=adk-tap]")
+    assert a.page.text_content(".adktap b") == "٢"      # second one: 2 of 3
+    a.page.keyboard.press("Escape"); a.click("[data-act=adk-open]")
+    assert a.page.text_content(".adktap b") == "٢"      # closing by mistake keeps the place
+    a.no_overflow()
+    for _ in range(n):
+        if a.page.is_visible("[data-act=adk-skip]"):
+            a.click("[data-act=adk-skip]")
+    a.click("[data-act=adk-tap]")                      # a hundred times is one tap, not a hundred
+    s = a.S()
+    am = next(i for g in s["groups"] for i in g["items"] if i.get("adhkar") == "am")
+    assert s["days"]["2026-12-28"]["checks"] == {am["id"]: True}
+    assert not a.page.is_visible(".sheet") and not a.page.is_visible("[data-act=adk-open]")
+
+
+def test_adhkar_follow_the_time_of_day(app):
+    for hm, name in (("05:40", "الصباح"), ("13:00", "الصباح"), ("16:00", "المساء"), ("01:30", "المساء")):
+        a = at(app, hm)
+        a.start(picks=("adhkar",))
+        assert name in a.page.text_content(".nowcard"), hm
+    a.click("[data-act=adk-open]"); a.click("[data-act=adk-done]")
+    assert list(a.S()["days"]) == ["2026-12-27"]        # 1:30 AM still counts for the day before
+
+
+def test_adhkar_have_sources_and_counts(app):
+    a = app()
+    ad = a.js("window.__yawmi.ADHKAR")
+    for w in ("am", "pm"):
+        assert 6 <= len(ad[w]) <= 8 and all(x["t"] and x["s"] and x["n"] >= 1 for x in ad[w])
+    import re
+    plain = {w: " | ".join(re.sub("[\u064b-\u0652]", "", x["t"]) for x in ad[w]) for w in ad}
+    assert "بك أصبحنا" in plain["am"] and "وإليك النشور" in plain["am"] and "وإليك المصير" in plain["pm"]
+
+
+def test_old_adhkar_items_are_recognised(app):
+    a = app()
+    r = a.js("""(() => { const N = window.__yawmi.normalize; const o = N({v:5, onboarded:true, groups:[{id:"g", items:[
+        {id:"a", label:"أذكار الصباح"}, {id:"b", label:"اذكار المساء "}, {id:"c", label:"أذكار النوم"}, {id:"d", label:"صباحي", adhkar:"am"}, {id:"e", label:"x", adhkar:"<img>"}]}], meta:{steps:"bad"}});
+        return {k:o.groups[0].items.map(i => i.adhkar || null), s:o.settings.adhkar, m:o.meta.steps === undefined} })()""")
+    assert r == {"k": ["am", "pm", None, "am", None], "s": {"am": True, "pm": True}, "m": True}
+
+
+def test_notification_opens_the_reader_once(app):
+    a = app(android=True)
+    a.start(picks=("adhkar",))
+    a.js("(() => { sessionStorage.setItem('startAt', 'pm'); window.onNativeResume() })()")
+    assert "أذكار المساء" in a.page.text_content(".sheet h2")
+    a.page.keyboard.press("Escape")
+    a.js("window.onNativeResume()")
+    assert not a.page.is_visible(".sheet")
+    a.js("(() => { sessionStorage.setItem('startAt', 'javascript:1'); window.onNativeResume() })()")
+    assert not a.page.is_visible(".sheet")
+
+
+def test_adhkar_reminder_switches(app):
+    a = app(android=True)
+    a.start(picks=("adhkar",))
+    a.click("header [data-act=settings]")
+    a.click("[data-act=adk-am]")
+    assert a.S()["settings"]["adhkar"] == {"am": False, "pm": True}
+
+
+def test_one_next_step_a_day(app):
+    a = app()
+    a.start(picks=("train", "work"))
+    assert "القاهرة" in a.page.text_content(".step")
+    a.click("[data-act=step-ok]")
+    assert not a.page.is_visible(".step")               # the next one waits for tomorrow
+    a.js("(() => { const m = window.__yawmi.S.meta.steps; m.city = '2026-01-01' })()")
+    a.click("header [data-act=edit]"); a.click("[data-act=back]")
+    a.click("[data-act=step-train][data-v='5']")
+    it = next(i for g in a.S()["groups"] for i in g["items"] if i["label"] == "تمرين")
+    assert it["sched"] == {"type": "weekly", "times": 5}
+    b = app()
+    b.onboard()                                          # people already using the app never see it
+    assert not b.page.is_visible(".step")
+
+
+def test_cup_is_a_cup_and_creatine_a_capsule(app):
+    a = app()
+    a.onboard()
+    a.js("(() => { window.__yawmi.S.groups[1].items.push({id:'juice', label:'عصير', icon:'🥤', sched:null}) })()")
+    a.click("header [data-act=edit]"); a.click("[data-act=back]")
+    svg = lambda name: a.page.locator(".tile", has_text=name).first.locator(".emo").inner_html()
+    assert "M5 11h14v-3" in svg("عصير") and "M5 11h14v-3" not in svg("كرياتين")
+    assert next(i for g in a.S()["groups"] for i in g["items"] if i["label"] == "كرياتين")["icon"] == "🥤"
+
+
+# ---------- home: Fajr in one line by day, now, tasks, then the sections ----------
+
+def test_fajr_card_is_large_only_when_it_matters(app):
+    for hm, line in (("04:00", False), ("06:00", False), ("13:00", True), ("20:00", False)):
+        a = at(app, hm); a.start()
+        assert a.page.is_visible(".fajr.line") is line, hm
+    a = at(app, "10:30"); a.start()
+    assert not a.page.is_visible(".fajr.line")               # not prayed yet, and Dhuhr hasn't come
+    a.click(".fajr [data-act=fajr-open]"); a.click("[data-act=fajr-set][data-v=ontime]")
+    a.page.keyboard.press("Escape")
+    assert "صليت الفجر في وقته" in a.page.text_content(".fajr.line")
+    a.click("[data-act=fajr-more]"); assert a.page.is_visible(".fdots")
+    a.click("[data-act=fajr-more]"); assert a.page.is_visible(".fajr.line")
+
+
+def test_now_fits_the_time_and_keeps_its_place(app):
+    names = lambda a: [x.strip() for x in a.page.eval_on_selector_all(".nrow .t", "e => e.map(x => x.firstChild.textContent)")]
+    a = at(app, "10:30"); a.onboard()
+    morning = names(a)
+    assert len(morning) == 3 and morning[0] == "أذكار الصباح"
+    assert not any("بالليل" in x or "نوم" in x or x in ("الظهر", "الفجر") for x in morning)
+    a.click(".nrow:nth-of-type(3) .ntick")
+    assert names(a) == morning                               # a ticked row stays: nothing jumps under the finger
+    assert a.page.locator(".nrow.on").count() == 1
+    for i in range(3):
+        if a.page.locator(".nrow .ntick").nth(i).get_attribute("aria-pressed") == "false":
+            a.page.locator(".nrow .ntick").nth(i).click()
+    a.click("[data-act=now-more]")
+    assert not set(names(a)) & set(morning)
+    b = at(app, "12:30"); b.onboard()
+    assert names(b)[0] == "الظهر"
+
+
+def test_now_always_ticks_today(app):
+    a = at(app, "10:30"); a.onboard()
+    a.click("[data-act=prev]")
+    a.page.locator(".nrow .ntick").first.click()
+    assert list(k for k, d in a.S()["days"].items() if d.get("checks")) == ["2026-12-28"]
+
+
+def test_home_shows_something_to_tick_and_tasks_early(app):
+    a = at(app, "13:00", android=True); a.onboard()
+    top = lambda q: a.page.locator(q).first.bounding_box()["y"]
+    assert top(".nrow") < 400 and top("#addform") < 740
+    assert a.page.get_by_text("سجّل الكود").count() <= 1      # said once, not in a banner too
+    a.no_overflow()
+
+
+def test_preview_build_is_not_counted(app):
+    a = app(android=True, key="")
+    assert a.js("window.__yawmi && true")
+    a.js("(() => { const s = window.Android.status; window.Android.status = () => JSON.stringify(Object.assign(JSON.parse(s()), {version:'5.2.1-preview'})) })()")
+    a.js("window.onNativeResume()")
+    before = len(a.pings)
+    a.start()
+    assert a.S()["onboarded"] and len(a.pings) == before
+
+
+def test_a_picked_section_asks_instead_of_inventing(app):
+    a = app()
+    a.start(picks=("work", "study", "home"))
+    assert not a.page.is_visible(".askcard")                 # the city question comes first, one at a time
+    assert a.page.locator(".readrow.ask").count() == 3
+    a.click("[data-act=step-ok]")
+    assert "شغلك" in a.page.text_content(".askcard") and a.page.locator(".readrow.ask").count() == 2
+    a.click("[data-act=ask-idea][data-v='0']")
+    a.page.fill("#ask-new", "<b>تقرير</b> المبيعات"); a.page.press("#ask-new", "Enter")
+    work = lambda: next(g for g in a.S()["groups"] if g["title"] == "الشغل")
+    assert [i["label"] for i in work()["items"]] == ["أرد على الإيميلات", "<b>تقرير</b> المبيعات"]
+    assert a.page.locator(".asked b").count() == 0
+    a.no_overflow()
+    a.click("[data-act=ask-done]")
+    assert "ask" not in work()
+    assert a.page.locator(".tile", has_text="أرد على الإيميلات").count() == 1
+    a.click(".askcard [data-act=ask-done]")                  # study: "I don't need this section"
+    assert not any(g["title"] == "المذاكرة" for g in a.S()["groups"])
+
+
+def test_half_filled_section_becomes_a_normal_one(app):
+    a = app()
+    a.start(picks=("work",))
+    a.click("[data-act=ask-open]"); a.click("[data-act=ask-idea][data-v='1']")
+    a.page.wait_for_timeout(700); a.reload()
+    assert a.page.locator(".tile", has_text="أرتّب شغل بكرة").count() == 1 and not a.page.is_visible(".askcard")
+
+
+def test_bad_ask_values_are_dropped(app):
+    a = app()
+    r = a.js("window.__yawmi.normalize({v:5, onboarded:true, groups:['work','other','constructor','<x>',5].map((k, n) => ({id:'g'+n, title:'x', items:[], ask:k}))}).groups.map(g => g.ask || null)")
+    assert r == ["work", None, None, None, None]
+
+
+def test_empty_tasks_ask_about_today(app):
+    a = app()
+    a.start()
+    assert "أهم حاجة" in a.page.locator("section:has(#addform) h2").inner_text()
+    a.page.fill("#newtask", "أخلص التقرير"); a.page.press("#newtask", "Enter")
+    assert "تاسكات" in a.page.locator("section:has(#addform) h2").inner_text()
+
+
+def test_adhkar_reminders_only_for_who_picks_them(app):
+    a = app(android=True)
+    a.click("[data-act=ob-next]"); a.pick("[data-act=ob-alarm][data-v='0']")
+    on = lambda x: "on" in a.page.get_attribute(f"[data-act=ob-pick][data-v={x}]", "class").split()
+    assert on("prayers") and on("quran") and not on("adhkar")
+    a.click("[data-act=ob-next]")
+    assert "أذكار" not in a.page.text_content(".remlist")     # it doesn't promise what won't come
+    a.click("[data-act=ob-finish]")
+    assert not any(i.get("adhkar") for g in a.S()["groups"] for i in g["items"])
+    b = app(android=True)
+    b.start(picks=("adhkar",))
+    assert sorted(i["adhkar"] for g in b.S()["groups"] for i in g["items"] if i.get("adhkar")) == ["am", "pm"]
+    assert b.S()["settings"]["adhkar"] == {"am": True, "pm": True}
+
+
+def test_a_tap_anywhere_counts_in_the_reader(app):
+    a = at(app, "07:30")
+    a.start(picks=("adhkar",))
+    a.click("[data-act=adk-open]")
+    a.click(".adkbody")                                      # the first one is said once: on to the next
+    box = a.page.locator(".adkbody").bounding_box()
+    a.page.mouse.click(box["x"] + 8, box["y"] + box["height"] - 8)   # an empty corner counts too
+    assert a.page.text_content(".adktap b") == "١"
+    a.click(".adkbody .dk")
+    assert a.page.text_content(".adktap b") == "٢"
+    a.page.mouse.move(box["x"] + 60, box["y"] + 60); a.page.mouse.wheel(0, 300); a.page.wait_for_timeout(200)
+    assert a.page.text_content(".adktap b") == "٢"           # scrolling is not a tap
+    a.js("getSelection().selectAllChildren(document.querySelector('.adkbody .dk'))")
+    a.js("document.querySelector('.adkbody .dk').click()")
+    assert a.page.text_content(".adktap b") == "٢"           # neither is selecting the text
+    a.click("[data-act=adk-tap].adktap")
+    assert a.page.is_visible(".adktap")                       # the button still works
+
+
+def test_optional_areas_come_after_the_first_done_thing(app):
+    a = app()
+    a.start()
+    assert "القاهرة" in a.page.text_content(".step") and not a.page.is_visible(".more")
+    a.click(".tile[data-act=toggle] >> nth=0")
+    assert not a.page.is_visible(".more")                     # the city comes first
+    a.click(".tile[data-act=toggle] >> nth=0")
+    a.click("[data-act=step-ok]")
+    assert not a.page.is_visible(".more")                     # nothing is done yet
+    tile = a.page.locator(".tile[data-act=toggle]").first
+    tile.scroll_into_view_if_needed(); y = tile.bounding_box()["y"]
+    tile.click()
+    assert a.page.is_visible(".more") and a.page.locator(".more .chip").count() == 5
+    assert abs(tile.bounding_box()["y"] - y) < 3              # what was tapped stays under the finger
+    a.no_overflow()
+    a.click("[data-act=more-add][data-v=read]")
+    assert any(i["label"] == "قراية" for g in a.S()["groups"] for i in g["items"])
+    assert a.page.locator(".more .chip").count() == 4
+    a.click("[data-act=more-add][data-v=work]")
+    assert "شغلك" in a.page.text_content(".askcard") and not a.page.is_visible(".more")   # one question at a time
+    a.click("[data-act=ask-idea][data-v='0']"); a.click("[data-act=ask-done]")
+    assert a.page.locator(".more .chip").count() == 3
+    a.click("[data-act=more-off]")
+    assert not a.page.is_visible(".more")
+    a.page.wait_for_timeout(700); a.reload()
+    assert not a.page.is_visible(".more") and a.S()["meta"]["more"]["off"] is True
+
+
+def test_optional_areas_two_days_at_most(app):
+    a = app()
+    a.start()
+    a.click("[data-act=step-ok]")
+    a.page.fill("#newtask", "أشتري عيش"); a.page.press("#newtask", "Enter")
+    assert not a.page.is_visible(".more")
+    a.click("[data-act=task-check]")                          # a finished task counts as well as a ticked item
+    assert a.page.is_visible(".more")
+    again = lambda days: (a.js("window.__yawmi.S.meta.more = {days:%s}" % json.dumps(days)), a.click("header [data-act=edit]"), a.click("[data-act=back]"))
+    again(["2026-01-01"]); assert a.page.is_visible(".more")
+    again(["2026-01-01", "2026-01-02"]); assert not a.page.is_visible(".more")
+    b = app(); b.onboard()
+    b.click(".tile[data-act=toggle] >> nth=0")
+    assert not b.page.is_visible(".more")                     # people already using the app never see it
+
+
+def test_fajr_label_is_honest_about_the_clock(app, browser):
+    a = app(android=True)
+    a.click("[data-act=ob-next]")
+    assert a.page.text_content(".obdawn small") == "بتوقيت القاهرة"
+    ctx = browser.new_context(timezone_id="Asia/Riyadh")
+    p = ctx.new_page(); p.add_init_script("sessionStorage.setItem('country', 'EG')"); p.add_init_script(FAKE_ANDROID)
+    p.route("**/*", lambda r: r.continue_() if r.request.url.startswith("file:") else r.abort())
+    p.goto(PAGE)
+    p.click("[data-act=ob-next]")
+    assert "بساعة موبايلك" in p.text_content(".obdawn small")
+    ctx.close()
+
+
+# ---------- the alarm needs a code, and the phone's clock ----------
+
+def test_alarm_without_a_code_is_not_on(app):
+    a = app(android=True)
+    a.start(alarm="1")                                                # wanted it, skipped the code
+    assert a.S()["settings"]["alarm"]["enabled"] is True
+    assert "لسه مش شغال" in a.page.text_content(".fajr") and a.page.is_visible("[data-act=go-code]")
+    a.no_overflow()
+    a.click("[data-act=go-code]")
+    assert "لسه مش شغال" in a.page.text_content("#sec-alarm")
+    a.click("[data-act=test-alarm]")
+    assert "testAlarm" not in a.js("window.__calls") and "سجّل الكود الأول" in a.toast()
+    a.js("window.onNativeScan('6221024240102')")
+    assert "لسه مش شغال" not in a.page.text_content("#sec-alarm")
+    a.click("[data-act=test-alarm]")
+    assert "testAlarm" in a.js("window.__calls")
+    a.click("[data-act=back]")
+    assert "لسه مش شغال" not in a.page.text_content(".fajr")
+
+
+def test_sink_photo_counts_as_a_code(app):
+    a = app(android=True)
+    a.start(alarm="1")
+    a.js("window.onNativeChange({kind:'photo', labels:['Sink','Tap'], at:1})")
+    assert "لسه مش شغال" not in a.page.text_content(".fajr") and not a.page.is_visible("[data-act=go-code]")
+
+
+def test_updated_phone_is_told_before_the_alarm_stops(app):
+    a = app(android=True, preset={"nextAlarm": "1798600000000"})      # still rings for two days
+    a.start(alarm="1")
+    assert "هيقف قريب" in a.page.text_content(".fajr")
+
+
+@pytest.mark.parametrize("tz,off", [("Africa/Cairo", False), ("UTC", True), ("Europe/Paris", True), ("Asia/Riyadh", True)])
+def test_clock_that_is_not_egypts_is_flagged(app, tz, off):
+    a = app(android=True, tz=tz, preset={"country": "EG"})
+    a.js(AT % "12:00")                                                # winter: Cairo is UTC+2
+    a.start()
+    assert a.page.is_visible(".banner.clock") is off
+    a.no_overflow()
+    if off:
+        a.click("[data-act=clock-fix]")
+        assert "dateSettings" in a.js("window.__calls") and "التلقائي" in a.toast()
+        a.js("window.onNativeLocation({lat:24.71, lng:46.67})")       # in Riyadh: right only for a phone on Riyadh's time
+        assert a.page.is_visible(".banner.clock") is (tz != "Asia/Riyadh")
+        a.js("window.onNativeLocation({lat:31.2, lng:29.92})")        # Alexandria, by location
+        assert a.page.is_visible(".banner.clock")
+
+
+def test_web_never_warns_about_the_clock(app):
+    a = app(tz="Asia/Riyadh")
+    a.start()
+    assert not a.page.is_visible(".banner.clock")
+
+
+def test_the_google_play_build_tells_about_an_update(app):
+    a = app(android=True, preset={"selfUpdate": "0"})
+    a.onboard()
+    a.page.wait_for_timeout(100)
+    assert not a.page.is_visible(".sheet") and not a.page.is_visible("[data-act=upd-open]"), "Play has nothing newer"
+    a.js("sessionStorage.setItem('store', '99'); window.onNativeResume()")
+    a.page.wait_for_selector(".sheet [data-act=update]", timeout=3000)
+    text = a.page.text_content(".sheet")
+    assert "فيه تحديث جديد" in text and "Google Play" in text and "ملف التطبيق" not in text
+    a.no_overflow()
+    a.click(".sheet [data-act=update]")
+    calls = a.js("window.__calls")
+    assert "startStore" in calls and not any(c.startswith("open:") for c in calls), "Play installs it from inside the app"
+    a.js("window.onNativeResume()")
+    a.page.wait_for_timeout(200)
+    assert not a.page.is_visible(".sheet"), "the message comes once for each version"
+    assert a.page.is_visible("[data-act=upd-open]") and a.page.is_visible(".banner [data-act=update]"), "the banner stays"
+    a.js("sessionStorage.setItem('store', '0'); window.onNativeResume()")
+    a.page.wait_for_timeout(200)
+    assert not a.page.is_visible("[data-act=upd-open]")
+
+
+def test_an_update_never_interrupts_the_first_run(app):
+    a = app(android=True, preset={"selfUpdate": "0", "store": "99"})
+    a.page.wait_for_timeout(200)
+    assert a.ob_step() is not None and not a.page.is_visible(".sheet")

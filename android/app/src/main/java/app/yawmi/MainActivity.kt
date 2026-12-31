@@ -25,6 +25,7 @@ import android.widget.FrameLayout
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.content.pm.PackageInfoCompat
@@ -39,11 +40,31 @@ import org.json.JSONObject
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicReference
 
 class MainActivity : AppCompatActivity() {
     private lateinit var web: WebView
     private lateinit var root: FrameLayout
     private var changeListener: ((String) -> Unit)? = null
+    private val store = StoreUpdate(this)
+
+    /** Adhkar asked for by a notification, until the page picks it up (startAt). */
+    private val openAdhkar = AtomicReference("")
+
+    private fun takeAdhkar(i: Intent?) {
+        val which = i?.getStringExtra(EXTRA_ADHKAR) ?: return
+        i.removeExtra(EXTRA_ADHKAR)
+        // reopened from the recent apps list: the old notification's request is over
+        if (which !in Adhkar.NAMES || i.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        openAdhkar.set(which)
+        NotificationManagerCompat.from(this).cancel(Scheduler.CODE_ADHKAR + if (which == "am") 0 else 1)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        takeAdhkar(intent)      // onResume follows, and the page asks for it there
+    }
 
     private val scanLauncher = registerForActivityResult(ScanContract()) { r ->
         val c = r.contents
@@ -55,6 +76,12 @@ class MainActivity : AppCompatActivity() {
         js("window.onNativeStatus&&window.onNativeStatus()")
     }
 
+    private val camLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        // refused for good: Android doesn't ask again, only the settings can allow it
+        if (!granted && !shouldShowRequestPermissionRationale(Manifest.permission.CAMERA)) openAppDetails()
+        js("window.onNativeStatus&&window.onNativeStatus()")
+    }
+
     private val locLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) sendLocation() else js("window.onNativeLocation&&window.onNativeLocation(null)")
     }
@@ -62,6 +89,7 @@ class MainActivity : AppCompatActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) takeAdhkar(intent)
         Notifs.ensureChannels(this)
         web = WebView(this)
         web.setBackgroundColor(ContextCompat.getColor(this, R.color.bg))
@@ -128,8 +156,21 @@ class MainActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
+    override fun onStart() {
+        super.onStart()
+        visible = true
+    }
+
+    override fun onStop() {
+        visible = false
+        super.onStop()
+    }
+
     override fun onResume() {
         super.onResume()
+        // Something is ringing and its own screen didn't show (notifications off, or the phone hid it):
+        // opening the app must always lead to the way to stop it.
+        AlarmService.screen?.let { startActivity(it) }
         if (Scheduler.markOpened(this)) Thread { Scheduler.rescheduleAll(this) }.start()
         js("window.onNativeResume&&window.onNativeResume()")
     }
@@ -226,7 +267,23 @@ class MainActivity : AppCompatActivity() {
 
         /** The last crash ("Type at File.kt:line"), once; "" if none. */
         @JavascriptInterface
+        fun startAt(): String = openAdhkar.getAndSet("")
+
+        @JavascriptInterface
         fun lastCrash(): String = Crash.take(ctx)
+
+        /** How the Fajr alarm ended since the last time the page asked, once. */
+        @JavascriptInterface
+        fun alarmLog(): String = AlarmLog.take(ctx)
+
+        /** The country of the mobile network (or the SIM), like "EG"; "" without one. Needs no permission. */
+        @JavascriptInterface
+        fun country(): String = try {
+            val tm = getSystemService(android.telephony.TelephonyManager::class.java)
+            tm.networkCountryIso.ifBlank { tm.simCountryIso }.uppercase(Locale.US)
+        } catch (e: Exception) {
+            ""
+        }
 
         @JavascriptInterface
         fun prayerTimes(date: String): String {
@@ -235,9 +292,8 @@ class MainActivity : AppCompatActivity() {
             } catch (e: Exception) {
                 LocalDate.now()
             }
-            val (lat, lng) = Scheduler.location(Store.settings(ctx))
             val o = JSONObject()
-            PrayerTimes.compute(d, lat, lng, ZoneId.systemDefault()).forEach { (k, v) ->
+            Scheduler.times(Store.settings(ctx), d, ZoneId.systemDefault()).forEach { (k, v) ->
                 o.put(k, String.format(Locale.US, "%02d:%02d", v / 60, v % 60))
             }
             return o.toString()
@@ -246,7 +302,7 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun status(): String {
             val o = JSONObject()
-            o.put("notifications", Notifs.canPost(ctx))
+            o.put("notifications", Notifs.canPost(ctx) && !Notifs.alarmBlocked(ctx))
             o.put("exact", Scheduler.canExact(ctx))
             o.put(
                 "fullScreen",
@@ -280,6 +336,12 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        /** The alarm scans while it rings, and a code made in the app never opened the camera before that. */
+        @JavascriptInterface
+        fun requestCamera() {
+            runOnUiThread { camLauncher.launch(Manifest.permission.CAMERA) }
+        }
+
         @JavascriptInterface
         fun openExactAlarmSettings() {
             if (Build.VERSION.SDK_INT >= 31) {
@@ -292,6 +354,12 @@ class MainActivity : AppCompatActivity() {
             if (Build.VERSION.SDK_INT >= 34) {
                 open(Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:$packageName")))
             }
+        }
+
+        /** The phone's date and time screen, to turn on automatic time and time zone. */
+        @JavascriptInterface
+        fun openDateSettings() {
+            open(Intent(Settings.ACTION_DATE_SETTINGS))
         }
 
         @SuppressLint("BatteryLife")
@@ -335,6 +403,17 @@ class MainActivity : AppCompatActivity() {
             val u = Uri.parse(url)
             if (u.scheme != "https") return // the page only ever opens Play, GitHub and the web app
             open(Intent(Intent.ACTION_VIEW, u))
+        }
+
+        /** Google Play build: is there a newer version for this phone? The answer comes to onStoreUpdate. */
+        @JavascriptInterface
+        fun checkStoreUpdate() {
+            runOnUiThread { store.check { v -> js("window.onStoreUpdate&&window.onStoreUpdate($v)") } }
+        }
+
+        @JavascriptInterface
+        fun startStoreUpdate() {
+            runOnUiThread { store.start { open(Intent(Intent.ACTION_VIEW, Uri.parse(Updates.PLAY))) } }
         }
 
         /** Status bar follows the in-app theme (which can differ from the system theme). */
@@ -426,6 +505,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     companion object {
+        @Volatile
+        var visible = false
+
+        /** Notification extra: open the app on the "am" or "pm" adhkar. */
+        const val EXTRA_ADHKAR = "adhkar"
         const val HOST = "appassets.androidplatform.net"
     }
 }

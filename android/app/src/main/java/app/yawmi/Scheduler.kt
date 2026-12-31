@@ -1,10 +1,14 @@
 package app.yawmi
 
+import androidx.core.content.ContextCompat
+import android.content.pm.PackageManager
+import android.Manifest
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import androidx.core.app.NotificationManagerCompat
 import org.json.JSONObject
 import java.time.Instant
 import java.time.LocalDate
@@ -19,7 +23,8 @@ import kotlin.math.abs
  * so the next occurrences are always queued.
  *
  * Request code ranges:
- *   999 tick · 1000 Fajr alarm · 1001 test alarm · 2000+ adhan · 3000+ items · 4000 nightly · 4100 bedtime
+ *   4150 Fajr alarm needs a code ·
+ *   999 tick · 1000 Fajr alarm · 1001 test alarm · 2000+ adhan · 2100 morning adhkar · 2101 evening adhkar · 3000+ items · 4000 nightly · 4100 bedtime
  *   4200 morning brief · 4600 come-back note · 4700 weekly summary · 4800 update check · (notification ids only: 4300 update available · 4310 updated · 4400 tip · 4500 prayer word)
  *   5000+ task reminders · 6000 Fajr follow-up · 8000+ task and item rings · 9000+ snoozed rings · 30000+ repeat reminders
  */
@@ -32,7 +37,10 @@ object Scheduler {
     const val CODE_TICK = 999
     const val CODE_ALARM = 1000
     const val CODE_TEST = 1001
+    const val CODE_ADHKAR = 2100
     const val CODE_NIGHTLY = 4000
+    const val CODE_SETUP = 4150
+    const val CODE_CAMERA = 4151
     const val CODE_BRIEF = 4200
     const val CODE_COMEBACK = 4600
     const val CODE_WEEKLY = 4700
@@ -46,6 +54,9 @@ object Scheduler {
     private const val NAG_BASE = 30000
 
     private const val PREF = "sched"
+
+    /** Reminders of one sort planned ahead at a time. */
+    private const val MAX_EACH = 150
 
     /** Come-back notes: 2 days after the app was last opened, then once more 6 days after. */
     val COMEBACK_AFTER_DAYS = longArrayOf(2, 6)
@@ -81,11 +92,50 @@ object Scheduler {
         return Pair(lat, lng)
     }
 
+    /** The day's prayer times for the user's place, method and corrections. */
+    fun times(st: JSONObject, date: LocalDate, zone: ZoneId): Map<String, Int> {
+        val (lat, lng) = location(st)
+        return PrayerTimes.compute(date, lat, lng, zone, PrayerTimes.method(st), PrayerTimes.adjust(st))
+    }
+
     fun nextAlarm(ctx: Context): Long =
         ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).getLong("nextAlarm", 0L)
 
+    /**
+     * Until when an alarm with no code still rings: only for people who had it that way before this
+     * rule and updated. Decided once per phone, and they are told right away.
+     */
+    @Synchronized
+    fun codeGrace(ctx: Context, alarm: JSONObject?): Long {
+        val p = prefs(ctx)
+        if (p.contains("codeGrace")) return p.getLong("codeGrace", 0L)
+        if (alarm == null) return 0L      // nothing saved yet, or unreadable right now: decide later
+        val updated = try {
+            val pi = ctx.packageManager.getPackageInfo(ctx.packageName, 0)
+            pi.lastUpdateTime > pi.firstInstallTime
+        } catch (e: Exception) {
+            false
+        }
+        val until = AlarmRule.graceUntil(alarm, updated, System.currentTimeMillis())
+        p.edit().putLong("codeGrace", until).apply()
+        if (until > 0L) Notifs.post(
+            ctx, CODE_SETUP, Notifs.CH_PRAYER, "منبه الفجر محتاج كود",
+            "من غير كود هيقف بعد يومين. افتح يومي وسجّل كود من الحمام، زي باركود معجون السنان.",
+            null, "setup", "", ""
+        )
+        return until
+    }
+
+    fun setupNudged(ctx: Context, key: String = "setupNudges") {
+        val p = prefs(ctx)
+        p.edit().putInt(key, p.getInt(key, 0) + 1).apply()
+    }
+
+    fun cameraAllowed(ctx: Context): Boolean =
+        ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+
     private fun millis(date: LocalDate, minutes: Int, zone: ZoneId): Long =
-        date.atTime(minutes / 60, minutes % 60).atZone(zone).toInstant().toEpochMilli()
+        date.plusDays((minutes / 1440).toLong()).atTime(minutes % 1440 / 60, minutes % 60).atZone(zone).toInstant().toEpochMilli()
 
     private fun millis(date: LocalDate, time: LocalTime, zone: ZoneId): Long =
         date.atTime(time).atZone(zone).toInstant().toEpochMilli()
@@ -109,23 +159,56 @@ object Scheduler {
         val ws = Sched.weekStart(st)
         val zone = ZoneId.systemDefault()
         val now = System.currentTimeMillis()
-        val soon = now + 30_000L
-        val (lat, lng) = location(st)
+        // a second, not more: planning again just before a reminder must not drop it
+        val soon = now + 1_000L
         val today = LocalDate.now(zone)
         val tomorrow = today.plusDays(1)
-        val pt0 = PrayerTimes.compute(today, lat, lng, zone)
-        val pt1 = PrayerTimes.compute(tomorrow, lat, lng, zone)
+        val pt0 = times(st, today, zone)
+        val pt1 = times(st, tomorrow, zone)
 
         // Fajr alarm
         var nextAlarm = 0L
         val alarm = st.optJSONObject("alarm")
-        if (alarm != null && alarm.optBoolean("enabled", false)) {
+        val grace = codeGrace(ctx, alarm)
+        if (alarm != null && AlarmRule.enabled(alarm)) {
             val off = alarm.optInt("offset", 15) * 60_000L
-            var t = millis(today, pt0.getValue("fajr"), zone) - off
-            if (t <= soon) t = millis(tomorrow, pt1.getValue("fajr"), zone) - off
-            setAlarmClock(ctx, am, t, CODE_ALARM, false)
-            codes.add(CODE_ALARM)
-            nextAlarm = t
+            // the day after tomorrow too: where Fajr is just after midnight, tomorrow's alarm rings tonight
+            val t = (0L..2L).map { today.plusDays(it) }
+                .map { millis(it, times(st, it, zone).getValue("fajr"), zone) - off }.firstOrNull { it > now } ?: 0L
+            if (t > 0L && AlarmRule.rings(alarm, t, grace)) {
+                setAlarmClock(ctx, am, t, CODE_ALARM, false)
+                codes.add(CODE_ALARM)
+                nextAlarm = t
+            }
+        }
+        // Turned on but no code: say so in the evening, a few times at most
+        if (AlarmRule.needsCode(alarm)) {
+            if (prefs.getInt("setupNudges", 0) < AlarmRule.MAX_NUDGES) {
+                var t = millis(today, LocalTime.of(21, 0), zone)
+                if (t <= soon) t = millis(tomorrow, LocalTime.of(21, 0), zone)
+                remind(
+                    ctx, am, CODE_SETUP, t, "setup", "", "",
+                    "منبه الفجر محتاج كود", "افتح يومي وسجّل كود من الحمام، زي باركود معجون السنان، عشان يصحّيك."
+                )
+                codes.add(CODE_SETUP)
+            }
+        } else {
+            prefs.edit().remove("setupNudges").apply()
+            NotificationManagerCompat.from(ctx).cancel(CODE_SETUP)
+        }
+        // Before the night, check the camera is still allowed: Android takes it back after "only this time" or long disuse
+        if (cameraAllowed(ctx)) {
+            prefs.edit().remove("cameraNudges").apply()
+            NotificationManagerCompat.from(ctx).cancel(CODE_CAMERA)
+        }
+        if (AlarmRule.armed(alarm) && prefs.getInt("cameraNudges", 0) < AlarmRule.MAX_NUDGES) {
+            var t = millis(today, LocalTime.of(21, 0), zone)
+            if (t <= soon) t = millis(tomorrow, LocalTime.of(21, 0), zone)
+            remind(
+                ctx, am, CODE_CAMERA, t, "camera", "", "",
+                "الكاميرا مقفولة على يومي", "من غيرها مش هتعرف تمسح الكود الفجر. افتح يومي واسمح بيها."
+            )
+            codes.add(CODE_CAMERA)
         }
         prefs.edit().putLong("nextAlarm", nextAlarm).apply()
 
@@ -144,18 +227,38 @@ object Scheduler {
         PrayerTimes.PRAYERS.forEachIndexed { i, p ->
             if (p !in tracked) return@forEachIndexed
             if (pn?.optBoolean(p, true) == false) return@forEachIndexed
-            var day = today
-            var t = millis(today, pt0.getValue(p), zone)
-            if (t <= soon) {
-                day = tomorrow
-                t = millis(tomorrow, pt1.getValue(p), zone)
-            }
+            // yesterday first: in a northern summer its Isha can still be ahead, after midnight
+            val yesterday = today.minusDays(1)
+            val (day, t) = listOf(yesterday to times(st, yesterday, zone), today to pt0, tomorrow to pt1)
+                .map { (d, pt) -> d to millis(d, pt.getValue(p), zone) }.firstOrNull { it.second > soon } ?: return@forEachIndexed
             val code = 2000 + i
             remind(
                 ctx, am, code, t, "prayer", p, day.toString(),
                 "حان وقت صلاة ${PrayerTimes.NAMES[p]}", "لو صليت دوس «صليت»"
             )
             codes.add(code)
+        }
+
+        // Morning adhkar after Fajr and evening adhkar after Asr, unless the item has a time of its own
+        listOf("am" to "fajr", "pm" to "asr").forEachIndexed { i, (which, prayer) ->
+            if (!Adhkar.enabled(st, which)) return@forEachIndexed
+            val (g, item) = Adhkar.find(data, which) ?: return@forEachIndexed
+            if (item.str("time") != null) return@forEachIndexed
+            val id = item.str("id") ?: return@forEachIndexed
+            for (off in 0..7) {
+                val day = today.plusDays(off.toLong())
+                val pt = times(st, day, zone)
+                val t = millis(day, pt.getValue(prayer) + Adhkar.AFTER_MINUTES, zone)
+                if (t <= soon || !Sched.dueOn(data, g, item, day, ws)) continue
+                val code = CODE_ADHKAR + i
+                remind(
+                    ctx, am, code, t, "adhkar", id, day.toString(), Adhkar.NAMES.getValue(which),
+                    if (which == "am") "دقايق تبدأ بيها يومك. اقراها من هنا، ولو قلتها علّم عليها."
+                    else "قبل ما اليوم يخلص. اقراها من هنا، ولو قلتها علّم عليها."
+                )
+                codes.add(code)
+                break
+            }
         }
 
         // Items with their own reminder time, only on the days they are due (a notification, or a ring like tasks)
@@ -167,7 +270,7 @@ object Scheduler {
                 if (g.optString("kind") == "prayers" || g.optString("id") == "prayers") continue
                 val items = g.optJSONArray("items") ?: continue
                 for (ii in 0 until items.length()) {
-                    if (ic >= 3900) break@outer
+                    if (ic >= 3000 + MAX_EACH) break@outer
                     val item = items.optJSONObject(ii) ?: continue
                     val id = item.str("id") ?: continue
                     val time = item.str("time") ?: continue
@@ -205,10 +308,10 @@ object Scheduler {
         val fajrSt = st.optJSONObject("fajr")
         if (tracked.contains("fajr") && (fajrSt == null || fajrSt.optBoolean("bedtime", true))) {
             val hours = (fajrSt?.optInt("sleepHours", 7) ?: 7).coerceIn(5, 9)
-            val alarmOn = alarm != null && alarm.optBoolean("enabled", false)
+            val alarmOn = AlarmRule.armed(alarm)
             val lead = if (alarmOn) alarm!!.optInt("offset", 15) else 10
             for (d in listOf(tomorrow, tomorrow.plusDays(1))) {
-                val pt = PrayerTimes.compute(d, lat, lng, zone)
+                val pt = times(st, d, zone)
                 val wake = millis(d, pt.getValue("fajr"), zone) - lead * 60_000L
                 val bed = wake - hours * 3_600_000L
                 val t = bed - 30 * 60_000L
@@ -282,13 +385,12 @@ object Scheduler {
         val tasks = data.optJSONObject("tasks")
         var tc = 5000
         if (tasks != null) {
-            val keys = tasks.keys()
-            while (keys.hasNext()) {
-                val id = keys.next()
-                val task = tasks.optJSONObject(id) ?: continue
-                if (task.optBoolean("done", false)) continue
+            // the nearest first, and not too many: Android refuses an app more than 500 alarms and stops it
+            val next = tasks.keys().asSequence().mapNotNull { id -> tasks.optJSONObject(id)?.let { id to it } }
+                .filter { (_, t) -> !t.optBoolean("done", false) && t.optLong("due", 0L) > now - 86_400_000L }
+                .sortedBy { (_, t) -> t.optLong("due", 0L) }.take(MAX_EACH / 2).toList()
+            for ((id, task) in next) {
                 val due = task.optLong("due", 0L)
-                if (due <= 0L) continue
                 val text = Brief.icon(task) + " " + task.optString("text", "")
                 val ring = task.optBoolean("ring", false)
                 if (task.optBoolean("dateOnly", false)) {
@@ -327,11 +429,14 @@ object Scheduler {
         }
 
         // Safety net: re-plan shortly after midnight even if nothing else fires
-        val tick = millis(tomorrow, LocalTime.of(0, 5), zone)
+        // and when the app's day turns, so the widget doesn't tick things off on yesterday
+        val turn = LocalTime.of(Store.cutoffHour, 1)
+        val tick = listOf(millis(today, turn, zone), millis(tomorrow, LocalTime.of(0, 5), zone)).first { it > soon }
         remind(ctx, am, CODE_TICK, tick, "tick", "", "", "", "", exact = false)
         codes.add(CODE_TICK)
 
-        prefs.edit().putString("codes", codes.joinToString(",")).apply()
+        prefs.edit().putString("codes", codes.joinToString(",")).putLong("lastPlan", now).apply()
+        Notifs.tidy(ctx, data)
         Widget.updateAll(ctx)
     }
 
@@ -426,9 +531,25 @@ object Scheduler {
         if (attempt >= max) return
         if (kind == "task" && Store.task(ctx, item)?.optBoolean("nag", true) == false) return
         remind(
-            ctx, alarmManager(ctx), NAG_BASE + (baseCode % 10000), System.currentTimeMillis() + every * 60_000L,
+            // one repeat per task or item, so two of them don't erase each other's
+            ctx, alarmManager(ctx), Notifs.idFor(kind, item, NAG_BASE + baseCode % 10000), System.currentTimeMillis() + every * 60_000L,
             kind, item, date, title, text, attempt = attempt + 1
         )
+    }
+
+    /** The phone was off when a task was due: say so once it is back on. */
+    fun missedWhileOff(context: Context) {
+        val ctx = context.applicationContext
+        val since = prefs(ctx).getLong("lastPlan", 0L)
+        val now = System.currentTimeMillis()
+        if (since <= 0L) return
+        val tasks = Store.obj(ctx).optJSONObject("tasks") ?: return
+        for (id in tasks.keys()) {
+            val t = tasks.optJSONObject(id) ?: continue
+            val due = t.optLong("due", 0L)
+            if (t.optBoolean("done", false) || t.optBoolean("dateOnly", false) || due <= since || due > now) continue
+            Notifs.post(ctx, Notifs.idFor("task", id, 0), Notifs.CH_REMIND, "فات معاده والموبايل مقفول", Brief.icon(t) + " " + t.optString("text"), "خلصت ✓", "task", id, "")
+        }
     }
 
     /** After the Fajr alarm is stopped: ask "did you pray?" a little later. */
@@ -436,8 +557,7 @@ object Scheduler {
         val ctx = context.applicationContext
         val zone = ZoneId.systemDefault()
         val today = LocalDate.now(zone)
-        val (lat, lng) = location(Store.settings(ctx))
-        val pt = PrayerTimes.compute(today, lat, lng, zone)
+        val pt = times(Store.settings(ctx), today, zone)
         val t = maxOf(
             System.currentTimeMillis() + 15 * 60_000L,
             millis(today, pt.getValue("fajr"), zone) + 10 * 60_000L

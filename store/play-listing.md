@@ -95,11 +95,11 @@ Most of us miss Fajr because we sleep late, not because we lack willpower. Yawmi
 
 - **Does your app collect or share any of the required user data types?** Yes
 - **Is all of the user data collected by your app encrypted in transit?** Yes (HTTPS)
-- **Do you provide a way for users to request that their data is deleted?** Yes (الإحصائيات مجهولة، ومفيش بيانات شخصية متخزنة على سيرفر. وتقدر تقفلها من الإعدادات)
+- **Do you provide a way for users to request that their data is deleted?** يتراجع قبل الإرسال: قفل الإحصائيات بيوقف الإرسال ويمسح الرقم من الموبايل، بس مش بيمسح اللي اتبعت قبل كده
 - **Data types collected:**
   - **App activity → App interactions:** Collected · Not shared · Optional (users can turn it off) · Purpose: **Analytics**
   - **App info and performance → Crash logs, Diagnostics:** Collected · Not shared · Optional · Purpose: **Analytics** (نوع العطل ومكانه في الكود ورقم النسخة بس)
-  - **Device or other IDs:** Not collected
+  - **Device or other IDs:** Collected · Not shared · Optional · Purpose: **Analytics** (رقم عشوائي للتثبيت مع إحصائيات PostHog، من النسخة اللي بعد ٢٢)
   - **Location:** Not collected (الموقع بيتحسب عليه المواقيت على الجهاز ومش بيطلع منه)
   - **Photos/videos:** Not collected (الكاميرا للمسح بس)
   - **Personal info / Health:** Not collected (كل اللي بتكتبه على الجهاز بس)
@@ -122,13 +122,23 @@ Most of us miss Fajr because we sleep late, not because we lack willpower. Yawmi
 
 ---
 
-## Release notes (لكل release)
+## Release notes (نسخة ٢٣، 6.0)
 
 ```
 <ar>
-هوية جديدة حوالين الفجر: كارت الفجر، وتسجيل صحيانك، و«نام إمتى؟»، وتحدّي ٤٠ يوم. وكمان Widget، وعادات بالعدد، ووضع رمضان، وتاريخ لكل عادة.
+الصفحة الرئيسية بقت أوضح: الفجر، وبعده اللي وقته جه، وبعده باقي يومك.
+منبه الفجر بيقولك لو ناقصه إذن أو كود. لو شغّال من غير كود، سجّل واحد: هيرن يومين كمان بس.
+أذكار الصباح والمساء جوه التطبيق، وبتذكيرين تقدر تقفلهم من الإعدادات.
+مواقيت الصلاة لـ ٨١ دولة.
+حل مشكلة الصفحة الفاضية على الموبايلات القديمة.
+إحصائيات أوضح من غير اسمك ولا اللي بتكتبه، وتقدر تقفلها.
 </ar>
 <en-US>
-A new Fajr-first design: the Fajr card, wake-up times, "when should I sleep?", and a 40-day challenge. Plus a home screen widget, count habits, Ramadan mode and per-habit history.
+A clearer home screen: Fajr first, then what is due now, then the rest of your day.
+The Fajr alarm tells you if a permission or a code is missing. With no code it rings two more days only, so add one.
+Morning and evening adhkar to read in the app, with two reminders you can turn off.
+Prayer times for 81 countries.
+Fixed a blank page on older phones.
+Clearer usage statistics, without your name or anything you write. You can turn them off.
 </en-US>
 ```

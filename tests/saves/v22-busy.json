@@ -1,0 +1,333 @@
+{
+ "v": 5,
+ "onboarded": true,
+ "settings": {
+  "name": "سارة",
+  "theme": {
+   "mode": "light",
+   "accent": "night"
+  },
+  "fajr": {
+   "sleepHours": 7,
+   "bedtime": true,
+   "challenge": {
+    "start": "2026-12-31"
+   }
+  },
+  "loc": {
+   "name": "الإسكندرية",
+   "lat": 31.2001,
+   "lng": 29.9187
+  },
+  "prayerNotify": {
+   "fajr": true,
+   "dhuhr": false,
+   "asr": true,
+   "maghrib": true,
+   "isha": true
+  },
+  "alarm": {
+   "enabled": true,
+   "offset": 15,
+   "code": "6221024240102",
+   "qr": null,
+   "method": "code",
+   "photo": null
+  },
+  "nightly": {
+   "enabled": true,
+   "time": "22:50"
+  },
+  "brief": {
+   "enabled": false,
+   "time": "08:00"
+  },
+  "updatesNotify": true,
+  "nudges": true,
+  "prayerWords": true,
+  "analytics": true,
+  "weekStart": 6,
+  "nag": {
+   "enabled": true,
+   "every": 30,
+   "max": 3
+  }
+ },
+ "groups": [
+  {
+   "id": "prayers",
+   "pack": "prayers",
+   "kind": "prayers",
+   "title": "الصلوات",
+   "icon": "🕌",
+   "color": "night",
+   "sched": null,
+   "createdAt": 1798715758724,
+   "items": [
+    {
+     "id": "fajr",
+     "label": "الفجر",
+     "icon": null,
+     "sched": null,
+     "createdAt": 1798715758725
+    },
+    {
+     "id": "dhuhr",
+     "label": "الظهر",
+     "icon": null,
+     "sched": null,
+     "createdAt": 1798715758725
+    },
+    {
+     "id": "asr",
+     "label": "العصر",
+     "icon": null,
+     "sched": null,
+     "createdAt": 1798715758725
+    },
+    {
+     "id": "maghrib",
+     "label": "المغرب",
+     "icon": null,
+     "sched": null,
+     "createdAt": 1798715758725
+    },
+    {
+     "id": "isha",
+     "label": "العشاء",
+     "icon": null,
+     "sched": null,
+     "createdAt": 1798715758725
+    }
+   ]
+  },
+  {
+   "id": "gmybgx5z9sd0x",
+   "pack": null,
+   "kind": null,
+   "title": "القرآن والأذكار",
+   "icon": "📖",
+   "color": "teal",
+   "sched": null,
+   "createdAt": 1798715758725,
+   "items": [
+    {
+     "id": "imybgx5z9szhm",
+     "label": "ورد القرآن",
+     "icon": "📖",
+     "sched": null,
+     "createdAt": 1798715758725
+    },
+    {
+     "id": "imybgx5z9elgy",
+     "label": "أذكار الصباح",
+     "icon": "☀️",
+     "sched": null,
+     "createdAt": 1798715758725
+    },
+    {
+     "id": "imybgx5z95esw",
+     "label": "أذكار المساء",
+     "icon": "🌙",
+     "sched": null,
+     "createdAt": 1798715758725
+    }
+   ]
+  },
+  {
+   "id": "gmybgx5z9q0oi",
+   "pack": null,
+   "kind": null,
+   "title": "الشغل",
+   "icon": "💼",
+   "color": "blue",
+   "sched": {
+    "type": "days",
+    "days": [
+     0,
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "createdAt": 1798715758725,
+   "items": [
+    {
+     "id": "imybgx5z9z1j2",
+     "label": "أهم مهمة النهارده",
+     "icon": "🎯",
+     "sched": null,
+     "createdAt": 1798715758725
+    },
+    {
+     "id": "imybgx5z9tul5",
+     "label": "ساعتين تركيز",
+     "icon": "📵",
+     "sched": null,
+     "createdAt": 1798715758725
+    }
+   ]
+  },
+  {
+   "id": "gmybgx5z9uhw6",
+   "pack": null,
+   "kind": null,
+   "title": "الصحة",
+   "icon": "💪",
+   "color": "orange",
+   "sched": null,
+   "createdAt": 1798715758725,
+   "items": [
+    {
+     "id": "imybgx5z95p7z",
+     "label": "تمرين",
+     "icon": "🏋️",
+     "sched": {
+      "type": "weekly",
+      "times": 4
+     },
+     "createdAt": 1798715758725
+    },
+    {
+     "id": "imybgx5z9531p",
+     "label": "كرياتين",
+     "icon": "🥤",
+     "sched": null,
+     "createdAt": 1798715758725,
+     "time": "17:00",
+     "ring": true
+    },
+    {
+     "id": "imybgx5z9t0l7",
+     "label": "نوم بدري",
+     "icon": "😴",
+     "sched": null,
+     "createdAt": 1798715758725
+    }
+   ]
+  },
+  {
+   "id": "gmybgx5z9b1si",
+   "pack": null,
+   "kind": null,
+   "title": "عاداتي",
+   "icon": "🌱",
+   "color": "rose",
+   "sched": null,
+   "createdAt": 1798715758725,
+   "items": [
+    {
+     "id": "imybgx5z95lxa",
+     "label": "السنان الصبح",
+     "icon": "🪥",
+     "sched": null,
+     "createdAt": 1798715758725
+    },
+    {
+     "id": "imybgx5z92tht",
+     "label": "السنان بالليل",
+     "icon": "🪥",
+     "sched": null,
+     "createdAt": 1798715758725
+    },
+    {
+     "id": "imybgx5z9jmza",
+     "label": "قراية",
+     "icon": "📚",
+     "sched": null,
+     "createdAt": 1798715758725
+    }
+   ]
+  }
+ ],
+ "days": {
+  "2026-12-31": {
+   "date": "2026-12-31",
+   "checks": {
+    "fajr": true,
+    "dhuhr": true,
+    "asr": true,
+    "imybgx5z9szhm": true,
+    "imybgx5z9elgy": true,
+    "imybgx5z95esw": true,
+    "imybgx5z9z1j2": true
+   },
+   "fajr": {
+    "s": "mosque"
+   }
+  },
+  "2026-12-30": {
+   "date": "2026-12-30",
+   "checks": {
+    "fajr": true,
+    "dhuhr": true,
+    "asr": true,
+    "imybgx5z9szhm": true,
+    "imybgx5z9elgy": true,
+    "imybgx5z95esw": true,
+    "imybgx5z9z1j2": true
+   },
+   "fajr": {
+    "s": "ontime"
+   }
+  },
+  "2026-12-29": {
+   "date": "2026-12-29",
+   "checks": {
+    "fajr": true,
+    "dhuhr": true,
+    "asr": true,
+    "imybgx5z9szhm": true,
+    "imybgx5z9elgy": true,
+    "imybgx5z95esw": true,
+    "imybgx5z9z1j2": true
+   },
+   "fajr": {
+    "s": "late",
+    "wake": "04:41"
+   }
+  }
+ },
+ "tasks": {
+  "tmybgxkf2hhz2": {
+   "text": "ميتنج مع الفريق",
+   "kind": "meeting",
+   "done": true,
+   "createdAt": 1798715777438,
+   "doneAt": 1798715777540,
+   "due": null,
+   "dateOnly": false,
+   "ring": false,
+   "nag": true
+  },
+  "tmybgxkfteozi": {
+   "text": "كلم أحمد",
+   "kind": "call",
+   "done": false,
+   "createdAt": 1798715777465,
+   "doneAt": null,
+   "due": null,
+   "dateOnly": false,
+   "ring": false,
+   "nag": true
+  },
+  "tmybgxkghcj1u": {
+   "text": "اشتري هدية",
+   "kind": "errand",
+   "done": false,
+   "createdAt": 1798715777489,
+   "doneAt": null,
+   "due": null,
+   "dateOnly": false,
+   "ring": false,
+   "nag": true
+  }
+ },
+ "meta": {
+  "sent": [],
+  "counted": true,
+  "installAt": 1798715756320,
+  "lastPing": "2026-12-31"
+ }
+}

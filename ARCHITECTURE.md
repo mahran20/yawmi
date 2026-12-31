@@ -15,7 +15,7 @@ means more load on anything we run. What can break at scale is variety (phone ma
 versions, odd data), which is what the tests and safeguards below are for.
 
 The only things that receive traffic are static: GitHub Pages (the web app and `version.json`),
-GitHub Releases (the APK), and GoatCounter (anonymous counts, a few requests per user per day).
+GitHub Releases (the APK), and PostHog (usage steps, a few requests per user per day).
 
 ## Data
 
@@ -43,8 +43,9 @@ without migrating it there.
    against the same reference values; change one, change both.
 2. A day ends at 3 AM (`CUT` in JS, `Store.CUTOFF_HOUR` in Kotlin).
 3. Weekdays are numbered like JavaScript: Sunday = 0 … Saturday = 6.
-4. Nothing personal leaves the device. Analytics send only event names, the platform, the app
-   version, and for errors only the error type and its line. The analytics switch turns all of it off.
+4. Nothing personal leaves the device. Usage statistics send only the events listed above `ev()` in the page, with short
+   Latin words, numbers or yes/no, the platform, the app version and a random number per install. A new event needs a line in
+   that list, in `tests/test_usage.py` and in `privacy.html`. The analytics switch turns all of it off.
 5. Every alarm/reminder request code range is listed in `Scheduler.kt`; don't reuse one.
 
 ## Tests
@@ -52,10 +53,25 @@ without migrating it there.
 | Where | What | Run |
 |---|---|---|
 | `tests/test_web.py` | the page in headless Chromium, as the web app and with a fake Android bridge: onboarding, every screen in both themes, bad and old data, import, count habits, native changes, failed saves, snapshot recovery, crash and error counts, update check, web copy in sync | `pip install pytest playwright && python -m playwright install chromium && pytest tests` |
-| `tests/test_security.py` | hostile saved data, backups and scan results never run code; only GoatCounter is contacted (Play build); pings carry nothing personal and stop when stats are off; only system entry points are exported | same as above |
+| `tests/test_security.py` | hostile saved data, backups and scan results never run code; only the statistics service is contacted (Play build); pings carry nothing personal and stop when stats are off; only system entry points are exported | same as above |
+| `tests/test_usage.py` | the usage steps: what is sent, nothing of the user's in it, off means off, Europe asked first, offline | same as above |
+| `tests/test_old_phones.py` | the page opens on a WebView that was never updated (from Chrome 80) | same as above |
+| `tests/test_upgrade.py` | someone who already uses version 22 opens this version: nothing of theirs is lost (`tests/saves/`, made by version 22 itself) | same as above |
 | `android/app/src/test` | prayer times, schedules, day boundary, storage recovery and snapshots | `cd android && gradle testDebugUnitTest` |
 
 Any JavaScript error during a web test fails it.
+
+| Tool | What it does |
+|---|---|
+| `tools/smoke.sh`, `tools/alarm-check.sh` | on an Android emulator, for every pull request: the app opens; the Fajr alarm rings and can be stopped over a PIN lock, with permissions missing, and next to other reminders |
+| `tools/upgrade-check.sh` | on an emulator, for every pull request: this version is installed over version 22; data, code and permissions stay, and Fajr rings without the app being opened |
+| `tools/make-upgrade-saves.py` | the saves in `tests/saves/`; run it on each released version |
+| `tools/build-preview.py OUT.html` | the public preview page: the real page in one file, with a pretend phone |
+| `tools/make-places.py` | the PLACES list (needs `geonamescache`) |
+| `tools/make-places-test.py` | the rows that `PrayerTimesTest.kt` compares with the page |
+
+Every push to a branch with an open pull request also builds `yawmi-preview`, an APK named «يومي تجربة»
+that installs next to the real app (Actions → the run → Artifacts, kept 3 days).
 
 ## Two builds
 

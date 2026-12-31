@@ -68,9 +68,11 @@ object Widget {
         val days = data.optJSONObject("days")
         val checks = days?.optJSONObject(key)?.optJSONObject("checks")
         val counts = days?.optJSONObject(key)?.optJSONObject("counts")
-        val (lat, lng) = Scheduler.location(st)
-        val ptToday = PrayerTimes.compute(LocalDate.now(zone), lat, lng, zone)
+        val ptToday = Scheduler.times(st, LocalDate.now(zone), zone)
         val nowMin = LocalTime.now(zone).let { it.hour * 60 + it.minute }
+        // after midnight the app's day is still yesterday: its prayers have all come
+        val ptDay = Scheduler.times(st, day, zone)
+        val dayMin = if (day == LocalDate.now(zone)) nowMin else nowMin + 1440
 
         var total = 0
         var done = 0
@@ -101,7 +103,7 @@ object Widget {
                     total++
                     if (checked) { done++; continue }
                     // a prayer shows up only once its time has come
-                    if (isPrayers && PrayerTimes.NAMES.containsKey(id) && (ptToday[id] ?: 0) > nowMin) continue
+                    if (isPrayers && PrayerTimes.NAMES.containsKey(id) && (ptDay[id] ?: 0) > dayMin) continue
                     rows.add(Row(id, item.optString("label"), target, counts?.optInt(id, 0) ?: 0))
                 }
             }
@@ -112,7 +114,7 @@ object Widget {
 
         if (hasFajr) {
             val fajrPassed = (ptToday["fajr"] ?: 0) <= nowMin
-            val nextFajr = if (fajrPassed) PrayerTimes.compute(LocalDate.now(zone).plusDays(1), lat, lng, zone)["fajr"] ?: 0 else ptToday["fajr"] ?: 0
+            val nextFajr = if (fajrPassed) Scheduler.times(st, LocalDate.now(zone).plusDays(1), zone)["fajr"] ?: 0 else ptToday["fajr"] ?: 0
             var streak = 0
             var d = LocalDate.now(zone)
             if (days?.optJSONObject(d.toString())?.optJSONObject("checks")?.optBoolean("fajr", false) != true) d = d.minusDays(1)

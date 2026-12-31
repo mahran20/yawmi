@@ -5,6 +5,7 @@ import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.os.Build
+import androidx.core.app.NotificationManagerCompat
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -12,13 +13,14 @@ import java.net.URL
 /**
  * Notifications that keep people up to date without a server:
  * - after the app updates: what's new in this version (read from WHATS_NEW in the page);
- * - twice a day (Scheduler.UPDATE_TIMES): whether a newer version is out (version.json on GitHub Pages);
+ * - twice a day (Scheduler.UPDATE_TIMES): whether a newer version is out (Google Play itself, or version.json for the APK);
  * - rarely: a one-time tip about a key feature the user hasn't set up yet.
  * All of it can be turned off in Settings ("updatesNotify").
  */
 object Updates {
     private const val SITE = "https://mahran20.github.io/yawmi/"
     const val APK = "https://github.com/mahran20/yawmi/releases/latest/download/yawmi.apk"
+    const val PLAY = "https://play.google.com/store/apps/details?id=com.yawmiapp"
     private const val DAY = 24 * 3600_000L
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("yawmi_notes", Context.MODE_PRIVATE)
@@ -40,6 +42,7 @@ object Updates {
         val p = prefs(ctx)
         if (v <= 0 || p.getInt("newsNotified", 0) >= v) return
         p.edit().putInt("newsNotified", v).apply()
+        NotificationManagerCompat.from(ctx).cancel(4300)      // "there is an update" is over
         if (!enabled(ctx)) return
         val notes = PageData.whatsNew(ctx, v)
         if (notes.isEmpty()) return
@@ -63,7 +66,15 @@ object Updates {
     }
 
     private fun checkForUpdate(ctx: Context) {
-        if (!BuildConfig.SELF_UPDATE) return   // the Play build is updated by Google Play
+        if (!Notifs.canPost(ctx)) return       // told later, if they allow notifications again
+        if (!BuildConfig.SELF_UPDATE) {
+            val v = StoreUpdate.available(ctx)
+            val p = prefs(ctx)
+            if (v <= currentVersion(ctx) || v <= p.getInt("updNotified", 0)) return
+            p.edit().putInt("updNotified", v).apply()
+            Notifs.link(ctx, 4300, "فيه تحديث جديد ليومي", "دوس عشان تحدّثه من Google Play. بياناتك ومنبهاتك هتفضل زي ما هي.", PLAY)
+            return
+        }
         val conn = URL(SITE + "version.json").openConnection() as HttpURLConnection
         conn.connectTimeout = 10_000
         conn.readTimeout = 10_000
@@ -117,7 +128,7 @@ object Tips {
         val candidates = listOf(
             Tip("alarm", "🌅 جرّبت منبه الفجر؟", "مش بيسكت غير لما تقوم تمسح كود في الحمام. شغّله من كارت الفجر في التطبيق.")
                 .takeIf { !alarm.optBoolean("enabled", false) },
-            Tip("code", "منبه الفجر محتاج كود", "من غيره هيسكت بمسائل حساب بس. امسح باركود معجون السنان من الإعدادات، في أقل من دقيقة.")
+            Tip("code", "منبه الفجر محتاج كود", "من غيره المنبه مش هيرن. امسح باركود معجون السنان من الإعدادات، في أقل من دقيقة.")
                 .takeIf { alarm.optBoolean("enabled", false) && alarm.str("code") == null && !hasPhoto },
             Tip("widget", "📌 خلّي يومك قدامك", "ضيف Widget يومي: دوس كتير على الشاشة الرئيسية، وبعدين Widgets، واختار يومي. وعلّم من غير ما تفتح التطبيق.")
                 .takeIf { !hasWidget },

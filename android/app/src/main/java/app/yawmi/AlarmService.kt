@@ -34,6 +34,7 @@ class AlarmService : Service() {
     private var taskText = ""
     private var taskDate = ""   // set when an item (not a task) rings: its day
     private var timedOut = false
+    private var test = false
     private val handler = Handler(Looper.getMainLooper())
     private val timeout = Runnable {
         timedOut = true
@@ -43,14 +44,26 @@ class AlarmService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val ringing = player != null
+        var ringing = player != null
+        val newMode = intent?.getStringExtra("mode") ?: "fajr"
+        val newTest = intent?.getBooleanExtra("test", false) ?: false
+        if (ringing && newMode == "fajr" && !newTest && (mode == "task" || test)) {
+            // Fajr itself wins over a reminder or a test that happens to be ringing
+            if (mode == "task") Notifs.ringFallback(this, taskId, taskText, taskDate)
+            stopRinging()
+            ringing = false
+        } else if (ringing && newMode == "task") {
+            // already ringing for something else: this one comes as a notification, not lost
+            val id = intent?.getStringExtra("task") ?: ""
+            if (id.isNotEmpty() && id != taskId) Notifs.ringFallback(this, id, intent?.getStringExtra("text") ?: "", intent?.getStringExtra("date") ?: "")
+        }
         if (!ringing) {
-            mode = intent?.getStringExtra("mode") ?: "fajr"
+            test = newTest
+            mode = newMode
             taskId = intent?.getStringExtra("task") ?: ""
             taskText = intent?.getStringExtra("text") ?: ""
             taskDate = intent?.getStringExtra("date") ?: ""
         }
-        val test = intent?.getBooleanExtra("test", false) ?: false
         val isTask = mode == "task"
         Notifs.ensureChannels(this)
         val full = Notifs.alarmActivityIntent(this, mode, test, taskId, taskText, taskDate)
@@ -77,10 +90,12 @@ class AlarmService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        running = true
         if (!ringing) {
+            screen = Notifs.alarmScreen(this, mode, test, taskId, taskText, taskDate)
+            // the app is open in front: show the way to stop it now, not a small notification
+            if (MainActivity.visible || AlarmActivity.visible) screen?.let { startActivity(it) }
             startRinging(isTask)
-            handler.postDelayed(timeout, if (isTask) 3 * 60_000L else 30 * 60_000L)
+            handler.postDelayed(timeout, if (isTask) 3 * 60_000L else if (test) 5 * 60_000L else 30 * 60_000L)
         }
         return START_NOT_STICKY
     }
@@ -137,7 +152,7 @@ class AlarmService : Service() {
             .apply { acquire(31 * 60_000L) }
     }
 
-    override fun onDestroy() {
+    private fun stopRinging() {
         handler.removeCallbacks(timeout)
         try {
             player?.stop()
@@ -155,21 +170,40 @@ class AlarmService : Service() {
                 // leave volume as is
             }
         }
+        prevVolume = -1
         wake?.let { if (it.isHeld) it.release() }
+        wake = null
+    }
+
+    override fun onDestroy() {
+        stopRinging()
+        if (timedOut) {
+            // nobody came: close its screen too, or it stays lit with the camera on
+            onTimeout?.invoke()
+            if (mode == "fajr" && !test) {
+                Scheduler.followUp(this)
+                AlarmLog.add(this, "timeout")
+            }
+        }
         if (timedOut && mode == "task" && taskId.isNotEmpty() && !Store.ringDone(this, taskId, taskDate)) {
             val kind = if (taskDate.isEmpty()) "task" else "item"
             val action = if (taskDate.isEmpty()) "خلصت ✓" else "اتعمل ✓"
-            Notifs.post(this, 4500, Notifs.CH_REMIND, "فاتك تذكير", taskText, action, kind, taskId, taskDate)
+            Notifs.post(this, Notifs.idFor(kind, taskId, 4500), Notifs.CH_REMIND, "فاتك تذكير", taskText, action, kind, taskId, taskDate)
             Scheduler.scheduleNag(this, kind, taskId, taskDate, "تذكير", taskText, 4500, 0)
         }
-        running = false
+        screen = null
         super.onDestroy()
     }
 
     companion object {
         const val ID = 7000
 
+        /** Set by the open alarm screen: ringing stopped by itself. */
         @Volatile
-        var running = false
+        var onTimeout: (() -> Unit)? = null
+
+        /** The screen that stops what is ringing now; null when nothing rings. */
+        @Volatile
+        var screen: Intent? = null
     }
 }

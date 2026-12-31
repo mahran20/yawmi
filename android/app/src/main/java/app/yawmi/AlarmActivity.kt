@@ -1,12 +1,15 @@
 package app.yawmi
 
 import android.Manifest
+import android.app.KeyguardManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
+import android.net.Uri
 import android.os.Bundle
+import android.provider.Settings
 import android.text.InputType
 import android.view.Gravity
 import android.view.View
@@ -16,9 +19,11 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.TextClock
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -51,6 +56,9 @@ class AlarmActivity : AppCompatActivity() {
     private var code: String? = null
     private var done = false
     private var test = false
+    private var needCamera = false      // a code or photo is registered but the camera isn't allowed
+    private var askedCamera = false
+    private var timeoutClose: (() -> Unit)? = null
 
     private val bg = 0xFF141C38.toInt()
     private val mint = 0xFFF4B266.toInt()
@@ -72,6 +80,9 @@ class AlarmActivity : AppCompatActivity() {
             )
         }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        val close: () -> Unit = { runOnUiThread { if (!isFinishing) finish() } }
+        timeoutClose = close
+        AlarmService.onTimeout = close
         val isTask = intent.getStringExtra("mode") == "task"
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -99,8 +110,11 @@ class AlarmActivity : AppCompatActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        // the same alarm, opened again from its notification or from the app: keep the screen as it is
+        val same = !done && listOf("mode", "task", "date").all { intent.getStringExtra(it) == this.intent.getStringExtra(it) } &&
+            intent.getBooleanExtra("test", false) == test
         setIntent(intent)
-        recreate()
+        if (!same) recreate()
     }
 
     /** Night to first light, the same sky as the app's Fajr card. */
@@ -110,6 +124,7 @@ class AlarmActivity : AppCompatActivity() {
     )
 
     private fun stopRing() {
+        AlarmService.screen = null      // at once, so the app behind doesn't bring this screen back
         stopService(Intent(this, AlarmService::class.java))
     }
 
@@ -197,8 +212,13 @@ class AlarmActivity : AppCompatActivity() {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
         root.addView(label(18f, mint).apply { text = if (test) "تجربة المنبه" else "الفجر" })
-        root.addView(label(64f, white, true).apply {
-            text = LocalTime.now().format(DateTimeFormatter.ofPattern("h:mm"))
+        root.addView(TextClock(this).apply {      // keeps moving while it rings
+            format12Hour = "h:mm"
+            format24Hour = "h:mm"
+            textSize = 64f
+            setTextColor(white)
+            gravity = Gravity.CENTER
+            typeface = Typeface.DEFAULT_BOLD
         })
         root.addView(label(20f, white).apply {
             text = if (name != null) "قوم يا $name، الصلاة خير من النوم" else "قوم، الصلاة خير من النوم"
@@ -272,14 +292,44 @@ class AlarmActivity : AppCompatActivity() {
             })
             scanner = bv
             status.text = "امسح الكود اللي سجلته عشان المنبه يسكت"
+        } else if (code != null || photoRef.size >= PhotoCheck.MIN_REFERENCE) {
+            // the way out must stay the bathroom, so ask for the camera here; math is still one tap away
+            needCamera = true
+            status.text = "الكاميرا مقفولة على يومي. افتحها عشان تسكّت المنبه"
+            val btn = pill("افتح الكاميرا", mint, bg).apply { setOnClickListener { askCamera() } }
+            root.addView(btn, root.indexOfChild(switchBtn), LinearLayout.LayoutParams(M, W).apply { topMargin = dp(12) })
+            shootBtn = btn
         } else {
             showMath()
-            status.text = if (code == null) {
-                "مفيش كود متسجل. حل ٣ مسائل عشان المنبه يسكت"
-            } else {
-                "الكاميرا مش متاحة. حل ٣ مسائل عشان المنبه يسكت"
-            }
+            status.text = "مفيش كود متسجل. حل ٣ مسائل عشان المنبه يسكت"
         }
+    }
+
+    /** The phone has to be unlocked first: Android doesn't show the question over the lock screen. */
+    private fun askCamera() {
+        val km = getSystemService(KeyguardManager::class.java)
+        if (km != null && km.isKeyguardLocked) {
+            km.requestDismissKeyguard(this, object : KeyguardManager.KeyguardDismissCallback() {
+                override fun onDismissSucceeded() = requestCamera()
+            })
+        } else {
+            requestCamera()
+        }
+    }
+
+    private fun requestCamera() {
+        val cam = Manifest.permission.CAMERA
+        if (askedCamera && !ActivityCompat.shouldShowRequestPermissionRationale(this, cam)) {
+            // refused for good: only the settings can allow it now
+            try {
+                startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+            } catch (e: Exception) {
+                showMath()
+            }
+            return
+        }
+        askedCamera = true
+        ActivityCompat.requestPermissions(this, arrayOf(cam), 1)
     }
 
     private fun shootPhoto() {
@@ -292,7 +342,7 @@ class AlarmActivity : AppCompatActivity() {
             if (done) return@shoot
             when {
                 labels == null -> status.text = "مقدرتش أصوّر. جرب تاني."
-                PhotoCheck.matches(photoRef, labels) -> dismiss()
+                PhotoCheck.matches(photoRef, labels) -> dismiss("photo")
                 else -> status.text = "مش شبه المكان اللي سجلته. صوّر الحوض من نفس الزاوية والنور مفتوح."
             }
         }
@@ -300,7 +350,7 @@ class AlarmActivity : AppCompatActivity() {
 
     private fun onScan(value: String?) {
         if (done || value == null) return
-        if (value == code) dismiss() else status.text = "ده مش نفس الكود. امسح الحاجة اللي سجلتها."
+        if (value == code) dismiss("code") else status.text = "ده مش نفس الكود. امسح الحاجة اللي سجلتها."
     }
 
     private fun showMath() {
@@ -332,7 +382,7 @@ class AlarmActivity : AppCompatActivity() {
         if (raw.toIntOrNull() == answer) {
             solved++
             if (solved >= 3) {
-                dismiss()
+                dismiss("math")
                 return
             }
             status.text = "صح. فاضل ${Notifs.ar(3 - solved)}"
@@ -343,13 +393,14 @@ class AlarmActivity : AppCompatActivity() {
         }
     }
 
-    private fun dismiss() {
+    private fun dismiss(how: String) {
         done = true
         stopRing()
         if (!test) {
             val now = java.time.LocalDateTime.now()
             Store.setWake(this, now.toLocalDate().toString(), String.format(java.util.Locale.US, "%02d:%02d", now.hour, now.minute))
             Scheduler.followUp(this)
+            AlarmLog.add(this, how)
         }
         scanner?.pause()
         scanner?.visibility = View.GONE
@@ -372,6 +423,11 @@ class AlarmActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (needCamera && !done && Scheduler.cameraAllowed(this)) {   // allowed just now: build the screen again, with the scanner
+            needCamera = false
+            recreate()
+            return
+        }
         if (!done && scanner?.visibility == View.VISIBLE) scanner?.resume()
     }
 
@@ -380,8 +436,24 @@ class AlarmActivity : AppCompatActivity() {
         scanner?.pause()
     }
 
+    override fun onStart() {
+        super.onStart()
+        visible = true
+    }
+
+    override fun onStop() {
+        visible = false
+        super.onStop()
+    }
+
     override fun onDestroy() {
+        if (AlarmService.onTimeout === timeoutClose) AlarmService.onTimeout = null
         photo?.close()
         super.onDestroy()
+    }
+
+    companion object {
+        @Volatile
+        var visible = false
     }
 }

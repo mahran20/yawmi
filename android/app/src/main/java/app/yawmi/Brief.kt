@@ -50,9 +50,11 @@ object Brief {
     }
 
     /** Items scheduled for [day] (weekly items left out), with whether each is checked. */
-    private fun habits(data: JSONObject, day: LocalDate): List<Pair<String, Boolean>> {
+    private class Habit(val label: String, val done: Boolean, val adhkar: String?)
+
+    private fun habits(data: JSONObject, day: LocalDate): List<Habit> {
         val checks = data.optJSONObject("days")?.optJSONObject(day.toString())?.optJSONObject("checks")
-        val out = mutableListOf<Pair<String, Boolean>>()
+        val out = mutableListOf<Habit>()
         val groups = data.optJSONArray("groups") ?: return out
         for (gi in 0 until groups.length()) {
             val g = groups.optJSONObject(gi) ?: continue
@@ -62,11 +64,15 @@ object Brief {
                 val id = item.str("id") ?: continue
                 val s = Sched.of(g, item)
                 if (Sched.isWeekly(s) || !Sched.scheduledOn(s, day)) continue
-                out.add(item.optString("label") to (checks?.optBoolean(id, false) == true))
+                out.add(Habit(item.optString("label"), checks?.optBoolean(id, false) == true, Adhkar.of(item)))
             }
         }
         return out
     }
+
+    /** Are the morning/evening adhkar on this day's list and still not ticked? */
+    fun adhkarLeft(data: JSONObject, day: LocalDate, which: String): Boolean =
+        habits(data, day).any { it.adhkar == which && !it.done }
 
     private fun appointments(tasks: List<OpenTask>, day: LocalDate): List<String> =
         tasks.filter { it.day == day }.map { if (it.dateOnly) "${it.icon} ${it.text} (آخر يوم)" else "${it.icon} ${it.text} ${time12(it.minutes)}" }
@@ -82,6 +88,7 @@ object Brief {
         if (today.isNotEmpty()) lines.add("النهارده: " + list(today))
         if (late.isNotEmpty()) lines.add("⏳ متأخر: " + list(late, 3))
         if (loose > 0) lines.add(if (loose == 1) "📝 تاسك واحد من غير معاد" else "📝 ${Notifs.ar(loose)} تاسكات من غير معاد")
+        if (adhkarLeft(data, day, "am")) lines.add("☀️ لسه أذكار الصباح")
         if (habitCount > 0) lines.add("🌱 ${Notifs.ar(habitCount)} ${if (habitCount == 1) "عادة" else "عادات"} النهارده")
         if (lines.isEmpty()) lines.add("يومك فاضي من المواعيد. ضيف أي حاجة جدّت من التطبيق.")
         val title = (if (name != null) "صباح الخير يا $name" else "صباح الخير") +
@@ -97,7 +104,7 @@ object Brief {
     fun evening(data: JSONObject, day: LocalDate, zone: ZoneId): Note {
         val name = data.optJSONObject("settings")?.str("name")
         val h = habits(data, day)
-        val left = h.filter { !it.second }.map { it.first }
+        val left = h.filter { !it.done }.sortedBy { if (it.adhkar == "pm") 0 else 1 }.map { it.label }   // evening adhkar first: there is still time
         val tasks = openTasks(data, zone)
         val pending = tasks.filter { it.day != null && !it.day.isAfter(day) }.map { if (it.day!!.isBefore(day)) "${it.text} (متأخر)" else it.text }
         val tomorrow = appointments(tasks, day.plusDays(1))

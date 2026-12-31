@@ -141,4 +141,41 @@ class BriefTest {
         val d = weekData(back(4).drop(1), emptyList())               // Thu, Wed, Tue; Friday not yet
         assertEquals(3, Brief.fajrStreak(d, fri))
     }
+
+    // ---------- adhkar ----------
+
+    private fun withAdhkar(vararg done: String): JSONObject {
+        val items = JSONArray()
+            .put(JSONObject().put("id", "a").put("label", "أذكار الصباح"))                   // saved before the field existed
+            .put(JSONObject().put("id", "x").put("label", "قراية"))
+            .put(JSONObject().put("id", "p").put("label", "أذكاري بالليل").put("adhkar", "pm"))  // renamed by the user
+        val checks = JSONObject()
+        done.forEach { checks.put(it, true) }
+        return JSONObject().put("settings", JSONObject())
+            .put("groups", JSONArray().put(JSONObject().put("id", "g").put("items", items)))
+            .put("days", JSONObject().put("2026-11-22", JSONObject().put("checks", checks)))
+    }
+
+    @Test fun adhkarItemsAreFoundByFieldOrName() {
+        val d = withAdhkar()
+        assertEquals("a", Adhkar.find(d, "am")!!.second.getString("id"))
+        assertEquals("p", Adhkar.find(d, "pm")!!.second.getString("id"))
+        assertNull(Adhkar.of(JSONObject().put("label", "أذكار النوم")))
+        assertNull(Adhkar.of(JSONObject().put("label", "x").put("adhkar", "zz")))
+        assertNull(Adhkar.find(data(), "am"))
+    }
+
+    @Test fun adhkarRemindersAreOnUnlessTurnedOff() {
+        assertTrue(Adhkar.enabled(JSONObject(), "am"))
+        val s = JSONObject().put("adhkar", JSONObject().put("am", false))
+        assertFalse(Adhkar.enabled(s, "am"))
+        assertTrue(Adhkar.enabled(s, "pm"))
+    }
+
+    @Test fun briefsNameAdhkarOnlyWhileTheyAreLeft() {
+        assertTrue(Brief.morning(withAdhkar(), day, zone).text.contains("☀️ لسه أذكار الصباح"))
+        assertFalse(Brief.morning(withAdhkar("a"), day, zone).text.contains("أذكار الصباح"))
+        assertTrue(Brief.evening(withAdhkar("a"), day, zone).text.contains("لسه: أذكاري بالليل، قراية"))
+        assertFalse(Brief.adhkarLeft(withAdhkar("p"), day, "pm"))
+    }
 }

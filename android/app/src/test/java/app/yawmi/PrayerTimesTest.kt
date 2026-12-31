@@ -38,3 +38,28 @@ class PrayerTimesTest {
         }
     }
 }
+
+/** Times outside Egypt: rows worked out by the page (calcTimes); the alarm must agree to the minute. */
+class PlacesTest {
+    @Test fun sameAsThePageEverywhere() {
+        val rows = javaClass.getResource("/places.txt")!!.readText().trim().lines()
+        assertEquals(105, rows.size)
+        for (r in rows) {
+            val (tz, lat, lng, date, p) = r.split("|")
+            val st = org.json.JSONObject().put(
+                "calc", org.json.JSONObject().put("p", org.json.JSONObject(p.replace('\'', '"'))).put("adj", org.json.JSONObject("""{"fajr":-2}"""))
+            )
+            val t = PrayerTimes.compute(
+                LocalDate.parse(date), lat.toDouble(), lng.toDouble(), ZoneId.of(tz), PrayerTimes.method(st), PrayerTimes.adjust(st)
+            )
+            val got = listOf("fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha").joinToString(" ") { "%02d:%02d".format(t.getValue(it) / 60, t.getValue(it) % 60) }
+            assertEquals("$tz $date", r.split("|")[5], got)
+        }
+    }
+
+    @Test fun badSavedMethodFallsBackToEgypt() {
+        assertEquals(PrayerTimes.EGYPT, PrayerTimes.method(org.json.JSONObject()))
+        assertEquals(PrayerTimes.EGYPT, PrayerTimes.method(org.json.JSONObject("""{"calc":{"p":{"f":-4}}}""")))
+        assertEquals(60, PrayerTimes.adjust(org.json.JSONObject("""{"calc":{"adj":{"fajr":9999}}}"""))["fajr"])
+    }
+}

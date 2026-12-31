@@ -1,0 +1,248 @@
+{
+ "v": 5,
+ "onboarded": true,
+ "settings": {
+  "name": "عمر",
+  "theme": {
+   "mode": "dark",
+   "accent": "night"
+  },
+  "fajr": {
+   "sleepHours": 7,
+   "bedtime": true,
+   "challenge": null
+  },
+  "loc": {
+   "name": "القاهرة",
+   "lat": 30.0444,
+   "lng": 31.2357
+  },
+  "prayerNotify": {
+   "fajr": true,
+   "dhuhr": true,
+   "asr": true,
+   "maghrib": true,
+   "isha": true
+  },
+  "alarm": {
+   "enabled": true,
+   "offset": 15,
+   "code": null,
+   "qr": null,
+   "method": "code",
+   "photo": null
+  },
+  "nightly": {
+   "enabled": true,
+   "time": "22:50"
+  },
+  "brief": {
+   "enabled": true,
+   "time": "08:00"
+  },
+  "updatesNotify": true,
+  "nudges": true,
+  "prayerWords": true,
+  "analytics": true,
+  "weekStart": 6,
+  "nag": {
+   "enabled": true,
+   "every": 30,
+   "max": 3
+  }
+ },
+ "groups": [
+  {
+   "id": "prayers",
+   "pack": "prayers",
+   "kind": "prayers",
+   "title": "الصلوات",
+   "icon": "🕌",
+   "color": "night",
+   "sched": null,
+   "createdAt": 1798715780774,
+   "items": [
+    {
+     "id": "fajr",
+     "label": "الفجر",
+     "icon": null,
+     "sched": null,
+     "createdAt": 1798715780774
+    },
+    {
+     "id": "dhuhr",
+     "label": "الظهر",
+     "icon": null,
+     "sched": null,
+     "createdAt": 1798715780774
+    },
+    {
+     "id": "asr",
+     "label": "العصر",
+     "icon": null,
+     "sched": null,
+     "createdAt": 1798715780774
+    },
+    {
+     "id": "maghrib",
+     "label": "المغرب",
+     "icon": null,
+     "sched": null,
+     "createdAt": 1798715780774
+    },
+    {
+     "id": "isha",
+     "label": "العشاء",
+     "icon": null,
+     "sched": null,
+     "createdAt": 1798715780774
+    }
+   ]
+  },
+  {
+   "id": "gmybgxmzq30b5",
+   "pack": null,
+   "kind": null,
+   "title": "القرآن والأذكار",
+   "icon": "📖",
+   "color": "teal",
+   "sched": null,
+   "createdAt": 1798715780774,
+   "items": [
+    {
+     "id": "imybgxmzqz9kj",
+     "label": "ورد القرآن",
+     "icon": "📖",
+     "sched": null,
+     "createdAt": 1798715780774
+    },
+    {
+     "id": "imybgxmzqa3av",
+     "label": "أذكار الصباح",
+     "icon": "☀️",
+     "sched": null,
+     "createdAt": 1798715780774
+    },
+    {
+     "id": "imybgxmzq1c6t",
+     "label": "أذكار المساء",
+     "icon": "🌙",
+     "sched": null,
+     "createdAt": 1798715780774
+    }
+   ]
+  },
+  {
+   "id": "gmybgxmzqdwap",
+   "pack": null,
+   "kind": null,
+   "title": "الشغل",
+   "icon": "💼",
+   "color": "blue",
+   "sched": {
+    "type": "days",
+    "days": [
+     0,
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "createdAt": 1798715780774,
+   "items": [
+    {
+     "id": "imybgxmzq1rfr",
+     "label": "أهم مهمة النهارده",
+     "icon": "🎯",
+     "sched": null,
+     "createdAt": 1798715780774
+    },
+    {
+     "id": "imybgxmzq59ju",
+     "label": "ساعتين تركيز",
+     "icon": "📵",
+     "sched": null,
+     "createdAt": 1798715780774
+    }
+   ]
+  },
+  {
+   "id": "gmybgxmzqbtb1",
+   "pack": null,
+   "kind": null,
+   "title": "الصحة",
+   "icon": "💪",
+   "color": "orange",
+   "sched": null,
+   "createdAt": 1798715780774,
+   "items": [
+    {
+     "id": "imybgxmzqcnbx",
+     "label": "تمرين",
+     "icon": "🏋️",
+     "sched": {
+      "type": "weekly",
+      "times": 4
+     },
+     "createdAt": 1798715780774
+    },
+    {
+     "id": "imybgxmzqa3tu",
+     "label": "كرياتين",
+     "icon": "🥤",
+     "sched": null,
+     "createdAt": 1798715780774
+    },
+    {
+     "id": "imybgxmzqkdha",
+     "label": "نوم بدري",
+     "icon": "😴",
+     "sched": null,
+     "createdAt": 1798715780774
+    }
+   ]
+  },
+  {
+   "id": "gmybgxmzq9lc7",
+   "pack": null,
+   "kind": null,
+   "title": "عاداتي",
+   "icon": "🌱",
+   "color": "rose",
+   "sched": null,
+   "createdAt": 1798715780774,
+   "items": [
+    {
+     "id": "imybgxmzqi7u5",
+     "label": "السنان الصبح",
+     "icon": "🪥",
+     "sched": null,
+     "createdAt": 1798715780774
+    },
+    {
+     "id": "imybgxmzqljai",
+     "label": "السنان بالليل",
+     "icon": "🪥",
+     "sched": null,
+     "createdAt": 1798715780774
+    },
+    {
+     "id": "imybgxmzq88xi",
+     "label": "قراية",
+     "icon": "📚",
+     "sched": null,
+     "createdAt": 1798715780774
+    }
+   ]
+  }
+ ],
+ "days": {},
+ "tasks": {},
+ "meta": {
+  "sent": [],
+  "counted": true,
+  "installAt": 1798715778535,
+  "lastPing": "2026-12-31"
+ }
+}
