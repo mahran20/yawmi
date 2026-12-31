@@ -2261,12 +2261,25 @@ function newsSheetHTML(){
   return `<div class="scrim" data-act="sheet-close"></div><div class="sheet" role="dialog" aria-label="${title}">
     <div class="head"><h2>${title}</h2></div>
     ${notes.length ? `<ul class="news">${notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}
-    ${up ? `<p class="hint">بينزل ملف التطبيق. افتحه ودوس «تحديث». بياناتك ومنبهاتك هتفضل زي ما هي.</p>
+    ${up ? `<p class="hint">${status.selfUpdate === false ? "التحديث بينزل من Google Play وانت هنا." : "بينزل ملف التطبيق. افتحه ودوس «تحديث»."} بياناتك ومنبهاتك هتفضل زي ما هي.</p>
       <button class="btn wide" data-act="update">حدّث دلوقتي</button><button class="btn link" data-act="sheet-close">بعدين</button>`
     : `<button class="btn wide" data-act="sheet-close">تمام</button>`}</div>`;
 }
+/** Tells the user once per new version, without interrupting setup or another sheet. The banner stays until they update. */
+function tellUpdate(){
+  let shown = 0; try{ shown = +localStorage.getItem("updShown") || 0 }catch(e){}
+  if(!upd || upd.v <= shown || ob || tour || sheet) return false;
+  sheet = {type:"update"}; try{ localStorage.setItem("updShown", String(upd.v)) }catch(e){}
+  return true;
+}
+window.onStoreUpdate = v => {
+  const had = upd ? upd.v : 0;
+  upd = v > (status.versionCode || APP_VERSION) ? {v, name:"", notes:[]} : null;
+  if(tellUpdate() || had !== (upd ? upd.v : 0)) render();
+};
 function checkUpdate(manual){
-  if(!A || status.selfUpdate === false) return;  // the Google Play build is updated by Play
+  if(!A) return;
+  if(status.selfUpdate === false){ if(A.checkStoreUpdate) A.checkStoreUpdate(); return }   // Google Play knows; the answer comes to onStoreUpdate
   let last = 0;
   try{ last = +localStorage.getItem("updChecked") || 0; upd = JSON.parse(localStorage.getItem("upd") || "null") }catch(e){}
   if(!manual && Date.now() - last < 15*60e3) return;  // version.json is a static file on a CDN: checking often is cheap
@@ -2277,9 +2290,7 @@ function checkUpdate(manual){
   viaPages().catch(viaApi)
     .then(r => {
       upd = r.v > (status.versionCode || APP_VERSION) ? r : null;
-      // tell the user once per new version, without interrupting setup or another sheet
-      let shown = 0; try{ shown = +localStorage.getItem("updShown") || 0 }catch(e){}
-      if(upd && upd.v > shown && !ob && !tour && !sheet){ sheet = {type:"update"}; try{ localStorage.setItem("updShown", String(upd.v)) }catch(e){} }
+      tellUpdate();
       try{ localStorage.setItem("updChecked", String(Date.now())); localStorage.setItem("upd", JSON.stringify(upd)) }catch(e){}
       if(manual) toast(upd ? "فيه نسخة جديدة" : "عندك آخر نسخة");
       render();
@@ -2421,7 +2432,7 @@ function onClick(e){
     case "toggle-due": showDue = !showDue; dueQ = null; render(); if(showDue) focusSel("#new-date"); break;
     case "fix": go("settings", permIssue() === NO_CODE ? "sec-code" : "sec-perms"); break;
     case "clock-fix": if(A && A.openDateSettings) A.openDateSettings(); toast("شغّل «التاريخ والوقت التلقائي» و«المنطقة الزمنية التلقائية»"); break;
-    case "update": if(A) A.openUrl(status.selfUpdate === false ? PLAY : APK); else window.open(APK); if(sheet && sheet.type === "update"){ sheet = null; render() } break;
+    case "update": if(A && status.selfUpdate === false && upd && A.startStoreUpdate) A.startStoreUpdate(); else if(A) A.openUrl(status.selfUpdate === false ? PLAY : APK); else window.open(APK); if(sheet && sheet.type === "update"){ sheet = null; render() } break;
     case "upd-open": sheet = {type:"update"}; render(); break;
     case "web-reload": location.reload(); break;
     case "install": if(installEvt){ installEvt.prompt(); installEvt.userChoice.finally(() => { installEvt = null; render() }) } break;

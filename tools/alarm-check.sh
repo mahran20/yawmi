@@ -90,6 +90,24 @@ check "Fajr takes over" "$(has 'امسح الكود اللي سجلته')" yes
 check "the reminder is not lost" "$(said RINGTASK)" yes
 unset TASKS
 
+# Google Play has a newer version (Google's pretend store, in the preview app only): told on opening and by a notification.
+clock '2026-12-31 12:00'; UPD='فيه تحديث جديد ليومي'
+data '{"enabled":false}'; sh am start -W -n $P/app.yawmi.MainActivity >/dev/null; sleep 5
+check "no newer version: nothing is said" "$(has "$UPD")" no
+sh "echo 24 > $D/pretend-update; chown \$(stat -c %u:%g $D) $D/pretend-update; restorecon $D/pretend-update"
+sh input keyevent KEYCODE_HOME; sleep 2; sh am start -W -n $P/app.yawmi.MainActivity >/dev/null; sleep 6
+check "newer version: told on opening the app" "$(has "$UPD")" yes
+adb exec-out screencap -p > update.png
+tap "حدّث دلوقتي"
+check "the button opens Google Play's update" "$(adb logcat -d -s yawmi:I | grep -c 'update screen shown: true' | sed 's/^[1-9].*/yes/')" yes
+sh input keyevent KEYCODE_HOME; sleep 2
+check "no notification before its time" "$(said "$UPD")" no
+clock '2026-12-31 12:59:30'; sleep 50
+check "newer version: a notification at 13:00" "$(said "$UPD")" yes
+sh cmd notification list | head -5; clock '2026-12-31 20:29:30'; sleep 50
+check "the notification comes once" "$(sh dumpsys notification --noredact | grep -c "android.title=.*$UPD")" 1
+sh rm -f $D/pretend-update
+
 # Over a real lock (a PIN), with the screen off. LOC is Cairo again.
 PHOTO='{"enabled":true,"offset":15,"code":null,"method":"photo","photo":{"labels":["Sink","Tap","Tile"],"at":1}}'
 top() { sh dumpsys activity activities | grep -m1 -oE 'topResumedActivity=.*|ResumedActivity:.*' | grep -oE 'AlarmActivity|MainActivity|Launcher[A-Za-z]*' | head -1; }

@@ -46,6 +46,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var web: WebView
     private lateinit var root: FrameLayout
     private var changeListener: ((String) -> Unit)? = null
+    private val store = StoreUpdate(this)
 
     /** Adhkar asked for by a notification, until the page picks it up (startAt). */
     private val openAdhkar = AtomicReference("")
@@ -402,6 +403,17 @@ class MainActivity : AppCompatActivity() {
             val u = Uri.parse(url)
             if (u.scheme != "https") return // the page only ever opens Play, GitHub and the web app
             open(Intent(Intent.ACTION_VIEW, u))
+        }
+
+        /** Google Play build: is there a newer version for this phone? The answer comes to onStoreUpdate. */
+        @JavascriptInterface
+        fun checkStoreUpdate() {
+            runOnUiThread { store.check { v -> js("window.onStoreUpdate&&window.onStoreUpdate($v)") } }
+        }
+
+        @JavascriptInterface
+        fun startStoreUpdate() {
+            runOnUiThread { store.start { open(Intent(Intent.ACTION_VIEW, Uri.parse(Updates.PLAY))) } }
         }
 
         /** Status bar follows the in-app theme (which can differ from the system theme). */

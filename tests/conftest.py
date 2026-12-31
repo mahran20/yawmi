@@ -31,6 +31,7 @@ FAKE_ANDROID = """
     prayerTimes: () => "",
     shareImage: d => window.__calls.push("shareImage:"+d.slice(0, 22)), printImage: d => window.__calls.push("printImage:"+d.slice(0, 22)),
     scanCode: () => window.__calls.push("scan"), photoSetup: () => window.__calls.push("photoSetup"), testAlarm: () => window.__calls.push("testAlarm"),
+    checkStoreUpdate: () => { window.__calls.push("checkStore"); setTimeout(() => window.onStoreUpdate(+get("store", "0")), 20) }, startStoreUpdate: () => window.__calls.push("startStore"),
     setBars(){}, share(){}, copy(){}, openUrl: u => window.__calls.push("open:"+u), requestNotifications(){}, requestCamera: () => window.__calls.push("requestCamera"), openExactAlarmSettings(){},
     openFullScreenSettings(){}, requestBattery(){}, requestLocation(){}
   };

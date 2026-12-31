@@ -79,6 +79,8 @@ dependencies {
     implementation("androidx.webkit:webkit:1.12.1")
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")
     implementation("androidx.print:print:1.0.0")
+    // asks Google Play for a newer version and installs it from inside the app (StoreUpdate.kt)
+    "playImplementation"("com.google.android.play:app-update:2.1.0")
 
     // "photograph your sink" alarm method: camera + on-device image labels. The labeling model comes
     // from Google Play services (downloaded once, then works offline); bundling it made the APK 47 MB.

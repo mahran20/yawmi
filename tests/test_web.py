@@ -964,3 +964,31 @@ def test_web_never_warns_about_the_clock(app):
     a = app(tz="Asia/Riyadh")
     a.start()
     assert not a.page.is_visible(".banner.clock")
+
+
+def test_the_google_play_build_tells_about_an_update(app):
+    a = app(android=True, preset={"selfUpdate": "0"})
+    a.onboard()
+    a.page.wait_for_timeout(100)
+    assert not a.page.is_visible(".sheet") and not a.page.is_visible("[data-act=upd-open]"), "Play has nothing newer"
+    a.js("sessionStorage.setItem('store', '99'); window.onNativeResume()")
+    a.page.wait_for_selector(".sheet [data-act=update]", timeout=3000)
+    text = a.page.text_content(".sheet")
+    assert "فيه تحديث جديد" in text and "Google Play" in text and "ملف التطبيق" not in text
+    a.no_overflow()
+    a.click(".sheet [data-act=update]")
+    calls = a.js("window.__calls")
+    assert "startStore" in calls and not any(c.startswith("open:") for c in calls), "Play installs it from inside the app"
+    a.js("window.onNativeResume()")
+    a.page.wait_for_timeout(200)
+    assert not a.page.is_visible(".sheet"), "the message comes once for each version"
+    assert a.page.is_visible("[data-act=upd-open]") and a.page.is_visible(".banner [data-act=update]"), "the banner stays"
+    a.js("sessionStorage.setItem('store', '0'); window.onNativeResume()")
+    a.page.wait_for_timeout(200)
+    assert not a.page.is_visible("[data-act=upd-open]")
+
+
+def test_an_update_never_interrupts_the_first_run(app):
+    a = app(android=True, preset={"selfUpdate": "0", "store": "99"})
+    a.page.wait_for_timeout(200)
+    assert a.ob_step() is not None and not a.page.is_visible(".sheet")
