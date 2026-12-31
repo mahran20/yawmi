@@ -84,6 +84,8 @@ TASKS="{\"r\":{\"text\":\"RINGTASK\",\"done\":false,\"ring\":true,\"due\":$(ms '
 clock '2026-12-31 05:02:15'; sleep 25
 check "a reminder rings" "$(ringing)" yes
 sleep 45
+# the phone is unlocked and in use: Android shows a notification, not the whole screen, and opening the app leads to it
+sh am start -n $P/app.yawmi.MainActivity >/dev/null; sleep 8
 check "Fajr takes over" "$(has 'امسح الكود اللي سجلته')" yes
 check "the reminder is not lost" "$(said RINGTASK)" yes
 unset TASKS
