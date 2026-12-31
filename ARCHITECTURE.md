@@ -57,6 +57,16 @@ without migrating it there.
 
 Any JavaScript error during a web test fails it.
 
+| Tool | What it does |
+|---|---|
+| `tools/smoke.sh`, `tools/alarm-check.sh` | on an Android emulator, for every pull request: the app opens; the Fajr alarm rings and can be stopped over a PIN lock, with permissions missing, and next to other reminders |
+| `tools/build-preview.py OUT.html` | the public preview page: the real page in one file, with a pretend phone |
+| `tools/make-places.py` | the PLACES list (needs `geonamescache`) |
+| `tools/make-places-test.py` | the rows that `PrayerTimesTest.kt` compares with the page |
+
+Every push to a branch with an open pull request also builds `yawmi-preview`, an APK named «يومي تجربة»
+that installs next to the real app (Actions → the run → Artifacts, kept 3 days).
+
 ## Two builds
 
 | Build | File | Where | Updates |
