@@ -155,8 +155,21 @@ class MainActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
+    override fun onStart() {
+        super.onStart()
+        visible = true
+    }
+
+    override fun onStop() {
+        visible = false
+        super.onStop()
+    }
+
     override fun onResume() {
         super.onResume()
+        // Something is ringing and its own screen didn't show (notifications off, or the phone hid it):
+        // opening the app must always lead to the way to stop it.
+        AlarmService.screen?.let { startActivity(it) }
         if (Scheduler.markOpened(this)) Thread { Scheduler.rescheduleAll(this) }.start()
         js("window.onNativeResume&&window.onNativeResume()")
     }
@@ -476,6 +489,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     companion object {
+        @Volatile
+        var visible = false
+
         /** Notification extra: open the app on the "am" or "pm" adhkar. */
         const val EXTRA_ADHKAR = "adhkar"
         const val HOST = "appassets.androidplatform.net"

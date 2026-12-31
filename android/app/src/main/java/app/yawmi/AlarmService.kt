@@ -77,8 +77,10 @@ class AlarmService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        running = true
         if (!ringing) {
+            screen = Notifs.alarmScreen(this, mode, test, taskId, taskText, taskDate)
+            // the app is open in front: show the way to stop it now, not a small notification
+            if (MainActivity.visible) screen?.let { startActivity(it) }
             startRinging(isTask)
             handler.postDelayed(timeout, if (isTask) 3 * 60_000L else 30 * 60_000L)
         }
@@ -162,14 +164,15 @@ class AlarmService : Service() {
             Notifs.post(this, 4500, Notifs.CH_REMIND, "فاتك تذكير", taskText, action, kind, taskId, taskDate)
             Scheduler.scheduleNag(this, kind, taskId, taskDate, "تذكير", taskText, 4500, 0)
         }
-        running = false
+        screen = null
         super.onDestroy()
     }
 
     companion object {
         const val ID = 7000
 
+        /** The screen that stops what is ringing now; null when nothing rings. */
         @Volatile
-        var running = false
+        var screen: Intent? = null
     }
 }

@@ -23,6 +23,8 @@ def test_the_test_waits_for_the_camera(app):
     a.click("[data-act=ob-next]")
     a.pick("[data-act=ob-alarm][data-v='1']")
     a.page.evaluate("onNativeScan('6221024240102')")
+    assert a.ob_step() == "perms" and a.page.is_visible("[data-act=perm-camera]")     # before the test, not after it
+    a.click(".obnav [data-act=ob-next]")
     a.click("[data-act=test-alarm]")
     assert "testAlarm" not in a.page.evaluate("__calls")
     a.page.evaluate("onNativeStatus()")                    # refused: no test that only shows math
@@ -30,8 +32,22 @@ def test_the_test_waits_for_the_camera(app):
     a.click("[data-act=test-alarm]")
     _allow(a)
     assert a.page.evaluate("__calls").count("testAlarm") == 1
+
+
+def test_no_test_while_notifications_are_off(app):
+    """31 Dec 2026, on a real phone: it rang behind the lock with nothing on the screen to stop it."""
+    a = app(android=True, preset={"notif": "0"})
+    a.click("[data-act=ob-next]")
+    a.pick("[data-act=ob-alarm][data-v='1']")
+    a.page.evaluate("onNativeScan('6221024240102')")
     a.click(".obnav [data-act=ob-next]")
-    assert a.ob_step() == "perms" and not a.page.query_selector("[data-act=perm-camera]")
+    a.click("[data-act=test-alarm]")
+    assert a.ob_step() == "perms" and "testAlarm" not in a.page.evaluate("__calls")
+    a.js("sessionStorage.setItem('notif', '1')")
+    a.page.evaluate("onNativeStatus()")
+    a.click(".obnav [data-act=ob-next]")
+    a.click("[data-act=test-alarm]")
+    assert "testAlarm" in a.page.evaluate("__calls")
 
 
 def test_home_and_settings_say_it_when_the_camera_is_taken_back(app):

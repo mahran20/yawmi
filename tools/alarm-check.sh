@@ -67,5 +67,31 @@ check "next one is tomorrow" "$(at "$(next)" Africa/Cairo | cut -d' ' -f1)" "202
 clock '2026-12-30 20:00'; zone Asia/Riyadh
 LOC='{"name":"الرياض","lat":24.69,"lng":46.72,"cc":"SA","tz":"Asia/Riyadh"},"calc":{"m":"auto","adj":{},"p":{"f":18.5,"im":90,"ir":120,"up":1}}' data "$CODE"
 check "Riyadh" "$(at "$(next)" Asia/Riyadh)" "2026-12-31 04:59"
+# Over a real lock (a PIN), with the screen off. LOC is Cairo again.
+unset LOC
+PHOTO='{"enabled":true,"offset":15,"code":null,"method":"photo","photo":{"labels":["Sink","Tap","Tile"],"at":1}}'
+top() { sh dumpsys activity activities | grep -m1 -oE 'topResumedActivity=.*|ResumedActivity:.*' | grep -oE 'AlarmActivity|MainActivity|Launcher[A-Za-z]*' | head -1; }
+ring() { # $1: the alarm's settings. Rings with the phone locked and the screen off
+  zone Africa/Cairo; clock '2026-12-30 23:00'; data "$1"; clock '2026-12-31 05:02:30'
+  sh input keyevent KEYCODE_SLEEP; sleep 2
+  for _ in $(seq 14); do sleep 5; [ "$(ringing)" = yes ] && break; done; sleep 8
+}
+sh pm grant $P android.permission.CAMERA
+sh locksettings set-pin 1234
+ring "$PHOTO"
+check "locked, sink photo: rings" "$(ringing)" yes
+check "locked, sink photo: its screen is on top" "$(top)" AlarmActivity
+check "locked, sink photo: the button to take it" "$(has 'صوّر الحوض')" yes
+adb exec-out screencap -p > alarm-photo.png
+ring "$CODE"
+check "locked, code: the scanner" "$(has 'امسح الكود اللي سجلته')" yes
+sh pm revoke $P android.permission.POST_NOTIFICATIONS
+ring "$CODE"
+check "notifications off: rings" "$(ringing)" yes
+echo "notifications off, on top: $(top)"
+sh input keyevent KEYCODE_WAKEUP; sleep 1; sh wm dismiss-keyguard; sleep 2; sh input text 1234; sh input keyevent KEYCODE_ENTER; sleep 3
+sh am start -n $P/app.yawmi.MainActivity >/dev/null; sleep 8
+check "notifications off: opening the app leads to the way to stop it" "$(top)" AlarmActivity
+sh locksettings clear --old 1234
 adb logcat -b crash -d | grep "$P" && FAILED=1
 exit $FAILED

@@ -106,8 +106,11 @@ class AlarmActivity : AppCompatActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        // the same alarm, opened again from its notification or from the app: keep the screen as it is
+        val same = !done && listOf("mode", "task", "date").all { intent.getStringExtra(it) == this.intent.getStringExtra(it) } &&
+            intent.getBooleanExtra("test", false) == test
         setIntent(intent)
-        recreate()
+        if (!same) recreate()
     }
 
     /** Night to first light, the same sky as the app's Fajr card. */
@@ -117,6 +120,7 @@ class AlarmActivity : AppCompatActivity() {
     )
 
     private fun stopRing() {
+        AlarmService.screen = null      // at once, so the app behind doesn't bring this screen back
         stopService(Intent(this, AlarmService::class.java))
     }
 

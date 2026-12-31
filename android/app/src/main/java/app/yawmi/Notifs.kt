@@ -69,12 +69,14 @@ object Notifs {
 
     fun alarmActivityIntent(ctx: Context, mode: String, test: Boolean, task: String = "", text: String = "", date: String = ""): PendingIntent =
         PendingIntent.getActivity(
-            ctx, if (mode == "task") 7002 else 7000,
-            Intent(ctx, AlarmActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION)
-                .putExtra("mode", mode).putExtra("test", test).putExtra("task", task).putExtra("text", text).putExtra("date", date),
+            ctx, if (mode == "task") 7002 else 7000, alarmScreen(ctx, mode, test, task, text, date),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+
+    fun alarmScreen(ctx: Context, mode: String, test: Boolean, task: String, text: String, date: String): Intent =
+        Intent(ctx, AlarmActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION)
+            .putExtra("mode", mode).putExtra("test", test).putExtra("task", task).putExtra("text", text).putExtra("date", date)
 
     @SuppressLint("MissingPermission")
     fun post(
