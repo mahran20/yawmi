@@ -43,6 +43,13 @@ class DataFileTest {
         assertTrue(r.fromBackup)
     }
 
+    @Test fun noSpaceLeftIsRefusedAndNothingIsLost() {
+        store().write("""{"n":1}""")
+        File(tmp.root, "data.json.tmp").mkdirs()        // the temporary copy can't be written
+        assertFalse(store().write("""{"n":2}"""))
+        assertEquals(1, text(store().read()))
+    }
+
     @Test fun missingFileFallsBackToBackup() {
         store().write("""{"n":1}""")
         store().write("""{"n":2}""")

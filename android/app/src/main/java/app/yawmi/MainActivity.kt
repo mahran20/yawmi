@@ -297,7 +297,7 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun status(): String {
             val o = JSONObject()
-            o.put("notifications", Notifs.canPost(ctx))
+            o.put("notifications", Notifs.canPost(ctx) && !Notifs.alarmBlocked(ctx))
             o.put("exact", Scheduler.canExact(ctx))
             o.put(
                 "fullScreen",

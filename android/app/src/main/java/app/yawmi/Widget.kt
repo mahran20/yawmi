@@ -70,6 +70,9 @@ object Widget {
         val counts = days?.optJSONObject(key)?.optJSONObject("counts")
         val ptToday = Scheduler.times(st, LocalDate.now(zone), zone)
         val nowMin = LocalTime.now(zone).let { it.hour * 60 + it.minute }
+        // after midnight the app's day is still yesterday: its prayers have all come
+        val ptDay = Scheduler.times(st, day, zone)
+        val dayMin = if (day == LocalDate.now(zone)) nowMin else nowMin + 1440
 
         var total = 0
         var done = 0
@@ -100,7 +103,7 @@ object Widget {
                     total++
                     if (checked) { done++; continue }
                     // a prayer shows up only once its time has come
-                    if (isPrayers && PrayerTimes.NAMES.containsKey(id) && (ptToday[id] ?: 0) > nowMin) continue
+                    if (isPrayers && PrayerTimes.NAMES.containsKey(id) && (ptDay[id] ?: 0) > dayMin) continue
                     rows.add(Row(id, item.optString("label"), target, counts?.optInt(id, 0) ?: 0))
                 }
             }

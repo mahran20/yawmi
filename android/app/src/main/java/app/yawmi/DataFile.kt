@@ -52,10 +52,14 @@ class DataFile(private val dir: File, private val today: () -> LocalDate = { Loc
         } catch (e: Exception) {
             return false
         }
-        snapshotIfNeeded()
-        FileOutputStream(tmp).use { out ->
-            out.write(obj.toString().toByteArray(Charsets.UTF_8))
-            out.fd.sync()
+        try {
+            snapshotIfNeeded()
+            FileOutputStream(tmp).use { out ->
+                out.write(obj.toString().toByteArray(Charsets.UTF_8))
+                out.fd.sync()
+            }
+        } catch (e: java.io.IOException) {
+            return false      // no space left: what is saved stays as it is, and the page says so
         }
         // keep the current file as the backup only if it is itself readable
         if (parse(main) != null) {
@@ -76,7 +80,12 @@ class DataFile(private val dir: File, private val today: () -> LocalDate = { Loc
         if (target.exists()) return
         val current = parse(main) ?: return
         snaps.mkdirs()
-        target.writeText(current.toString())
+        try {
+            target.writeText(current.toString())
+        } catch (e: java.io.IOException) {
+            target.delete()      // half a copy is worse than none
+            throw e
+        }
         snapshots().drop(KEEP).forEach { File(snaps, "$it.json").delete() }
     }
 

@@ -361,7 +361,7 @@ header.top h1{font-size:1.3rem}
 .ritem.click{cursor:pointer;background:none;border:0;padding:0;text-align:start;width:100%;color:inherit}
 .praise{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);width:min(440px,calc(100% - 32px));background:linear-gradient(160deg,#141c38,#24346b 70%,#6d4d63);color:#fff;padding:14px 18px;border-radius:16px;z-index:11;box-shadow:0 10px 30px rgba(0,0,0,.3);cursor:pointer}
 .praise strong{display:block;color:#f4b266;font-size:1rem;margin-bottom:6px}.praise p{margin:0;line-height:1.8;font-size:1rem}.praise small{display:block;margin-top:6px;color:#cbd3ee;font-size:.8rem}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:.92rem;max-width:calc(100% - 32px);text-align:center;z-index:10;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:.92rem;max-width:calc(100% - 32px);text-align:center;z-index:10;box-shadow:0 6px 20px rgba(0,0,0,.18)}.toast button{border:0;background:none;color:inherit;font:inherit;font-weight:700;text-decoration:underline;min-height:32px;padding:0 6px}
 /* icons */
 .emo svg,.pickbtn svg,.opt .e svg{width:22px;height:22px;display:block}.tile .emo svg{width:24px;height:24px}
 .gicon svg,.del svg,.iconbtn.sm svg,.datebar svg{width:20px;height:20px;display:block}
@@ -942,6 +942,8 @@ function daysText(days){
 function schedText(s){ if(!s) return "كل يوم"; if(s.type === "days") return daysText(s.days); return ar(s.times)+" "+(s.times <= 2 ? "مرة" : "مرات")+" في الأسبوع" }
 
 /* ---------- Fajr ---------- */
+/** When an item's own time comes on this day: 1 AM is the end of the app's day, not its start (the same as Scheduler.kt). */
+const itemAt = (d, hm) => { const x = atHM(d, hm); if(x.getHours() < CUT) x.setDate(x.getDate() + 1); return x };
 const atHM = (d, hm) => { const [h,m] = hm.split(":").map(Number); const x = new Date(d); x.setHours(h, m, 0, 0); return x };
 function fajrTracked(){ return trackedPrayers().has("fajr") }
 function fajrState(k){ const d = S.days[k] || {}; if(!(d.checks || {}).fajr) return null; return (d.fajr && d.fajr.s) || "ontime" }
@@ -967,7 +969,7 @@ function bedtimeFor(nf){
 function challengeInfo(){
   const c = S.settings.fajr.challenge; if(!c || !c.start) return null;
   const start = fromKey(c.start); const now = new Date(); now.setHours(12,0,0,0);
-  const day = Math.floor((now - start)/864e5) + 1;
+  const day = Math.round((now - start)/864e5) + 1;      // rounded: a day the clock changes has 23 or 25 hours
   let prayed = 0; for(let i = 0; i < Math.min(40, day); i++){ const x = new Date(start); x.setDate(x.getDate()+i); if(fajrState(keyOf(x))) prayed++ }
   return {day: Math.min(day, 40), prayed, done: day > 40};
 }
@@ -1048,7 +1050,7 @@ function permIssue(){
   const al = S.settings.alarm, armed = alarmArmed();
   const anyReminder = hasPrayers() || S.settings.nightly.enabled || al.enabled || S.groups.some(g => g.items.some(i => i.time)) || Object.values(S.tasks).some(t => !t.done && t.due);
   if(anyReminder && !status.notifications) return "الإشعارات مقفولة، مش هيوصلك أي تذكير";
-  if((armed || Object.values(S.tasks).some(t => !t.done && t.ring) || S.groups.some(g => g.items.some(i => i.ring && i.time))) && !status.exact) return "المنبه مش هيرن في معاده بالظبط. فعّل «المنبهات والتذكيرات»";
+  if((armed || Object.values(S.tasks).some(t => !t.done && t.ring) || S.groups.some(g => g.items.some(i => i.ring && i.time))) && !status.exact) return "المنبه ممكن يتأخر أو مايرنش. فعّل «المنبهات والتذكيرات»";
   if(armed && !status.fullScreen) return "منبه الفجر مش هيظهر والشاشة مقفولة";
   if(armed && !status.camera) return "الكاميرا مقفولة، ومن غيرها مش هتعرف تسكّت المنبه بالمسح";
   if(al.enabled && !alarmReady()) return NO_CODE;
@@ -1301,7 +1303,7 @@ function obHTML(){
     body = head("", `مساحتك جاهزة${o.name ? " يا "+esc(o.name) : ""}`) + fajrLine + `<section class="card"><div class="review">${gs.length ? gs.map(g => `<div class="rg" style="${cvar(g.color)}"><span class="gicon" aria-hidden="true">${ico(g.icon)}</span><div><strong>${esc(g.title)}</strong><p>${g.items.map(i => esc(i.label)+(i.sched && i.sched.type === "weekly" ? " ("+schedText(i.sched)+")" : "")).join("، ")}${g.sched ? " · "+schedText(g.sched) : ""}</p></div></div>`).join("") : `<p class="empty">ماختارتش حاجة. هتبدأ بصفحة فاضية وتبني بنفسك.</p>`}</div></section>`
       + hint("تقدر تعدّل أي حاجة من زرار القلم ✏️.");
     nav = o.mode === "rebuild"
-      ? `<div class="navrow"><button class="btn ghost" data-act="ob-back">رجوع</button><button class="btn" data-act="ob-finish" data-v="add">ضيفهم لمساحتي</button></div><button class="btn danger wide" data-act="ob-finish" data-v="replace">استبدل مساحتي بيهم</button><button class="btn link" data-act="ob-cancel">إلغاء</button>`
+      ? `<div class="navrow"><button class="btn ghost" data-act="ob-back">رجوع</button><button class="btn" data-act="ob-finish" data-v="add">ضيفهم لمساحتي</button></div><button class="btn danger wide" data-act="ob-finish" data-v="replace">${confirmDel === "__replace" ? "متأكد؟ أقسامك الحالية هتتشال" : "استبدل مساحتي بيهم"}</button><button class="btn link" data-act="ob-cancel">إلغاء</button>`
       : `<div class="navrow"><button class="btn ghost" data-act="ob-back">رجوع</button><button class="btn" data-act="ob-finish" data-v="add">يلا نبدأ</button></div>`;
   }
   const top = step ? `<div class="obtop"><button class="iconbtn" data-act="ob-back" aria-label="رجوع">${ICON.back}</button><div class="obbar" role="progressbar" aria-label="التقدّم" aria-valuemin="0" aria-valuemax="${N - 1}" aria-valuenow="${step}"><i style="width:${Math.round(p * 100)}%"></i></div></div>` : "";
@@ -1406,7 +1408,7 @@ function nowIds(){
     if(PN[i.id] && g.kind === "prayers"){ if(i.id === cur) first.unshift(i.id); continue }
     if(i.adhkar){ if(i.adhkar === w) first.push(i.id); continue }
     if(sc && sc.type === "weekly" && weekCount(i.id, today) >= sc.times) continue;
-    if(i.time){ if(atHM(today, i.time) - now < 36e5) timed.push(i.id); continue }   // an hour ahead, or its time has passed
+    if(i.time){ if(itemAt(today, i.time) - now < 36e5) timed.push(i.id); continue }   // an hour ahead, or its time has passed
     const night = /بالليل|المسا|نوم/.test(i.label), morning = /الصبح|الصباح/.test(i.label);
     if(night ? late : morning ? early : true) rest.push(i.id);
   }
@@ -1563,8 +1565,8 @@ function kindIcon(t){ return (TASK_KINDS[t.kind] || TASK_KINDS.task)[1] }
 const KIND_EX = {work:"مثلاً: أبعت التقرير", meeting:"مثلاً: ميتنج مع الفريق", call:"مثلاً: أكلم الدكتور", errand:"مثلاً: أجيب طلبات البيت", study:"مثلاً: أذاكر الفصل التالت"};
 let newKind = "", dueQ = null, taskMore = false;
 function quickTimes(){
-  const n = new Date(), at = (d, h) => { const x = new Date(n); x.setDate(x.getDate() + d); x.setHours(h, 0, 0, 0); return x.getTime() };
-  return [{id:"hour", t:"بعد ساعة", at:n.getTime() + 36e5}].concat(n.getHours() >= 5 && n.getHours() < 20 ? [{id:"night", t:"بالليل", at:at(0, 21)}] : [], [{id:"tom", t:"بكرة الصبح", at:at(1, 9)}]);
+  const n = new Date(), late = n.getHours() < CUT ? 1 : 0, at = (d, h) => { const x = new Date(n); x.setDate(x.getDate() + d); x.setHours(h, 0, 0, 0); return x.getTime() };
+  return [{id:"hour", t:"بعد ساعة", at:n.getTime() + 36e5}].concat(n.getHours() >= 5 && n.getHours() < 20 ? [{id:"night", t:"بالليل", at:at(0, 21)}] : [], [{id:"tom", t:"بكرة الصبح", at:at(1 - late, 9)}]);      // at 1 AM "tomorrow morning" is the one that is coming
 }
 function markKind(){ const el = $("#newtask"), k = newKind || (el.value.trim() && guessKind(el.value)); document.querySelectorAll(".kinds .chip").forEach(c => c.classList.toggle("on", c.dataset.v === k)) }
 function tasksHTML(){
@@ -1591,6 +1593,12 @@ function dueFields(p, t){
     <p class="hint">من غير ساعة = آخر يوم: هفكّرك بالليل قبلها و٩ الصبح يومها.</p>
     ${A ? `<label class="check"><input id="${p}-ring" type="checkbox"${t.ring ? " checked" : ""}> يرن زي المنبه بصوت</label>
     <label class="check"><input id="${p}-nag" type="checkbox"${t.nag === false ? "" : " checked"}> يفضل يفكّرني لحد ما أعلّم إنه خلص</label>` : `<p class="hint">الرنة والتذكير بيشتغلوا في تطبيق الأندرويد بس.</p>`}</div>`;
+}
+/** What to say after saving a time: never promise a reminder that can't come any more. */
+function dueSaid(t){
+  const last = t.dateOnly ? new Date(t.due).setHours(9,0,0,0) : t.due;
+  if(last <= Date.now()) return t.dateOnly && dueClass(t) !== "late" ? "اتسجل: آخر يوم النهارده" : "المعاد ده عدّى، فمش هيوصلك تذكير";
+  return A ? "هفكّرك "+fmtDue(t) : "المعاد اتسجل";
 }
 function readDue(p){
   const dEl = document.getElementById(p+"-date"), tEl = document.getElementById(p+"-time");
@@ -1890,7 +1898,7 @@ function codeCardHTML(mode){
     <div class="opts one">
       <button class="opt" data-act="scan"><span class="e" aria-hidden="true">${ICON.barcode}</span><span><strong>امسح باركود حاجة في الحمام</strong><small>معجون السنان أو الشامبو أو الصابون. أسهل حاجة ومش محتاج تطبع.</small></span></button>
       <button class="opt${byPhoto ? " on" : ""}" data-act="photo-setup"><span class="e" aria-hidden="true">${ICON.camera}</span><span><strong>${al.photo ? "صوّر الحوض من جديد" : "صوّر حوض الحمام"} <span class="tag">تجريبي</span></strong><small>من غير طباعة ولا باركود. التطبيق بيتعرّف على المكان على موبايلك، والصورة مابتتحفظش ولا بتطلع منه.</small></span></button>
-      <button class="opt${qrOpen ? " on" : ""}" data-act="qr-make"><span class="e" aria-hidden="true">${ICON.qrcode}</span><span><strong>${al.qr ? "الـ QR بتاعي" : "اعمل QR خاص بيك"}</strong><small>اطبعه وعلّقه على باب الحمام أو جنب الحوض.</small></span></button>
+      <button class="opt${qrOpen ? " on" : ""}" data-act="qr-make"><span class="e" aria-hidden="true">${ICON.qrcode}</span><span><strong>${confirmDel === "__qr" ? "متأكد؟ هيبقى بدل الكود الحالي" : al.qr ? "الـ QR بتاعي" : "اعمل QR خاص بيك"}</strong><small>اطبعه وعلّقه على باب الحمام أو جنب الحوض.</small></span></button>
     </div>${qr}`;
   return mode === "ob" ? inner : `<section class="card" id="sec-code"><h2>الكود اللي هيسكّت المنبه</h2>${inner}</section>`;
 }
@@ -2109,15 +2117,26 @@ function praise(pid){
   el.innerHTML = `<strong>${esc(o)}</strong><p>${esc(w.t)}</p><small>${esc(w.s)}</small>`;
   el.hidden = false; $("#toast").hidden = true; clearTimeout(praiseT); praiseT = setTimeout(() => { el.hidden = true }, 8000);
 }
-function toast(msg){ const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true }, 2600) }
+function toast(msg, undo){
+  const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true }, undo ? 7000 : 2600);
+  if(undo){ const b = document.createElement("button"); b.textContent = "رجّعه"; b.onclick = () => { t.hidden = true; undo() }; t.append(" ", b) }
+}
 function focusSel(sel, select){ const el = document.querySelector(sel); if(el){ el.focus(); if(select && el.select) el.select(); el.scrollIntoView({block:"center"}) } }
-function armConfirm(id){ confirmDel = id; render(); clearTimeout(confirmT); confirmT = setTimeout(() => { confirmDel = null; if(view !== "today") render() }, 3000) }
+function armConfirm(id){ confirmDel = id; render(); clearTimeout(confirmT); confirmT = setTimeout(() => { confirmDel = null; if(view !== "today" || ob) render() }, 3000) }
 function go(v, anchor){ flush(); sheet = null; view = v; render(); if(anchor){ const el = document.getElementById(anchor); if(el) el.scrollIntoView() } else window.scrollTo(0,0) }
+/** One step back in the questions: the phone's back button and the one on the screen do the same. */
+function obBack(){
+  clearTimeout(obT);
+  if(ob.draft) ob.draft = null;
+  else if(ob.meth && obSteps(ob)[ob.step] === "code") ob.meth = "";
+  else ob.step = Math.max(0, Math.min(ob.step, obSteps(ob).length - 1) - 1);
+  render(); window.scrollTo(0,0);
+}
 function goBack(){
   if(sheet){ sheet = null; render(); return true }
   if(tour){ tourEnd(); return true }
-  if(ob && ob.mode === "rebuild"){ if(ob.step){ ob.step--; render() } else { ob = null; render() } return true }
-  if(ob && ob.step){ ob.step--; render(); return true }
+  if(ob && ob.mode === "rebuild"){ if(ob.step) obBack(); else { ob = null; render() } return true }
+  if(ob && ob.step){ obBack(); return true }
   if(view !== "today"){ go("today"); return true }
   return false;
 }
@@ -2135,6 +2154,11 @@ function doImport(){
     if(!/^\d{4}-\d{2}-\d{2}$/.test(k)) continue;
     const d = S.days[k] || (S.days[k] = {date:k, checks:{}}); d.checks = d.checks || {};
     for(const [id,val] of Object.entries((v && v.checks) || {})){ if(val === true && !d.checks[id]){ d.checks[id] = true; nd++ } }
+    for(const [id,val] of Object.entries((v && v.counts) || {})){ const n = Math.max(0, Math.min(99, Math.round(+val) || 0)); if(n > ((d.counts || {})[id] || 0)) (d.counts = d.counts || {})[id] = n }
+    const f = v && v.fajr; if(f && typeof f === "object"){      // in the mosque, late, and when they woke up
+      const x = Object.assign({}, Object.hasOwn(FAJR_S, f.s) ? {s:f.s} : {}, typeof f.wake === "string" && /^\d\d:\d\d$/.test(f.wake) ? {wake:f.wake} : {}, d.fajr || {});
+      if(Object.keys(x).length) d.fajr = x;
+    }
   }
   for(const [id,t] of Object.entries(o.tasks || {})){
     if(S.tasks[id] || !t || typeof t.text !== "string") continue;
@@ -2142,9 +2166,9 @@ function doImport(){
   }
   let extra = "";
   if(Array.isArray(o.groups) && o.settings){
-    const code = S.settings.alarm.code;
+    const al = alarmReady() ? S.settings.alarm : null;      // what already stops the alarm on this phone stays
     const n = normalize({v:o.v, groups:o.groups, settings:o.settings});
-    S.groups = n.groups; S.settings = n.settings; S.settings.alarm.code = code;
+    S.groups = n.groups; S.settings = n.settings; if(al) Object.assign(S.settings.alarm, {code:al.code, qr:al.qr, method:al.method, photo:al.photo});
     ptCache = {}; extra = " والبنود والإعدادات";
   } else if(!S.groups.length && nd){
     S.groups = normalize({v:2, groups:clone(LEGACY)}).groups; extra = " والبنود";
@@ -2226,7 +2250,7 @@ function onClick(e){
     }
     case "ob-mine-del": ob.mine.splice(+v, 1); render(); break;
     case "ob-sleep": ob.sleep = +v; render(); obAuto(); break;
-    case "ob-back": clearTimeout(obT); if(ob.draft){ ob.draft = null; render(); break } if(ob.meth && obSteps(ob)[ob.step] === "code"){ ob.meth = ""; render(); window.scrollTo(0,0); break } ob.step = Math.max(0, ob.step - 1); render(); window.scrollTo(0,0); break;
+    case "ob-back": obBack(); break;
     case "ob-cancel": ob = null; render(); break;
     case "ob-pick": { const p = PICKS.find(x => x[0] === v); if(p){ p[4](ob, !p[3](ob)); render() } break }
     case "ob-area": ob.areas[v] = !ob.areas[v]; if(ob.areas[v] && !ob.areaDays[v]) ob.areaDays[v] = [0,1,2,3,4]; render(); break;
@@ -2237,13 +2261,20 @@ function onClick(e){
     case "ob-supp": ob.supps[v] = !ob.supps[v]; render(); break;
     case "ob-goal": ob.goals[v] = !ob.goals[v]; render(); break;
     case "ob-empty": case "ob-finish": {
+      if(v === "replace" && confirmDel !== "__replace"){ armConfirm("__replace"); break }
+      confirmDel = null;
       const n = $("#ob-name"); if(n) ob.name = n.value.trim().slice(0,30);
       if(ob.name) S.settings.name = ob.name;
       const blank = act === "ob-empty", gs = !blank ? obGroups(ob) : A && ob.fajrAlarm ? [mkGroup({id:"prayers", kind:"prayers", title:"الفجر", icon:"🌅", color:"night", items:[{id:"fajr", label:"الفجر"}]})] : [];   // a blank page keeps the Fajr card for the alarm they chose
       if(!blank) S.settings.fajr.sleepHours = ob.sleep;
       if(A && ob.fajrAlarm) S.settings.alarm.enabled = true;
       if(v === "replace") S.groups = gs;
-      else { gs.forEach(g => { if(g.kind === "prayers" && hasPrayers()) return; if(findG(g.id)) g.id = uid("g"); S.groups.push(g) }) }
+      else gs.forEach(g => {
+        if(g.kind === "prayers" && hasPrayers()) return;
+        const same = S.groups.find(x => x.title === g.title);      // answering the questions again adds what is new, not everything twice
+        if(same){ g.items.forEach(i => { if(!same.items.some(x => x.label === i.label)) same.items.push(i) }); return }
+        if(findG(g.id)) g.id = uid("g"); S.groups.push(g);
+      });
       const first = !S.onboarded;
       if(first && gs.length){ S.meta.steps = {}; S.meta.tour = 0; tour = {n:0} }
       S.onboarded = true; ob = null; view = "today"; ptCache = {}; save(true); render(); window.scrollTo(0,0); tourDraw();
@@ -2287,7 +2318,7 @@ function onClick(e){
       if(act === "fajr-set"){ d.checks.fajr = true; d.fajr = Object.assign(d.fajr || {}, {s:v}) }
       else { delete d.checks.fajr; if(d.fajr) delete d.fajr.s }
       sheet = null; save(true); render();
-      if(act === "fajr-set"){ const n = fajrStreak(); if(S.settings.prayerWords){ praise("fajr"); if(n >= 2) $("#praise strong").textContent += " · "+ar(n)+" أيام فجر ورا بعض 🌅" } else toast(n >= 2 ? ar(n)+" أيام فجر ورا بعض 🌅" : "تقبّل الله 🌅") }
+      if(act === "fajr-set"){ const n = fajrStreak(); if(S.settings.prayerWords){ praise("fajr"); if(n >= 2) $("#praise strong").textContent += " · "+ar(n)+(n <= 10 ? " أيام" : " يوم")+" فجر ورا بعض 🌅" } else toast(n >= 2 ? ar(n)+(n <= 10 ? " أيام" : " يوم")+" فجر ورا بعض 🌅" : "تقبّل الله 🌅") }
       break;
     }
     case "fajr-alarm-on": if(A){ S.settings.alarm.enabled = true; save(true); go("settings", alarmReady() ? "sec-alarm" : "sec-code"); toast(alarmReady() ? "المنبه اتظبط" : "سجّل الكود عشان المنبه يشتغل") } break;
@@ -2306,12 +2337,12 @@ function onClick(e){
     case "reports": go("reports"); break;
     case "back": goBack(); break;
     case "task-check": { const t = S.tasks[id]; if(!t) break; t.done = !t.done; t.doneAt = t.done ? Date.now() : null; save(true); render(); break }
-    case "task-del": delete S.tasks[id]; if(sheet && sheet.type === "task") sheet = null; save(true); render(); toast("التاسك اتمسح"); break;
+    case "task-del": { const t = S.tasks[id]; if(!t) break; delete S.tasks[id]; if(sheet && sheet.type === "task") sheet = null; save(true); render(); toast("التاسك اتمسح", () => { S.tasks[id] = t; save(true); render() }); break }
     case "task-open": flush(); sheet = {type:"task", id}; render(); break;
     case "task-save": {
       const t = S.tasks[sheet.id]; if(!t) break;
       const txt = ($("#ts-text").value || "").trim(); if(txt) t.text = txt.slice(0,200);
-      Object.assign(t, readDue("ts")); sheet = null; save(true); render(); toast(t.due ? "هفكّرك "+fmtDue(t) : "اتحفظ"); break;
+      Object.assign(t, readDue("ts")); sheet = null; save(true); render(); toast(t.due ? dueSaid(t) : "اتحفظ"); break;
     }
     case "task-kind": { const t = S.tasks[sheet.id]; if(!t || !TASK_KINDS[v]) break; t.kind = v; save(true); render(); break }
     case "task-clear-due": { const t = S.tasks[sheet.id]; if(!t) break; t.due = null; t.dateOnly = false; t.ring = false; sheet = null; save(true); render(); toast("اتشال المعاد"); break }
@@ -2423,6 +2454,8 @@ function onClick(e){
     case "qr-make": {
       const al = S.settings.alarm;
       if(qrOpen){ qrOpen = false; render(); break }
+      if(alarmReady() && !(al.method === "code" && al.code === al.qr) && confirmDel !== "__qr"){ armConfirm("__qr"); toast("المنبه بيسكت دلوقتي بحاجة تانية. دوس تاني لو عاوز تغيّرها للـ QR"); break }
+      confirmDel = null;
       if(!al.qr) al.qr = newQr();
       if(al.code !== al.qr || al.method !== "code"){ al.code = al.qr; al.method = "code"; save(true); toast("ده الكود بتاعك. اطبعه وعلّقه في الحمام") }
       qrOpen = true; render();
@@ -2503,11 +2536,11 @@ app.addEventListener("submit", e => {
   if(e.target.id !== "addform") return;
   e.preventDefault();
   const inp = $("#newtask"); const text = inp.value.trim(); if(!text) return;
-  const first = !Object.keys(S.tasks).length, r = showDue ? readDue("new") : {due:dueQ ? dueQ.at : null, dateOnly:false, ring:false, nag:true};
+  const first = !Object.keys(S.tasks).length, r = showDue ? readDue("new") : {due:dueQ ? (quickTimes().find(q => q.id === dueQ.id) || dueQ).at : null, dateOnly:false, ring:false, nag:true};
   S.tasks[uid("t")] = Object.assign({text, kind:newKind || guessKind(text), done:false, createdAt:Date.now(), doneAt:null}, r);
   inp.value = ""; ["new-date","new-time"].forEach(i => { const x = document.getElementById(i); if(x) x.value = "" }); showDue = false; newKind = ""; dueQ = null;
   save(true); render(); focusSel("#newtask");
-  if(r.due) toast(A ? "هفكّرك "+fmtDue(Object.assign({}, r)) : "المعاد اتسجل");
+  if(r.due) toast(dueSaid(r));
   else if(first) toast("اتضافت. لما تخلصها، دوس على المربع اللي جنبها");
 });
 app.addEventListener("focusin", e => { if(e.target.id === "newtask" && !taskMore){ taskMore = true; $("#sec-tasks").classList.add("full") } });
@@ -2551,7 +2584,7 @@ window.onNativeResume = () => {
 window.onNativeChange = ev => {
   if(!ev || !S) return;
   const day = k => S.days[k] || (S.days[k] = {date:k, checks:{}});
-  if(ev.kind === "check"){ const d = day(ev.date); (d.checks = d.checks || {})[ev.item] = true }
+  if(ev.kind === "check"){ const d = day(ev.date); (d.checks = d.checks || {})[ev.item] = true; const it = itemById(ev.item); if(it && it.target > 1) (d.counts = d.counts || {})[ev.item] = it.target }
   else if(ev.kind === "count"){ const d = day(ev.date); d.counts = d.counts || {}; d.counts[ev.item] = Math.max(d.counts[ev.item] || 0, ev.n); if(ev.done) (d.checks = d.checks || {})[ev.item] = true }
   else if(ev.kind === "wake"){ const d = day(ev.date); d.fajr = Object.assign(d.fajr || {}, {wake:ev.hm}) }
   else if(ev.kind === "photo"){ S.settings.alarm.method = "photo"; S.settings.alarm.photo = {labels:ev.labels, at:ev.at}; qrOpen = false; if(!obCoded()) toast("صورة الحوض اتسجلت. المنبه هيسكت بيها") }
@@ -2583,6 +2616,9 @@ setInterval(() => {
   if(keyOf(t) !== keyOf(today)){ if(keyOf(sel) === keyOf(today)) sel = new Date(t); today = t }
   render();
 }, 30000);
+
+// the web app open twice: take what the other tab saved, or the next save here would erase it
+window.addEventListener("storage", e => { if(!A && e.key === "yawmi" && e.newValue !== "" && !ob){ clearTimeout(saveT); saveT = null; load(); ptCache = {}; applyTheme(); render() } });
 
 window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; if(view === "today" && !ob) render() });
 if(!A && "serviceWorker" in navigator && location.protocol === "https:"){

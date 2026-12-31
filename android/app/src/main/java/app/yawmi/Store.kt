@@ -93,7 +93,10 @@ object Store {
         o.child("days").child(date).also { it.put("date", date) }
 
     fun markItem(ctx: Context, date: String, item: String) = mutate(ctx) { o ->
-        day(o, date).child("checks").put(item, true)
+        val d = day(o, date)
+        d.child("checks").put(item, true)
+        val target = findItem(o, item)?.second?.optInt("target", 1) ?: 1
+        if (target > 1) d.child("counts").put(item, target)      // "done" on a counted habit is the whole count
         JSONObject().put("kind", "check").put("date", date).put("item", item)
     }
 

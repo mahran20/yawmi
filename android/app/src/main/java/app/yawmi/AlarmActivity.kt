@@ -58,6 +58,7 @@ class AlarmActivity : AppCompatActivity() {
     private var test = false
     private var needCamera = false      // a code or photo is registered but the camera isn't allowed
     private var askedCamera = false
+    private var timeoutClose: (() -> Unit)? = null
 
     private val bg = 0xFF141C38.toInt()
     private val mint = 0xFFF4B266.toInt()
@@ -79,6 +80,9 @@ class AlarmActivity : AppCompatActivity() {
             )
         }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        val close: () -> Unit = { runOnUiThread { if (!isFinishing) finish() } }
+        timeoutClose = close
+        AlarmService.onTimeout = close
         val isTask = intent.getStringExtra("mode") == "task"
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -431,8 +435,24 @@ class AlarmActivity : AppCompatActivity() {
         scanner?.pause()
     }
 
+    override fun onStart() {
+        super.onStart()
+        visible = true
+    }
+
+    override fun onStop() {
+        visible = false
+        super.onStop()
+    }
+
     override fun onDestroy() {
+        if (AlarmService.onTimeout === timeoutClose) AlarmService.onTimeout = null
         photo?.close()
         super.onDestroy()
+    }
+
+    companion object {
+        @Volatile
+        var visible = false
     }
 }

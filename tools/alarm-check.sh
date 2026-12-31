@@ -13,13 +13,14 @@ clock() { sh cmd alarm set-time "$(( $(TZ=Africa/Cairo date -d "$1" +%s) * 1000 
 zone() { sh cmd alarm set-timezone "$1" >/dev/null; sleep 6; }
 data() { # $1: the alarm's settings
   sh am force-stop $P
-  echo "{\"v\":5,\"onboarded\":true,\"settings\":{\"alarm\":$1,\"loc\":${LOC:-$CAIRO}},\"groups\":[],\"days\":{},\"tasks\":{},\"meta\":{}}" > /tmp/data.json
+  echo "{\"v\":5,\"onboarded\":true,\"settings\":{\"alarm\":$1,\"loc\":${LOC:-$CAIRO}},\"groups\":[],\"days\":{},\"tasks\":${TASKS:-$EMPTY},\"meta\":{}}" > /tmp/data.json
   adb push /tmp/data.json /data/local/tmp/data.json >/dev/null
   sh "rm -f $D/data.json.bak; cp /data/local/tmp/data.json $D/data.json; chown \$(stat -c %u:%g $D) $D/data.json; restorecon $D/data.json; rm -f /data/data/$P/shared_prefs/sched.xml"
   sh am start -W -n $P/app.yawmi.MainActivity >/dev/null; sleep 12
   sh input keyevent KEYCODE_HOME; sleep 5
 }
 at() { [ -n "$1" ] && TZ=$2 date -d "@$1" '+%F %H:%M' || echo none; }
+EMPTY='{}'
 CAIRO='{"name":"القاهرة","lat":30.0444,"lng":31.2357}'
 CODE='{"enabled":true,"offset":15,"code":"6221024240102","method":"code"}'
 NONE='{"enabled":true,"offset":15,"code":null,"method":"code"}'
@@ -34,7 +35,8 @@ check "on, no code: silent at the time" "$(ringing)" no
 clock '2026-12-30 23:00'; data "$CODE"
 echo "exact alarms before the user allows them (Android 14 starts with no): $(sh cmd appops get $P SCHEDULE_EXACT_ALARM)"
 sh dumpsys alarm | grep -A4 "app.yawmi.FAJR" | head -12
-sh pm grant $P android.permission.POST_NOTIFICATIONS; sh cmd appops set $P SCHEDULE_EXACT_ALARM allow; sleep 2
+sh pm grant $P android.permission.POST_NOTIFICATIONS; sh cmd appops set $P SCHEDULE_EXACT_ALARM allow; sleep 8
+check "allowed while the app is closed: planned again, on the minute" "$(sh dumpsys alarm | grep -A3 'app.yawmi.FAJR' | grep -q 'window=0' && echo yes || echo no)" yes
 data "$CODE"          # opened again after allowing it, as from the settings screen
 check "with a code, Cairo time" "$(at "$(next)" Africa/Cairo)" "2026-12-31 05:03"
 zone UTC
@@ -67,8 +69,26 @@ check "next one is tomorrow" "$(at "$(next)" Africa/Cairo | cut -d' ' -f1)" "202
 clock '2026-12-30 20:00'; zone Asia/Riyadh
 LOC='{"name":"الرياض","lat":24.69,"lng":46.72,"cc":"SA","tz":"Asia/Riyadh"},"calc":{"m":"auto","adj":{},"p":{"f":18.5,"im":90,"ir":120,"up":1}}' data "$CODE"
 check "Riyadh" "$(at "$(next)" Asia/Riyadh)" "2026-12-31 04:59"
+# Two tasks a minute apart, and the plan redone ten seconds before the first: both come, and both stay on the screen.
+unset LOC; ms() { echo "$(( $(TZ=Africa/Cairo date -d "$1" +%s) * 1000 ))"; }
+said() { sh dumpsys notification --noredact | grep -q "$1" && echo yes || echo no; }
+zone Africa/Cairo; clock '2026-12-31 10:00'
+TASKS="{\"a\":{\"text\":\"TASKONE\",\"done\":false,\"due\":$(ms '2026-12-31 10:10'),\"nag\":true},\"b\":{\"text\":\"TASKTWO\",\"done\":false,\"due\":$(ms '2026-12-31 10:11'),\"nag\":true}}" data '{"enabled":false}'
+clock '2026-12-31 10:09:50'; sleep 90
+check "first task's reminder" "$(said TASKONE)" yes
+check "second task's reminder" "$(said TASKTWO)" yes
+# A reminder is ringing when Fajr's alarm comes: Fajr wins, and the reminder is kept as a notification.
+sh pm grant $P android.permission.CAMERA
+clock '2026-12-30 23:00'
+TASKS="{\"r\":{\"text\":\"RINGTASK\",\"done\":false,\"ring\":true,\"due\":$(ms '2026-12-31 05:02:30'),\"nag\":true}}" data "$CODE"
+clock '2026-12-31 05:02:15'; sleep 25
+check "a reminder rings" "$(ringing)" yes
+sleep 45
+check "Fajr takes over" "$(has 'امسح الكود اللي سجلته')" yes
+check "the reminder is not lost" "$(said RINGTASK)" yes
+unset TASKS
+
 # Over a real lock (a PIN), with the screen off. LOC is Cairo again.
-unset LOC
 PHOTO='{"enabled":true,"offset":15,"code":null,"method":"photo","photo":{"labels":["Sink","Tap","Tile"],"at":1}}'
 top() { sh dumpsys activity activities | grep -m1 -oE 'topResumedActivity=.*|ResumedActivity:.*' | grep -oE 'AlarmActivity|MainActivity|Launcher[A-Za-z]*' | head -1; }
 ring() { # $1: the alarm's settings. Rings with the phone locked and the screen off

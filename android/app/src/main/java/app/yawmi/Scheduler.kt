@@ -55,6 +55,9 @@ object Scheduler {
 
     private const val PREF = "sched"
 
+    /** Reminders of one sort planned ahead at a time. */
+    private const val MAX_EACH = 150
+
     /** Come-back notes: 2 days after the app was last opened, then once more 6 days after. */
     val COMEBACK_AFTER_DAYS = longArrayOf(2, 6)
 
@@ -156,7 +159,8 @@ object Scheduler {
         val ws = Sched.weekStart(st)
         val zone = ZoneId.systemDefault()
         val now = System.currentTimeMillis()
-        val soon = now + 30_000L
+        // a second, not more: planning again just before a reminder must not drop it
+        val soon = now + 1_000L
         val today = LocalDate.now(zone)
         val tomorrow = today.plusDays(1)
         val pt0 = times(st, today, zone)
@@ -168,10 +172,10 @@ object Scheduler {
         val grace = codeGrace(ctx, alarm)
         if (alarm != null && AlarmRule.enabled(alarm)) {
             val off = alarm.optInt("offset", 15) * 60_000L
-            var t = millis(today, pt0.getValue("fajr"), zone) - off
-            // "now", not "soon": rescheduling in the last seconds before it must not push it to tomorrow
-            if (t <= now) t = millis(tomorrow, pt1.getValue("fajr"), zone) - off
-            if (AlarmRule.rings(alarm, t, grace)) {
+            // the day after tomorrow too: where Fajr is just after midnight, tomorrow's alarm rings tonight
+            val t = (0L..2L).map { today.plusDays(it) }
+                .map { millis(it, times(st, it, zone).getValue("fajr"), zone) - off }.firstOrNull { it > now } ?: 0L
+            if (t > 0L && AlarmRule.rings(alarm, t, grace)) {
                 setAlarmClock(ctx, am, t, CODE_ALARM, false)
                 codes.add(CODE_ALARM)
                 nextAlarm = t
@@ -266,7 +270,7 @@ object Scheduler {
                 if (g.optString("kind") == "prayers" || g.optString("id") == "prayers") continue
                 val items = g.optJSONArray("items") ?: continue
                 for (ii in 0 until items.length()) {
-                    if (ic >= 3900) break@outer
+                    if (ic >= 3000 + MAX_EACH) break@outer
                     val item = items.optJSONObject(ii) ?: continue
                     val id = item.str("id") ?: continue
                     val time = item.str("time") ?: continue
@@ -381,13 +385,12 @@ object Scheduler {
         val tasks = data.optJSONObject("tasks")
         var tc = 5000
         if (tasks != null) {
-            val keys = tasks.keys()
-            while (keys.hasNext()) {
-                val id = keys.next()
-                val task = tasks.optJSONObject(id) ?: continue
-                if (task.optBoolean("done", false)) continue
+            // the nearest first, and not too many: Android refuses an app more than 500 alarms and stops it
+            val next = tasks.keys().asSequence().mapNotNull { id -> tasks.optJSONObject(id)?.let { id to it } }
+                .filter { (_, t) -> !t.optBoolean("done", false) && t.optLong("due", 0L) > now - 86_400_000L }
+                .sortedBy { (_, t) -> t.optLong("due", 0L) }.take(MAX_EACH / 2).toList()
+            for ((id, task) in next) {
                 val due = task.optLong("due", 0L)
-                if (due <= 0L) continue
                 val text = Brief.icon(task) + " " + task.optString("text", "")
                 val ring = task.optBoolean("ring", false)
                 if (task.optBoolean("dateOnly", false)) {
@@ -426,11 +429,14 @@ object Scheduler {
         }
 
         // Safety net: re-plan shortly after midnight even if nothing else fires
-        val tick = millis(tomorrow, LocalTime.of(0, 5), zone)
+        // and when the app's day turns, so the widget doesn't tick things off on yesterday
+        val turn = LocalTime.of(Store.cutoffHour, 1)
+        val tick = listOf(millis(today, turn, zone), millis(tomorrow, LocalTime.of(0, 5), zone)).first { it > soon }
         remind(ctx, am, CODE_TICK, tick, "tick", "", "", "", "", exact = false)
         codes.add(CODE_TICK)
 
-        prefs.edit().putString("codes", codes.joinToString(",")).apply()
+        prefs.edit().putString("codes", codes.joinToString(",")).putLong("lastPlan", now).apply()
+        Notifs.tidy(ctx, data)
         Widget.updateAll(ctx)
     }
 
@@ -525,9 +531,25 @@ object Scheduler {
         if (attempt >= max) return
         if (kind == "task" && Store.task(ctx, item)?.optBoolean("nag", true) == false) return
         remind(
-            ctx, alarmManager(ctx), NAG_BASE + (baseCode % 10000), System.currentTimeMillis() + every * 60_000L,
+            // one repeat per task or item, so two of them don't erase each other's
+            ctx, alarmManager(ctx), Notifs.idFor(kind, item, NAG_BASE + baseCode % 10000), System.currentTimeMillis() + every * 60_000L,
             kind, item, date, title, text, attempt = attempt + 1
         )
+    }
+
+    /** The phone was off when a task was due: say so once it is back on. */
+    fun missedWhileOff(context: Context) {
+        val ctx = context.applicationContext
+        val since = prefs(ctx).getLong("lastPlan", 0L)
+        val now = System.currentTimeMillis()
+        if (since <= 0L) return
+        val tasks = Store.obj(ctx).optJSONObject("tasks") ?: return
+        for (id in tasks.keys()) {
+            val t = tasks.optJSONObject(id) ?: continue
+            val due = t.optLong("due", 0L)
+            if (t.optBoolean("done", false) || t.optBoolean("dateOnly", false) || due <= since || due > now) continue
+            Notifs.post(ctx, Notifs.idFor("task", id, 0), Notifs.CH_REMIND, "فات معاده والموبايل مقفول", Brief.icon(t) + " " + t.optString("text"), "خلصت ✓", "task", id, "")
+        }
     }
 
     /** After the Fajr alarm is stopped: ask "did you pray?" a little later. */

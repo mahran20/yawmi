@@ -44,6 +44,7 @@ class ReminderReceiver : BroadcastReceiver() {
         var action: String? = null
         var read: String? = null       // offers "اقراها": opens these adhkar in the app
         var silent = false
+        var taskDue = true
         when (kind) {
             "tick" -> return
             "setup" -> {
@@ -84,8 +85,16 @@ class ReminderReceiver : BroadcastReceiver() {
             }
             "task" -> {
                 if (Store.isTaskDone(ctx, item)) return
+                val t = Store.task(ctx, item) ?: return
+                val due = t.optLong("due", 0L)
+                taskDue = if (t.optBoolean("dateOnly", false)) due - 12 * 3_600_000L <= System.currentTimeMillis() else due <= System.currentTimeMillis() + 1_000L
+                // a repeat of a time that was moved or removed since
+                if (attempt > 0 && (due <= 0L || !taskDue)) return
                 action = "خلصت ✓"
-                if (attempt > 0) title = "لسه ماخلصتش؟"
+                if (attempt > 0) {
+                    title = "لسه ماخلصتش؟"
+                    text = Brief.icon(t) + " " + t.optString("text", "")
+                }
             }
             "weekly", "comeback" -> {
                 val data = Store.obj(ctx)
@@ -128,8 +137,9 @@ class ReminderReceiver : BroadcastReceiver() {
             }
         }
         val channel = if (kind == "prayer" || kind == "setup" || kind == "camera") Notifs.CH_PRAYER else Notifs.CH_REMIND
-        Notifs.post(ctx, code % 10000, channel, title, text, action, kind, item, date, read, silent)
-        if (kind == "item" || kind == "task") {
+        Notifs.post(ctx, Notifs.idFor(kind, item, code % 10000), channel, title, text, action, kind, item, date, read, silent)
+        // a heads-up (a quarter of an hour before, or the evening before) is said once; only the time itself is repeated
+        if (kind == "item" || (kind == "task" && taskDue)) {
             Scheduler.scheduleNag(ctx, kind, item, date, baseTitle, baseText, code, attempt)
         }
     }
@@ -141,7 +151,9 @@ class AlarmReceiver : BroadcastReceiver() {
         if (intent.action == Scheduler.ACT_TASK_RING) {
             val id = intent.getStringExtra("task") ?: ""
             val date = intent.getStringExtra("date") ?: ""
-            if (id.isEmpty() || Store.ringDone(ctx, id, date)) {
+            // done, deleted, or (a snoozed ring) moved to later since
+            val later = date.isEmpty() && (Store.task(ctx, id)?.optLong("due", 0L) ?: 0L) > System.currentTimeMillis() + 60_000L
+            if (id.isEmpty() || later || Store.ringDone(ctx, id, date)) {
                 Scheduler.rescheduleAll(ctx)
                 return
             }
@@ -179,13 +191,19 @@ class AlarmReceiver : BroadcastReceiver() {
 class BootReceiver : BroadcastReceiver() {
     private val actions = setOf(
         Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED, Intent.ACTION_TIME_CHANGED,
-        Intent.ACTION_TIMEZONE_CHANGED, Intent.ACTION_DATE_CHANGED
+        Intent.ACTION_TIMEZONE_CHANGED, Intent.ACTION_DATE_CHANGED, EXACT_CHANGED
     )
 
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action !in actions) return // exported for system broadcasts only
         val ctx = context.applicationContext
+        if (intent.action == Intent.ACTION_BOOT_COMPLETED) Scheduler.missedWhileOff(ctx)
         Scheduler.rescheduleAll(ctx)
         if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) Updates.justUpdated(ctx)
+    }
+
+    private companion object {
+        /** "Alarms and reminders" was just allowed: what was planned without it is up to an hour late, so plan again. */
+        const val EXACT_CHANGED = "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED"
     }
 }
