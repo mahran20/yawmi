@@ -192,7 +192,7 @@ details ul{margin-top:6px}
 .dots span{width:8px;height:8px;border-radius:50%;background:var(--line)}
 .dots span.on{background:var(--accent);width:20px;border-radius:4px}
 /* onboarding: one question per screen on a dawn sky (dark at the start, sunrise at the end) */
-.ob{position:relative;min-height:calc(100dvh - 56px);display:flex;flex-direction:column;gap:22px;color:var(--ink)}
+.ob{position:relative;min-height:calc(100vh - 56px);min-height:calc(100dvh - 56px);display:flex;flex-direction:column;gap:22px;color:var(--ink)}
 .ob::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,var(--sky1),var(--sky2))}
 .ob::after{content:"";position:fixed;z-index:-1;left:-30%;right:-30%;bottom:-300px;height:460px;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,rgba(242,154,123,.38),rgba(90,63,140,.2) 60%,transparent)}
 .ob.light::after{top:-130px;bottom:auto;left:50%;right:auto;width:300px;height:300px;margin-left:-150px;background:radial-gradient(closest-side,rgba(255,236,214,.85),rgba(255,179,138,.35) 55%,transparent)}
@@ -374,6 +374,12 @@ header.top h1{font-size:1.3rem}
 .top h1{font-size:1.4rem}
 .ie .inp{padding-inline:8px;font-size:.9rem}.ie .time{font-size:.88rem}
 .ie .iconbtn{background:none;border-color:transparent;color:var(--muted)}
+/* the same on a WebView that was never updated: plain colours where it can't mix them (before Chrome 111) */
+@supports not (color:color-mix(in srgb,red,blue)){
+.gicon,.pickbtn,.readrow{background:var(--bg)}.tile.on,.plain .tile.on{background:var(--surface)}.adkbar i.n{background:var(--muted)}
+.nrow .mark{border-color:var(--muted)}.btn.soft{background:var(--line)}.fcard{border-color:var(--dawn)}
+}
+@supports not (inset:0){#tour:not(:empty),.ob::before,.arc svg,.scrim{top:0;right:0;bottom:0;left:0}}
 </style>
 </head>
 <body>
@@ -388,6 +394,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 <script>
 (function(){
 "use strict";
+/* Phones whose WebView was never updated (before Chrome 93) don't have these, and without them the page stays blank.
+   Version 22 did that to real people (TypeError@453:35 in the statistics). tests/test_old_phones.py keeps watch. */
+if(!Object.hasOwn) Object.hasOwn = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+if(!Array.prototype.at) Object.defineProperty(Array.prototype, "at", {value(n){ n = Math.trunc(n) || 0; return this[n < 0 ? this.length + n : n] }, writable:true, configurable:true});
 const A = window.Android || null;
 const app = document.getElementById("app");
 const sheetRoot = document.getElementById("sheet-root");
@@ -2052,6 +2062,8 @@ const TOUR = [
   {sel:"#sec-tasks", t:"أي حاجة شاغلة دماغك", b:() => A ? "مشوار، مكالمة، ميتنج. اكتبها واختار المعاد، وأنا أفكّرك بيها." : "مشوار، مكالمة، ميتنج. اكتبها هنا وعلّم عليها لما تخلص."},
   {sel:".top .acts", t:"وظبّط يومي على مزاجك", b:() => `<span class="legend">${[["chart","تقريرك","أسبوعك ماشي إزاي"],["edit","عدّل","ضيف أو شيل أي حاجة، واختار أيامها"],["gear","إعدادات", A ? "المنبه والمواقيت والألوان" : "المواقيت والألوان"]].map(([i, a, c]) => `<span><span class="ii" aria-hidden="true">${ICON[i]}</span><span><b>${a}:</b> ${c}</span></span>`).join("")}</span>`}
 ];
+/** The home screen changed for people who used the app before the tour existed: they see it once too (Mahran, 31 Dec 2026). */
+function tourForUpdated(){ if(S.onboarded && !ob && S.meta.tour === undefined){ S.meta.tour = S.groups.length ? 0 : 1; save(true) } }
 const tourStops = () => TOUR.filter(x => app.querySelector(x.sel));
 function tourNext(){ if(!tour) return; tour.n++; if(tour.n >= tourStops().length) tourEnd(); else tourDraw() }
 function tourEnd(){ tour = null; fajrOpen = false; S.meta.tour = 1; save(true); render(); window.scrollTo(0, 0) }
@@ -2277,6 +2289,7 @@ function onClick(e){
       });
       const first = !S.onboarded;
       if(first && gs.length){ S.meta.steps = {}; S.meta.tour = 0; tour = {n:0} }
+      else if(first) S.meta.tour = 1;      // a blank page has nothing to show around
       S.onboarded = true; ob = null; view = "today"; ptCache = {}; save(true); render(); window.scrollTo(0,0); tourDraw();
       if(first){ ping("/start/"+(gs.length ? "smart" : "empty")); gs.forEach(g => ping("/group/"+(g.pack || g.icon || "custom"))) }
       if(A && !status.notifications && gs.length) A.requestNotifications();
@@ -2628,7 +2641,7 @@ if(!A && "serviceWorker" in navigator && location.protocol === "https:"){
   navigator.serviceWorker.register("sw.js").then(r => r.update()).catch(() => {});
 }
 $("#praise").addEventListener("click", () => { $("#praise").hidden = true });
-load(); today = logicalToday(); sel = new Date(today); applyTheme(); whatsNewCheck(); openFromNotification(); if(S.meta.tour === 0 && !ob) tour = {n:0}; render(); checkUpdate(false); track(); reportCrash();
+load(); today = logicalToday(); sel = new Date(today); applyTheme(); whatsNewCheck(); openFromNotification(); tourForUpdated(); if(S.meta.tour === 0 && !ob) tour = {n:0}; render(); checkUpdate(false); track(); reportCrash();
 if(recovered) toast("رجّعت بياناتك من نسخة "+fmtSnap(recovered));
 window.__yawmi = {calcTimes, PLACES, METHODS, CHECKED, normalize, defaults, computeReport, qrImage, WORDS, ADHKAR, checkUpdate, get S(){ return S }};
 })();

@@ -1,4 +1,5 @@
 """After the first run: a short tour on the real screen, a guide to open any time, and a task card that shows what it can do."""
+import json
 
 
 def _finish(a):
@@ -49,14 +50,23 @@ def test_back_ends_the_tour(app):
     assert not a.page.query_selector("#tour > *") and a.S()["meta"]["tour"] == 1
 
 
-def test_no_tour_for_people_already_using_the_app(app):
+def test_people_already_using_the_app_see_it_once(app):
     a = app(android=True)
     a.start()
     s = a.S()
-    del s["meta"]["tour"]
-    a.page.evaluate("s => sessionStorage.setItem('disk', JSON.stringify(s))", s)
-    a.page.evaluate("onNativeResume()")
+    del s["meta"]["tour"]                                  # as version 22 saved it
+    b = app(android=True, preset={"disk": json.dumps(s)})
+    assert b.page.is_visible("#tour .tip")
+    b.click("#tour [data-act=tour-end]")                   # skipped
+    assert not b.page.query_selector("#tour > *")
+    assert not _reopen(app, b).page.query_selector("#tour > *")
+
+
+def test_no_tour_after_a_blank_start(app):
+    a = app(android=True)
+    a.empty()
     assert not a.page.query_selector("#tour > *")
+    assert not _reopen(app, a).page.query_selector("#tour > *")
 
 
 def test_every_guide_row_opens_something(app):

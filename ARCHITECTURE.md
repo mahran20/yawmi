@@ -53,6 +53,7 @@ without migrating it there.
 |---|---|---|
 | `tests/test_web.py` | the page in headless Chromium, as the web app and with a fake Android bridge: onboarding, every screen in both themes, bad and old data, import, count habits, native changes, failed saves, snapshot recovery, crash and error counts, update check, web copy in sync | `pip install pytest playwright && python -m playwright install chromium && pytest tests` |
 | `tests/test_security.py` | hostile saved data, backups and scan results never run code; only GoatCounter is contacted (Play build); pings carry nothing personal and stop when stats are off; only system entry points are exported | same as above |
+| `tests/test_old_phones.py` | the page opens on a WebView that was never updated (from Chrome 80) | same as above |
 | `tests/test_upgrade.py` | someone who already uses version 22 opens this version: nothing of theirs is lost (`tests/saves/`, made by version 22 itself) | same as above |
 | `android/app/src/test` | prayer times, schedules, day boundary, storage recovery and snapshots | `cd android && gradle testDebugUnitTest` |
 

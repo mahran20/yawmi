@@ -20,17 +20,19 @@ def test_nothing_is_lost(app, name):
     old = json.loads(SAVES[name])
     a = app(android=True, preset={"disk": SAVES[name], "selfUpdate": "0"})
     assert a.ob_step() is None, "nobody answers the first run again"
-    assert not a.page.is_visible("#tour .tip")
+    assert a.page.is_visible("#tour .tip") is (name != "v22-empty")      # the new home screen is shown around, once
+    a.skip_tour()
     assert lost(old, a.S()) == []
     disk = json.loads(a.js("sessionStorage.getItem('disk')"))
     assert lost(old, disk) == [] and disk["settings"]["calc"]["p"]["f"] == 19.5      # Kotlin reads the method from here
-    a.reload()
-    assert a.S() == disk, "a second opening changes nothing"
+    b = app(android=True, preset={"disk": json.dumps(disk), "selfUpdate": "0"})
+    assert not b.page.is_visible("#tour .tip") and b.S() == disk, "a second opening changes nothing"
 
 
 @pytest.mark.parametrize("name", SAVES)
 def test_every_screen_opens(app, name):
     a = app(android=True, preset={"disk": SAVES[name], "selfUpdate": "0"})
+    a.skip_tour()
     for act in ("reports", "edit", "settings"):
         a.click(f"header [data-act={act}]")
         a.page.wait_for_timeout(60)
@@ -53,6 +55,7 @@ def test_no_code_is_told(app):
 
 def test_a_tick_after_updating_keeps_the_history(app):
     a = app(android=True, preset={"disk": SAVES["v22-busy"]})
+    a.skip_tour()
     old = json.loads(SAVES["v22-busy"])
     a.page.fill("#newtask", "تاسك بعد التحديث")
     a.page.press("#newtask", "Enter")
