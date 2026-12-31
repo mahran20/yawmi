@@ -116,4 +116,7 @@ jobs:
           arch: x86_64
           target: google_apis
           disable-animations: true
+          # not the default renderer: with it the emulator itself stops while drawing the home screen of a day with a
+          # missed Fajr. Seen 31 Dec 2026; the same APK, data and date are fine with this one
+          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim
           script: bash tools/upgrade-check.sh
