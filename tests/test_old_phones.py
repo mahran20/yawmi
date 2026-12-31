@@ -38,7 +38,7 @@ def test_opens_with_saved_data(app, name):
 
 def test_first_run(app):
     a = _old(app)
-    a.start(name="منى", picks=("adhkar",), alarm="1")
+    a.start(name="منى", picks=("adhkar",))
     assert "منى" in a.page.text_content("header h1") and a.page.is_visible(".fajr")
 
 
