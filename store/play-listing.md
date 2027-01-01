@@ -16,64 +16,84 @@
 ## Store listing: بالعربي (اللغة الأساسية: ar)
 
 **اسم التطبيق (٣٠ حرف بالكتير):**
-يومي: صحّي للفجر وتابع عاداتك
+يومي: فجرك ويومك
 
 **وصف قصير (٨٠ حرف بالكتير):**
-يومك بيبدأ من الفجر: منبه بيصحّيك للفجر، وعاداتك ومهامك بمواعيدك انت.
+منبه فجر من غير snooze، وصلواتك وشغلك وعاداتك ومهامك في مكان واحد.
 
 **الوصف الكامل:**
 يومك بيبدأ من الفجر.
 
-الفجر بيفوت أغلبنا عشان النوم المتأخر، مش عشان الإرادة. يومي بيساعدك من الناحيتين: بيقولك تنام إمتى، وبيصحّيك بمنبه مش بيسكت غير لما تقوم فعلاً.
+يومي تطبيق مجاني ليومك كله: صلواتك، ووردك، وشغلك، ومذاكرتك، وتمرينك، وعاداتك، ومهامك. في مكان واحد، وبكلامك انت.
 
-🌅 الفجر الأول
-• منبه فجر بأعلى صوت، ومفيهوش snooze، ومش بيسكت غير لما تمسح كود متعلّق في الحمام.
-• «نام إمتى؟»: بيحسب ميعاد نومك من وقت الفجر، ويفكّرك قبلها بنص ساعة.
-• سجّل صليته إزاي: في وقته، أو في المسجد، أو متأخر. وشوف صحيت الساعة كام.
-• سلسلة الفجر، وآخر ٧ أيام قدامك، وتحدّي ٤٠ يوم فجر.
-• مواقيت الصلاة من غير نت، وإشعار عند كل أذان فيه زرار «صليت ✓».
+منبه فجر بيقوّمك من السرير
+• من غير snooze. بتقوم وتمسح باركود من الحمام عشان يسكت، زي باركود معجون السنان.
+• أو تصوّر حوض الحمام (لسه تجريبي)، أو تعلّق كود QR.
+• الكاميرا عطلت؟ فيه ٣ مسائل حساب للطوارئ.
+• بيقولك تنام إمتى عشان تصحى للفجر، ويفكّرك قبلها بنص ساعة.
+• تابع سلسلة الفجر، أو ابدأ تحدّي ٤٠ يوم فجر.
 
-📋 وباقي يومك بمواعيدك انت
-• ٥ أسئلة سريعة ويومي يبنيلك مساحتك، أو ابنيها بنفسك.
-• كل بند ليه أيامه: الشغل من الأحد للخميس، والتمرين ٤ مرات في الأسبوع. والإجازة مش بتتحسب عليك.
-• عادات بالعدد: ٨ كوبايات مية، ٢٠ صفحة قرآن.
-• تاسكات بآخر يوم أو بمعاد، ممكن ترن، وتفضل تفكّرك لحد ما تخلصها.
-• Widget على الشاشة الرئيسية تعلّم منه من غير ما تفتح التطبيق.
-• تقارير للأسبوع والشهر: نسبة الفجر في وقته، وأقوى وأضعف عادة، وأحسن يوم.
-• وضع رمضان: صيام، سحور، تراويح، وختمة.
+صلواتك وأذكارك
+• مواقيت الصلاة لـ ٨١ دولة، بتتحسب على موبايلك، وتقدر تظبطها بالدقيقة على مسجدك.
+• إشعار مع كل صلاة، تعلّم منه إنك صليت.
+• أذكار الصباح والمساء تقراها جوه التطبيق بعدّاد، وبتذكير لو حبيت.
 
-🔒 بياناتك على موبايلك بس. مفيش حساب ولا تسجيل دخول.
+باقي يومك، بمواعيدك انت
+• «دلوقتي»: أول ما تفتح، هتلاقي اللي وقته جه.
+• كل بند في أيامه: الشغل في أيام الشغل، والتمرين ٤ مرات في الأسبوع. ويوم الإجازة مش محسوب عليك.
+• عادات بالعدد: ٨ كوبايات مية، أو ١٠ صفحات قرآن.
+• مهام تفكّرك بنفسها، وممكن ترن زي المنبه.
+• Widget على الشاشة الرئيسية، تعلّم منه من غير ما تفتح التطبيق.
+• تقرير للأسبوع والشهر، من غير لوم.
+
+مجاني وخصوصي
+• من غير إعلانات، ولا اشتراك، ولا حساب.
+• اللي بتكتبه بيفضل على موبايلك.
+• التطبيق بيبعت خطوات الاستخدام من غير اسمك ولا اللي كتبته، عشان نعرف نسهّله. وتقدر تقفلها من الإعدادات.
+
+عشان المنبه يرن في معاده، التطبيق هيطلب منك إذن الإشعارات والمنبهات الدقيقة والكاميرا، وهيقولك كل واحد فيهم ليه.
 
 ---
 
 ## Store listing: English (add as a translation: en-US)
 
-**App name:** Yawmi: Fajr Alarm & Habits
+**App name:** Yawmi: Fajr Alarm & Your Day
 
-**Short description:** Your day starts at Fajr: a real wake-up alarm, plus habits on your schedule.
+**Short description:** A Fajr alarm with no snooze, plus your prayers, work, habits and tasks.
 
 **Full description:**
 Your day starts at Fajr.
 
-Most of us miss Fajr because we sleep late, not because we lack willpower. Yawmi helps from both ends: it tells you when to sleep, and it wakes you with an alarm that only stops once you are actually up.
+Yawmi is a free app for your whole day: prayers, Quran, work, study, training, habits and tasks, all in one place and in your own words.
 
-🌅 Fajr first
-• A full-volume Fajr alarm with no snooze. It only stops when you scan a code placed in your bathroom.
-• "When should I sleep?": your bedtime is calculated from Fajr time, with a reminder 30 minutes before.
-• Log how you prayed (on time, at the mosque, or late) and see when you woke up.
-• A Fajr streak, the last 7 days at a glance, and a 40-day Fajr challenge.
-• Offline prayer times, with a notification at each adhan and a "Prayed ✓" button.
+Please note: the app itself is in Egyptian Arabic.
 
-📋 The rest of your day, on your schedule
-• Answer 5 quick questions and Yawmi builds your space, or build it yourself.
-• Every item has its own days: work Sunday to Thursday, training 4 times a week. Days off never count against you.
-• Count habits: 8 glasses of water, 20 pages of Quran.
-• Tasks with a deadline or a time. They can ring, and they keep reminding you until you are done.
-• A home screen widget to check things off without opening the app.
-• Weekly and monthly reports: Fajr on time, strongest and weakest habits, best day.
-• Ramadan mode: fasting, suhoor, taraweeh and a Quran khatma.
+A Fajr alarm that gets you out of bed
+• No snooze. You get up and scan a barcode in your bathroom to stop it, like the one on your toothpaste.
+• Or take a photo of the sink (experimental), or hang up a QR code.
+• Camera not working? Three maths problems are the emergency way out.
+• It tells you when to sleep so you can wake for Fajr, and reminds you half an hour before.
+• Follow your Fajr streak, or start a 40-day Fajr challenge.
 
-🔒 Your data stays on your phone. No account, no login.
+Prayers and adhkar
+• Prayer times for 81 countries, worked out on your phone, with a correction in minutes to match your mosque.
+• A notification at each prayer, where you can mark it as prayed.
+• Morning and evening adhkar to read in the app with a counter, and reminders if you want them.
+
+The rest of your day, on your schedule
+• "Now": open the app and see what is due.
+• Every item has its own days: work on work days, training 4 times a week. Days off don't count against you.
+• Habits you can count: 8 glasses of water, or 10 pages of Quran.
+• Tasks that remind you, and can ring like an alarm.
+• A home screen widget to tick things off without opening the app.
+• Weekly and monthly reports, without the guilt.
+
+Free and private
+• No ads, no subscription, no account.
+• What you write stays on your phone.
+• The app sends usage steps without your name or anything you wrote, so we can make it easier. You can turn this off in the settings.
+
+To ring on time, the app asks for notifications, exact alarms and the camera, and tells you why for each one.
 
 ---
 
